@@ -107,7 +107,7 @@
 								>
 									<div
 										{...props}
-										in:sortMenuTransition={{ duration: 140 }}
+										in:sortMenuTransition|global={{ duration: 140 }}
 										out:sortMenuTransition={{ duration: 110 }}
 										class="w-40 rounded-md border border-line bg-surface-elevated p-1 text-xs text-ink outline-none"
 										style="box-shadow: var(--shadow-popover);"

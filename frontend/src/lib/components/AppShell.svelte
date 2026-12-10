@@ -364,7 +364,7 @@
 											>
 												<div
 													{...props}
-													in:menuTransition={{ duration: 140 }}
+													in:menuTransition|global={{ duration: 140 }}
 													out:menuTransition={{ duration: 110 }}
 													class="w-60 rounded-md border border-line bg-surface-elevated p-2 text-xs text-ink outline-none"
 													style="box-shadow: var(--shadow-popover);"
