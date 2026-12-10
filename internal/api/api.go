@@ -126,7 +126,7 @@ func handleEvents(hub *beszel.EventHub) http.HandlerFunc {
 		h.Set("Content-Type", "text/event-stream; charset=utf-8")
 		h.Set("Cache-Control", "no-store, no-transform")
 		h.Set("X-Accel-Buffering", "no")
-		h.Set("Vary", "Accept-Encoding")
+		h.Add("Vary", "Accept-Encoding")
 		if useGzip {
 			h.Set("Content-Encoding", "gzip")
 		}

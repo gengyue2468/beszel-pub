@@ -31,3 +31,4 @@
 | `BESZEL_EMAIL` | — | 登录邮箱 |
 | `BESZEL_PASSWORD` | — | 登录密码 |
 | `BESZEL_API_LISTEN` | `127.0.0.1:9110` | 监听地址 |
+| `BESZEL_CORS_ORIGINS` | 空（不启用 CORS） | 允许访问 API 的完整前端来源，多个用逗号分隔，例如 `https://status.example.com`；不包含路径或末尾斜杠 |

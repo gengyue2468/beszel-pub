@@ -44,7 +44,11 @@ func main() {
 	hub := beszel.NewEventHub(client.Snapshot)
 	defer hub.Close()
 
-	h := api.New(client, hub)
+	origins, err := api.ParseAllowedOrigins(os.Getenv("BESZEL_CORS_ORIGINS"))
+	if err != nil {
+		log.Fatalf("invalid BESZEL_CORS_ORIGINS: %v", err)
+	}
+	h := api.WithCORS(api.New(client, hub), origins)
 	s := &http.Server{
 		Addr:              addr,
 		Handler:           h,

@@ -1,6 +1,6 @@
 # beszel-pub
 
-[Beszel](https://beszel.dev/) 的公开只读状态页，由 SvelteKit 静态前端与 Go 转发后端组成。后端负责 PocketBase 鉴权、快照缓存与增量 SSE 推送，前端直接消费 `/api/beszel/*`。
+[Beszel](https://beszel.dev/) 的公开只读状态页，由 SvelteKit 静态前端与 Go 转发后端组成。后端负责 PocketBase 鉴权、快照缓存与增量 SSE 推送，前端消费 `/api/beszel/*`；生产构建可配置独立 API 域名。
 
 ```text
 browser → beszel-api (REST + SSE) → Beszel Hub (PocketBase)
@@ -15,7 +15,7 @@ browser → beszel-api (REST + SSE) → Beszel Hub (PocketBase)
 
 ## 开发与构建
 
-环境要求：Go 1.24+、Node.js、pnpm。先复制 `.env.example` 为 `.env` 并填入 Beszel 凭据：
+环境要求：Go 1.24+、Node.js 24+、pnpm。先复制 `.env.example` 为 `.env` 并填入 Beszel 凭据：
 
 ```sh
 cp .env.example .env
@@ -26,10 +26,16 @@ make install   # 安装前端依赖
 make dev-go    # 启动 Go 后端（自动读取 .env）
 make dev       # 启动前端开发服务器（/api 代理到 127.0.0.1:9110）
 make build     # 构建前端静态产物与 bin/beszel-api
-make test      # 运行 Go race 测试
+make test      # 运行 Go race 测试与前端测试
 make check     # prettier、svelte-check、gofmt、go vet
 make ci        # check + test + build
 ```
+
+开发时始终通过 Vite 代理访问同源 `/api`。生产构建时可设置
+`VITE_BESZEL_API_BASE=https://api.example.com`，浏览器会直接访问该域名下的
+`/beszel`；未设置时仍使用同源 `/api/beszel`。也可指定 `/api` 或
+`https://api.example.com/api` 等基础路径。这是构建时配置，修改后需重新构建前端。
+跨域访问还需在后端设置 `BESZEL_CORS_ORIGINS`，详见部署指南。
 
 ## 安全与部署注意
 

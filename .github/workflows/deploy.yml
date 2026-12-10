@@ -37,6 +37,7 @@ jobs:
         env:
           GOOS: linux
           GOARCH: ${{ vars.DEPLOY_GOARCH || 'amd64' }}
+          VITE_BESZEL_API_BASE: ${{ vars.VITE_BESZEL_API_BASE }}
       - uses: actions/upload-artifact@v4
         with:
           name: beszel-pub

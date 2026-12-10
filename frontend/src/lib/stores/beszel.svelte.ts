@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { apiBase } from '#lib/api/http.js';
 import {
 	applyBeszelPatch,
 	fetchBeszelSnapshot,
@@ -83,7 +84,7 @@ class BeszelStore {
 	private connect() {
 		if (!isBrowser || this.eventSource) return;
 
-		const es = new EventSource('/api/beszel/events');
+		const es = new EventSource(`${apiBase}/beszel/events`);
 		this.eventSource = es;
 
 		es.addEventListener('snapshot', (event) => {

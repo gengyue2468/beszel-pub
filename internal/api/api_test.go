@@ -113,7 +113,7 @@ func TestEventsRouteGzip(t *testing.T) {
 	hub := beszel.NewEventHubWithOptions(svc.Snapshot, time.Hour, time.Hour, time.Hour, nil)
 	defer hub.Close()
 
-	h := api.New(svc, hub)
+	h := api.WithCORS(api.New(svc, hub), []string{"https://status.example.com"})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -125,6 +125,7 @@ func TestEventsRouteGzip(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodGet, "/api/beszel/events", nil).WithContext(ctx)
 	req.Header.Set("Accept-Encoding", "gzip")
+	req.Header.Set("Origin", "https://status.example.com")
 
 	done := make(chan struct{})
 	go func() {
@@ -152,6 +153,11 @@ func TestEventsRouteGzip(t *testing.T) {
 	}
 	if rw.header.Get("Content-Encoding") != "gzip" {
 		t.Fatalf("expected gzip Content-Encoding, got %q", rw.header.Get("Content-Encoding"))
+	}
+	if rw.header.Get("Access-Control-Allow-Origin") != "https://status.example.com" ||
+		!strings.Contains(strings.Join(rw.header.Values("Vary"), ","), "Origin") ||
+		!strings.Contains(strings.Join(rw.header.Values("Vary"), ","), "Accept-Encoding") {
+		t.Fatalf("unexpected SSE CORS headers: %v", rw.header)
 	}
 	chunk := string(buf[:n])
 	if !strings.Contains(chunk, "event: snapshot") {

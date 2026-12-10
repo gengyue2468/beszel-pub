@@ -1,6 +1,6 @@
 # 部署指南
 
-静态前端产物 `frontend/build`与后端二进制 `bin/beszel-api` 均通过反向代理同源对外暴露。
+静态前端产物 `frontend/build` 与后端二进制 `bin/beszel-api` 可通过反向代理同源暴露，也可使用独立 API 域名。
 
 ## 1. 构建与配置
 
@@ -15,7 +15,20 @@ BESZEL_BASE_URL=https://beszel.example.com
 BESZEL_EMAIL=viewer@example.com
 BESZEL_PASSWORD=changeme
 BESZEL_API_LISTEN=127.0.0.1:9110
+# 跨域时填写前端的准确来源；同源部署可留空
+BESZEL_CORS_ORIGINS=https://status.example.com
 ```
+
+### 独立 API 域名
+
+例如前端为 `https://status.example.com`，API 为 `https://api.example.com`：
+
+1. 构建前端时设置 `VITE_BESZEL_API_BASE=https://api.example.com`。静态产物会请求该域名下的 `/beszel`、`/beszel/events` 和历史接口。留空则使用同源 `/api`；如代理暴露 `/api/beszel`，可设置 `https://api.example.com/api`。
+2. 在后端运行环境设置 `BESZEL_CORS_ORIGINS=https://status.example.com` 并重启。多个前端来源以逗号分隔，必须包含协议及必要端口，不带路径或末尾斜杠。默认不启用 CORS，不支持通配符，也不允许携带跨域凭据。
+3. 在 API 域名配置 HTTPS 反向代理，将公网 `/beszel` 及 `/beszel/*` 转发至后端 `127.0.0.1:9110` 的 `/api/beszel` 及 `/api/beszel/*`；SSE 必须关闭缓冲。下方 Nginx 和 Caddy 示例是同源 `/api` 部署示例，独立域名需按实际公开路径调整代理。
+4. 前端变量在构建时写入静态文件，修改后须重新构建；本地 `vite dev` 始终走同源 `/api` 代理。生产前端使用 HTTPS 时，API 也应使用 HTTPS，避免浏览器阻止混合内容。
+
+CORS 只约束浏览器读取响应，不是鉴权或限流；API 的内容仍对公网可读。若由反向代理产生 502 等错误，需要在代理层另行处理对应错误响应的 CORS。
 
 ## 2. systemd
 
@@ -135,8 +148,9 @@ status.example.com {
 | Variable | `DEPLOY_SERVICE` | 需要重启的 systemd 服务名，如 `beszel-pub.service`。 |
 | Variable | `DEPLOY_SSH_PORT` | 可选，默认 `22`。 |
 | Variable | `DEPLOY_GOARCH` | 可选，默认 `amd64`；若服务器为 ARM64，设置为 `arm64`。 |
+| Variable | `VITE_BESZEL_API_BASE` | 可选，生产构建的 API 基础地址，如 `https://api.example.com`；留空使用同源 `/api`。 |
 
-首次部署前，创建部署目录并确保 SSH 用户可写；在 `DEPLOY_BIN_DIR` 的父目录下创建 `.env`（例如 `bin` 的父目录）并配置 Beszel 凭据，设置 `chmod 600`。自动创建的服务以 SSH 用户运行，以该父目录为工作目录；如果服务已存在，工作流不会覆盖其配置。还需配置反向代理从前端目录提供静态文件并转发 `/api/`。
+首次部署前，创建部署目录并确保 SSH 用户可写；在 `DEPLOY_BIN_DIR` 的父目录下创建 `.env`（例如 `bin` 的父目录）并配置 Beszel 凭据，设置 `chmod 600`。自动创建的服务以 SSH 用户运行，以该父目录为工作目录；如果服务已存在，工作流不会覆盖其配置。还需配置反向代理提供静态文件，并按选定的 API 基础地址转发请求。
 
 工作流首次创建服务时需要通过 `sudo -n` 安装 unit 文件并执行 `systemctl daemon-reload`；每次部署还需要无密码执行 `systemctl enable`、`restart` 和 `is-active --quiet`。请先按服务器安全策略配置相应 sudo 权限。配置完成后可手动运行 Deploy；若服务重启或状态检查失败，工作流会报错，但已发布的文件不会自动回滚。
 

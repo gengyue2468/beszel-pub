@@ -3,7 +3,7 @@ PNPM    ?= pnpm
 BIN     ?= bin
 GO_PKGS := ./cmd/... ./internal/...
 
-.PHONY: help install dev dev-go build build-frontend build-go test test-go \
+.PHONY: help install dev dev-go build build-frontend build-go test test-go test-frontend \
         check check-frontend check-go lint format ci clean
 
 help:
@@ -12,7 +12,7 @@ help:
 		'dev       run frontend dev server' \
 		'dev-go    run Go API server' \
 		'build     build frontend and Go binary into $(BIN)/' \
-		'test      run Go tests' \
+		'test      run Go and frontend tests' \
 		'check     format + type checks and go vet' \
 		'lint      frontend ESLint' \
 		'format    auto-format frontend and Go' \
@@ -37,10 +37,13 @@ build-go:
 	mkdir -p $(BIN)
 	CGO_ENABLED=0 $(GO) build -trimpath -o $(BIN)/beszel-api ./cmd/beszel-api
 
-test: test-go
+test: test-go test-frontend
 
 test-go:
 	$(GO) test -race $(GO_PKGS)
+
+test-frontend:
+	cd frontend && $(PNPM) test
 
 check: check-frontend check-go
 
