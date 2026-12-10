@@ -2,7 +2,7 @@ name: Deploy
 
 on:
   push:
-    branches: [main, master]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -91,4 +91,41 @@ jobs:
           fi
           rsync -az --delete --exclude='_app/immutable/' -e "ssh $SSH_OPTS" dist/frontend/build/ "$DEST:$FRONTEND_DIR/"
           rsync -az -e "ssh $SSH_OPTS" dist/bin/beszel-api "$DEST:$BIN_DIR/beszel-api.new"
-          ssh $SSH_OPTS "$DEST" "chmod 755 '$BIN_DIR/beszel-api.new' && mv -f '$BIN_DIR/beszel-api.new' '$BIN_DIR/beszel-api' && sudo -n systemctl restart '$SERVICE' && sudo -n systemctl is-active --quiet '$SERVICE'"
+          ssh $SSH_OPTS "$DEST" bash -s -- "$BIN_DIR" "$SERVICE" "$SSH_USER" <<'REMOTE'
+          set -euo pipefail
+          bin_dir=$1
+          service=$2
+          run_user=$3
+          work_dir=$(dirname "$bin_dir")
+          chmod 755 "$bin_dir/beszel-api.new"
+          mv -f "$bin_dir/beszel-api.new" "$bin_dir/beszel-api"
+          if ! systemctl cat "$service" >/dev/null 2>&1; then
+            unit=$(mktemp)
+            trap 'rm -f "$unit"' EXIT
+            cat > "$unit" <<UNIT
+          [Unit]
+          Description=Beszel public status API
+          After=network-online.target
+          Wants=network-online.target
+
+          [Service]
+          User=$run_user
+          WorkingDirectory=$work_dir
+          ExecStart=$bin_dir/beszel-api -env $work_dir/.env
+          Restart=on-failure
+          RestartSec=5
+          NoNewPrivileges=true
+          PrivateTmp=true
+          ProtectSystem=strict
+          ProtectHome=read-only
+
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+            sudo -n install -m 644 "$unit" "/etc/systemd/system/$service"
+            sudo -n systemctl daemon-reload
+          fi
+          sudo -n systemctl enable "$service"
+          sudo -n systemctl restart "$service"
+          sudo -n systemctl is-active --quiet "$service"
+          REMOTE

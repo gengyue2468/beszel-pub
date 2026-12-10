@@ -121,7 +121,7 @@ status.example.com {
 - `DEPLOY_FRONTEND_DIR`：静态前端目录。旧的 `_app/immutable/` 文件保留，避免已打开的页面引用旧资源时出现 404；需按需维护磁盘空间。
 - `DEPLOY_BIN_DIR/beszel-api`：后端程序。
 
-注意，工作流会删除 `frontend/build/` 中不属于最新构建的非 immutable 文件；不要将服务器本地文件放在该目录。工作流不安装服务、反向代理或运行环境，也不会自动回滚。
+注意，工作流会删除前端目录中不属于最新构建的非 immutable 文件；不要将服务器本地文件放在该目录。工作流会在 systemd 服务不存在时创建服务，但不会安装反向代理或运行环境，也不会自动回滚。
 
 在仓库 Settings → Secrets and variables → Actions 中配置：
 
@@ -136,8 +136,8 @@ status.example.com {
 | Variable | `DEPLOY_SSH_PORT` | 可选，默认 `22`。 |
 | Variable | `DEPLOY_GOARCH` | 可选，默认 `amd64`；若服务器为 ARM64，设置为 `arm64`。 |
 
-首次部署前，创建部署目录并确保 SSH 用户可写；在部署目录下的 `.env` 配置 Beszel 凭据并设置 `chmod 600`。事先安装并启用服务，将本文 systemd 示例中的 `WorkingDirectory`、`ExecStart` 和 `ReadOnlyPaths` 改为实际部署目录，确保服务运行用户能读取 `.env`。还需配置反向代理从 `frontend/build/` 提供静态文件并转发 `/api/`。
+首次部署前，创建部署目录并确保 SSH 用户可写；在 `DEPLOY_BIN_DIR` 的父目录下创建 `.env`（例如 `bin` 的父目录）并配置 Beszel 凭据，设置 `chmod 600`。自动创建的服务以 SSH 用户运行，以该父目录为工作目录；如果服务已存在，工作流不会覆盖其配置。还需配置反向代理从前端目录提供静态文件并转发 `/api/`。
 
-工作流使用 `sudo -n systemctl restart <服务名>` 和 `sudo -n systemctl is-active --quiet <服务名>`；请通过最小权限 sudoers 规则允许 SSH 用户无密码执行这两项操作。配置完成后可手动运行 Deploy；若服务重启或状态检查失败，工作流会报错，但已发布的文件不会自动回滚。
+工作流首次创建服务时需要通过 `sudo -n` 安装 unit 文件并执行 `systemctl daemon-reload`；每次部署还需要无密码执行 `systemctl enable`、`restart` 和 `is-active --quiet`。请先按服务器安全策略配置相应 sudo 权限。配置完成后可手动运行 Deploy；若服务重启或状态检查失败，工作流会报错，但已发布的文件不会自动回滚。
 
 SSH 与 `smokeping.uk` 一样使用 `StrictHostKeyChecking=accept-new`。GitHub 托管 runner 每次运行都是新环境，因此首次连接会自动信任主机密钥，不能防范首次连接时的中间人攻击。
