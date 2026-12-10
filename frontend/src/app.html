@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="text-scale" content="scale" />
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
+		<script>
+			(function () {
+				try {
+					var raw = localStorage.getItem('beszel:state');
+					var persisted = raw ? JSON.parse(raw).state || {} : {};
+					var storedTheme = persisted.theme;
+					var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+					var isDark = storedTheme === 'dark' || (storedTheme !== 'light' && prefersDark);
+					document.documentElement.classList.toggle('dark', isDark);
+				} catch (e) {}
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

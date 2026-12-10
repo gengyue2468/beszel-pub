@@ -1,0 +1,94 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-beszel-pub
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: make install
+      - run: make check
+      - run: make lint
+      - run: make test
+      - run: make build
+        env:
+          GOOS: linux
+          GOARCH: ${{ vars.DEPLOY_GOARCH || 'amd64' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beszel-pub
+          path: |
+            frontend/build/
+            bin/beszel-api
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: beszel-pub
+          path: dist
+      - name: Deploy to server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+          SSH_USER: ${{ secrets.DEPLOY_USER }}
+          FRONTEND_DIR: ${{ vars.DEPLOY_FRONTEND_DIR }}
+          BIN_DIR: ${{ vars.DEPLOY_BIN_DIR }}
+          SERVICE: ${{ vars.DEPLOY_SERVICE }}
+        run: |
+          set -euo pipefail
+          : "${SSH_KEY:?DEPLOY_SSH_KEY is required}"
+          : "${SSH_HOST:?DEPLOY_HOST is required}"
+          : "${SSH_USER:?DEPLOY_USER is required}"
+          : "${FRONTEND_DIR:?DEPLOY_FRONTEND_DIR is required}"
+          : "${BIN_DIR:?DEPLOY_BIN_DIR is required}"
+          : "${SERVICE:?DEPLOY_SERVICE is required}"
+          [[ "$SSH_PORT" =~ ^[0-9]+$ ]]
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9._:-]+$ ]]
+          [[ "$SSH_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]]
+          for dir in "$FRONTEND_DIR" "$BIN_DIR"; do
+            [[ "$dir" =~ ^/[a-zA-Z0-9_./-]+$ && "$dir" != "/" && "$dir" != *..* ]]
+          done
+          [[ "$SERVICE" =~ ^[a-zA-Z0-9_.@-]+\.service$ ]]
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          SSH_OPTS="-i $HOME/.ssh/id_deploy -p $SSH_PORT -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+          DEST="$SSH_USER@$SSH_HOST"
+          FRONTEND_DIR="${FRONTEND_DIR%/}"
+          BIN_DIR="${BIN_DIR%/}"
+          ssh $SSH_OPTS "$DEST" "mkdir -p '$FRONTEND_DIR/_app/immutable' '$BIN_DIR'"
+          if [ -d dist/frontend/build/_app/immutable ]; then
+            rsync -az -e "ssh $SSH_OPTS" dist/frontend/build/_app/immutable/ "$DEST:$FRONTEND_DIR/_app/immutable/"
+          fi
+          rsync -az --delete --exclude='_app/immutable/' -e "ssh $SSH_OPTS" dist/frontend/build/ "$DEST:$FRONTEND_DIR/"
+          rsync -az -e "ssh $SSH_OPTS" dist/bin/beszel-api "$DEST:$BIN_DIR/beszel-api.new"
+          ssh $SSH_OPTS "$DEST" "chmod 755 '$BIN_DIR/beszel-api.new' && mv -f '$BIN_DIR/beszel-api.new' '$BIN_DIR/beszel-api' && sudo -n systemctl restart '$SERVICE' && sudo -n systemctl is-active --quiet '$SERVICE'"

@@ -1,0 +1,257 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import uPlot from 'uplot';
+	import 'uplot/dist/uPlot.min.css';
+	import type { MetricChartFormat, MetricChartSeries } from '#lib/components/metric-chart.js';
+	import { theme } from '#lib';
+	import { HKT_TIMEZONE, formatHktAxisTicks, formatHktDateTime } from '#lib/utils/time.js';
+	import { formatBytes, formatMs, formatPercent, formatRate } from '#lib/utils/format.js';
+
+	interface Props {
+		timestamps: number[];
+		series: MetricChartSeries[];
+		format?: MetricChartFormat;
+		height?: number;
+		yScale?: 'zero' | 'auto';
+		yMax?: number | null;
+	}
+
+	let {
+		timestamps,
+		series,
+		format = 'percent',
+		height = 300,
+		yScale = 'zero',
+		yMax = null
+	}: Props = $props();
+
+	let containerEl = $state<HTMLDivElement | null>(null);
+	let plot = $state<uPlot | null>(null);
+	let hoverIdx = $state<number | null>(null);
+	let hoverLeft = $state(0);
+	let hoverTop = $state(0);
+	let containerWidth = $state(0);
+	// Data already handed to the current plot instance. Tracked outside of the
+	// reactive graph so the data effect can skip the redundant setData() that
+	// would otherwise follow every instance creation.
+	let appliedTimestamps: number[] | null = null;
+	let appliedSeries: MetricChartSeries[] | null = null;
+
+	function formatValue(val: number | null | undefined): string {
+		if (val === null || val === undefined || Number.isNaN(val)) return '—';
+		if (format === 'percent') return formatPercent(val);
+		if (format === 'bytes') return formatBytes(val);
+		if (format === 'rate') return formatRate(val);
+		if (format === 'ms') return formatMs(val);
+		if (format === 'temp') return `${val.toFixed(1)} °C`;
+		return val.toFixed(2);
+	}
+
+	function formatAxisTick(val: number): string {
+		if (format === 'percent') return `${Math.round(val)}%`;
+		if (format === 'bytes') return formatBytes(val);
+		if (format === 'rate') return formatRate(val);
+		if (format === 'ms') return formatMs(val);
+		if (format === 'temp') return `${Math.round(val)}°`;
+		return val.toFixed(1);
+	}
+
+	function formatTimestamp(sec: number): string {
+		return formatHktDateTime(sec, { seconds: true });
+	}
+
+	// The plot instance is only rebuilt when this signature changes. Live data
+	// (values, labels, timestamps) is deliberately excluded so frequent snapshot
+	// updates go through plot.setData() instead of destroy()/new uPlot().
+	const structure = $derived.by(() =>
+		[
+			theme.isDark ? 'dark' : 'light',
+			height,
+			format,
+			yScale,
+			yMax ?? '',
+			series.map((s) => `${s.color}|${s.fill ?? ''}`).join(',')
+		].join('~')
+	);
+
+	$effect(() => {
+		const el = containerEl;
+		void structure;
+		if (!el) return;
+
+		const isDark = theme.isDark;
+		const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(55, 53, 47, 0.07)';
+		const textColor = isDark ? 'rgba(255, 255, 255, 0.54)' : 'rgba(55, 53, 47, 0.58)';
+		const cursorColor = isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(55, 53, 47, 0.22)';
+		const axisFont = "11px 'Barlow', 'Schibsted Grotesk', sans-serif";
+
+		const width = Math.max(200, Math.floor(el.clientWidth));
+		containerWidth = width;
+
+		const { series: seriesList, timestamps: initialTimestamps } = untrack(() => ({
+			series,
+			timestamps
+		}));
+		const initialData: uPlot.AlignedData = [initialTimestamps, ...seriesList.map((s) => s.values)];
+
+		const uSeries: uPlot.Series[] = [
+			{},
+			...seriesList.map((s) => ({
+				stroke: s.color,
+				width: 1.75,
+				fill: s.fill,
+				spanGaps: true,
+				points: {
+					show: false
+				}
+			}))
+		];
+
+		const opts: uPlot.Options = {
+			width,
+			height,
+			padding: [12, 12, 0, 0],
+			tzDate: (ts) => uPlot.tzDate(new Date(ts * 1e3), HKT_TIMEZONE),
+			legend: { show: false },
+			cursor: {
+				drag: { x: false, y: false },
+				points: {
+					size: 6,
+					width: 1.5
+				},
+				x: true,
+				y: false
+			},
+			scales: {
+				x: { time: true },
+				y: {
+					auto: true,
+					range: (_u, min, max) => {
+						if (format === 'percent') {
+							const top = yScale === 'zero' ? Math.max(100, max) : Math.max(10, max * 1.15);
+							const bot = yScale === 'zero' ? 0 : Math.max(0, min * 0.85);
+							return [bot, Math.min(100, Math.max(top, bot + 1))];
+						}
+						if (yScale === 'zero' && yMax && yMax > 0) {
+							return [0, Math.max(yMax, max * 1.05)];
+						}
+						const bot = yScale === 'zero' ? 0 : Math.max(0, min * 0.9);
+						const top = max <= bot ? bot + 1 : max * 1.15;
+						return [bot, top];
+					}
+				}
+			},
+			axes: [
+				{
+					font: axisFont,
+					stroke: textColor,
+					grid: { show: true, stroke: gridColor, width: 1 },
+					ticks: { show: true, stroke: gridColor, width: 1, size: 4 },
+					values: (u, ticks) => {
+						const span = (u.scales.x.max ?? 0) - (u.scales.x.min ?? 0);
+						return formatHktAxisTicks(ticks, span);
+					}
+				},
+				{
+					font: axisFont,
+					stroke: textColor,
+					size: format === 'rate' || format === 'bytes' || format === 'ms' ? 68 : 48,
+					grid: { show: true, stroke: gridColor, width: 1 },
+					ticks: { show: false },
+					values: (_u, ticks) => ticks.map((v) => formatAxisTick(v))
+				}
+			],
+			series: uSeries,
+			hooks: {
+				setCursor: [
+					(u) => {
+						const idx = u.cursor.idx;
+						const len = u.data[0]?.length ?? 0;
+						if (idx === null || idx === undefined || idx < 0 || idx >= len) {
+							hoverIdx = null;
+							return;
+						}
+						hoverIdx = idx;
+						hoverLeft = (u.cursor.left ?? 0) + u.bbox.left / devicePixelRatio;
+						hoverTop = Math.max(8, Math.min(height - 90, (u.cursor.top ?? 20) + 12));
+					}
+				],
+				drawAxes: [
+					(u) => {
+						const cx = u.root.querySelector<HTMLElement>('.u-cursor-x');
+						if (cx) cx.style.borderRightColor = cursorColor;
+					}
+				]
+			}
+		};
+
+		const instance = new uPlot(opts, initialData, el);
+		plot = instance;
+		appliedTimestamps = initialTimestamps;
+		appliedSeries = seriesList;
+
+		const ro = new ResizeObserver((entries) => {
+			for (const entry of entries) {
+				const w = Math.max(200, Math.floor(entry.contentRect.width));
+				if (w !== containerWidth) {
+					containerWidth = w;
+					instance.setSize({ width: w, height });
+				}
+			}
+		});
+		ro.observe(el);
+
+		return () => {
+			plot = null;
+			hoverIdx = null;
+			ro.disconnect();
+			instance.destroy();
+		};
+	});
+
+	// Data-only updates: no instance churn, hover state stays intact.
+	$effect(() => {
+		const instance = plot;
+		if (!instance) return;
+		if (timestamps === appliedTimestamps && series === appliedSeries) return;
+		appliedTimestamps = timestamps;
+		appliedSeries = series;
+		const data: uPlot.AlignedData = [timestamps, ...series.map((s) => s.values)];
+		instance.setData(data);
+	});
+
+	const tooltipAlignRight = $derived(hoverLeft > containerWidth * 0.62);
+</script>
+
+<div class="relative w-full select-none" style="height: {height}px;">
+	<div bind:this={containerEl} class="h-full w-full"></div>
+
+	{#if hoverIdx !== null && timestamps[hoverIdx] !== undefined}
+		<div
+			class="pointer-events-none absolute z-20 min-w-44 rounded-md border border-line bg-surface-elevated/95 px-2.5 py-2 text-xs text-ink backdrop-blur-xs"
+			style="top: {hoverTop}px; {tooltipAlignRight
+				? `right: ${Math.max(8, containerWidth - hoverLeft + 12)}px;`
+				: `left: ${hoverLeft + 12}px;`} box-shadow: var(--shadow-popover);"
+		>
+			<p class="mb-1.5 font-num text-[11px] text-ink-muted tabular-nums">
+				{formatTimestamp(timestamps[hoverIdx])}
+			</p>
+			<div class="space-y-1">
+				{#each series as s, i (i)}
+					<div class="flex items-center justify-between gap-3">
+						<span class="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary">
+							<span
+								class="inline-block h-0.5 w-3 shrink-0 rounded-full"
+								style="background-color: {s.color};"
+							></span>
+							<span>{s.label}</span>
+						</span>
+						<span class="font-num text-[11px] font-medium text-ink tabular-nums">
+							{s.formatPoint ? s.formatPoint(hoverIdx) : formatValue(s.values[hoverIdx])}
+						</span>
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/if}
+</div>

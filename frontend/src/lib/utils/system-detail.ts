@@ -1,0 +1,368 @@
+import type {
+	BeszelMonitorStatsPoint,
+	BeszelMonitorStatsResponse,
+	BeszelNode,
+	BeszelStatsPoint,
+	BeszelStatsType
+} from '#lib/api/beszel.js';
+import type { MetricChartFormat, MetricChartSeries } from '#lib/components/metric-chart.js';
+import type { TabItem } from '#lib/components/tabs-motion.js';
+import { t } from '#lib/stores/i18n.svelte.js';
+import { formatBytes, formatMs, formatPercent } from './format.js';
+
+export type ChartMetricId = 'cpu' | 'memory' | 'disk' | 'network' | 'diskio' | 'load' | 'temp';
+
+export type YScaleMode = 'zero' | 'auto';
+
+export const RANGE_TABS: Array<{ id: BeszelStatsType; label: string }> = [
+	{ id: '1m', label: '1h' },
+	{ id: '10m', label: '12h' },
+	{ id: '20m', label: '24h' },
+	{ id: '120m', label: '1w' },
+	{ id: '480m', label: '30d' }
+];
+
+export const VALID_RANGES = new Set<string>(RANGE_TABS.map((range) => range.id));
+
+export interface ChartHistory {
+	points: BeszelStatsPoint[];
+	tempKeys: string[];
+	hasSwapHistory: boolean;
+	hasDiskHistory: boolean;
+	hasDiskIoHistory: boolean;
+	hasLoadHistory: boolean;
+	fallbackSwapTotal: number | null;
+}
+
+export interface ChartConfig {
+	format: MetricChartFormat;
+	yMax?: number | null;
+	series: MetricChartSeries[];
+}
+
+export interface MonitorChart {
+	timestamps: number[];
+	series: MetricChartSeries[];
+}
+
+export function buildChartHistory(
+	node: BeszelNode | null,
+	points: BeszelStatsPoint[]
+): ChartHistory {
+	const tempKeys = new Set<string>();
+	for (const point of points) {
+		if (!point.temperaturesCelsius) continue;
+		for (const [key, value] of Object.entries(point.temperaturesCelsius)) {
+			if (value !== null) tempKeys.add(key);
+		}
+	}
+
+	const fallbackSwapTotal =
+		node?.swapTotalBytes && node.swapTotalBytes > 0 ? node.swapTotalBytes : null;
+
+	return {
+		points,
+		tempKeys: [...tempKeys].sort(),
+		fallbackSwapTotal,
+		hasSwapHistory:
+			fallbackSwapTotal !== null ||
+			points.some(
+				(point) =>
+					(point.swapTotalBytes !== null && point.swapTotalBytes > 0) ||
+					(point.swapUsedBytes !== null && point.swapUsedBytes > 0)
+			),
+		hasDiskHistory: points.some((point) => point.diskPercent !== null),
+		hasDiskIoHistory: points.some(
+			(point) =>
+				point.diskIo !== null &&
+				(point.diskIo.readBytesPerSecond !== null || point.diskIo.writeBytesPerSecond !== null)
+		),
+		hasLoadHistory: points.some((point) => point.loadAverage !== null)
+	};
+}
+
+export function buildMetricTabs(history: ChartHistory): TabItem[] {
+	const tabs: TabItem[] = [
+		{ id: 'cpu', label: t('system.cpu') },
+		{ id: 'memory', label: t('system.memory') }
+	];
+	if (history.hasDiskHistory) tabs.push({ id: 'disk', label: t('system.disk') });
+	tabs.push({ id: 'network', label: t('system.network') });
+	if (history.hasDiskIoHistory) tabs.push({ id: 'diskio', label: t('system.diskIo') });
+	if (history.hasLoadHistory) tabs.push({ id: 'load', label: t('system.load') });
+	if (history.tempKeys.length > 0) tabs.push({ id: 'temp', label: t('system.temp') });
+	return tabs;
+}
+
+export function buildChartConfig(
+	metric: ChartMetricId,
+	node: BeszelNode | null,
+	history: ChartHistory
+): ChartConfig {
+	const { points, tempKeys, fallbackSwapTotal } = history;
+
+	switch (metric) {
+		case 'memory': {
+			const memLegend =
+				node && node.memoryUsedBytes !== null && node.memoryTotalBytes !== null
+					? t('system.legendWithTotals', {
+							label: t('system.memory'),
+							used: formatBytes(node.memoryUsedBytes),
+							total: formatBytes(node.memoryTotalBytes)
+						})
+					: t('system.memory');
+			const series: MetricChartSeries[] = [
+				{
+					label: memLegend,
+					color: '#4dab9a',
+					fill: 'rgba(77, 171, 154, 0.14)',
+					values: points.map((point) => point.memoryPercent),
+					formatPoint: (idx) => {
+						const point = points[idx];
+						if (!point) return '—';
+						if (point.memoryUsedBytes !== null && point.memoryPercent !== null) {
+							return `${formatBytes(point.memoryUsedBytes)} / ${formatPercent(point.memoryPercent)}`;
+						}
+						return formatPercent(point.memoryPercent);
+					}
+				}
+			];
+			if (history.hasSwapHistory) {
+				const swapLegend =
+					node && node.swapTotalBytes !== null && node.swapTotalBytes > 0
+						? t('system.legendWithTotals', {
+								label: t('system.swap'),
+								used: formatBytes(node.swapUsedBytes ?? 0),
+								total: formatBytes(node.swapTotalBytes)
+							})
+						: t('system.swap');
+				series.push({
+					label: swapLegend,
+					color: '#ffa344',
+					fill: 'rgba(255, 163, 68, 0.08)',
+					values: points.map((point) => {
+						const total =
+							point.swapTotalBytes && point.swapTotalBytes > 0
+								? point.swapTotalBytes
+								: fallbackSwapTotal;
+						if (!total) return null;
+						return Math.max(0, Math.min(100, ((point.swapUsedBytes ?? 0) / total) * 100));
+					}),
+					formatPoint: (idx) => {
+						const point = points[idx];
+						if (!point) return '—';
+						const total =
+							point.swapTotalBytes && point.swapTotalBytes > 0
+								? point.swapTotalBytes
+								: fallbackSwapTotal;
+						const used = point.swapUsedBytes ?? 0;
+						if (total) {
+							return `${formatBytes(used)} / ${formatPercent((used / total) * 100)}`;
+						}
+						return formatBytes(used);
+					}
+				});
+			}
+			return { format: 'percent', series };
+		}
+		case 'disk': {
+			const diskLegend =
+				node && node.diskUsedBytes !== null && node.diskTotalBytes !== null
+					? t('system.legendWithTotals', {
+							label: t('system.disk'),
+							used: formatBytes(node.diskUsedBytes),
+							total: formatBytes(node.diskTotalBytes)
+						})
+					: t('system.disk');
+			return {
+				format: 'percent',
+				series: [
+					{
+						label: diskLegend,
+						color: '#ffa344',
+						fill: 'rgba(255, 163, 68, 0.14)',
+						values: points.map((point) => point.diskPercent),
+						formatPoint: (idx) => {
+							const point = points[idx];
+							if (!point) return '—';
+							if (point.diskUsedBytes !== null && point.diskPercent !== null) {
+								return `${formatBytes(point.diskUsedBytes)} / ${formatPercent(point.diskPercent)}`;
+							}
+							return formatPercent(point.diskPercent);
+						}
+					}
+				]
+			};
+		}
+		case 'network':
+			return {
+				format: 'rate',
+				series: [
+					{
+						label: t('system.seriesRxDown'),
+						color: '#529cca',
+						fill: 'rgba(82, 156, 202, 0.12)',
+						values: points.map((point) => point.network.rxBytesPerSecond)
+					},
+					{
+						label: t('system.seriesTxUp'),
+						color: '#4dab9a',
+						fill: 'rgba(77, 171, 154, 0.10)',
+						values: points.map((point) => point.network.txBytesPerSecond)
+					}
+				]
+			};
+		case 'diskio':
+			return {
+				format: 'rate',
+				series: [
+					{
+						label: t('system.seriesRead'),
+						color: '#529cca',
+						fill: 'rgba(82, 156, 202, 0.12)',
+						values: points.map((point) => point.diskIo?.readBytesPerSecond ?? null)
+					},
+					{
+						label: t('system.seriesWrite'),
+						color: '#ffa344',
+						fill: 'rgba(255, 163, 68, 0.10)',
+						values: points.map((point) => point.diskIo?.writeBytesPerSecond ?? null)
+					}
+				]
+			};
+		case 'load':
+			return {
+				format: 'number',
+				series: [
+					{
+						label: '1m',
+						color: '#529cca',
+						fill: 'rgba(82, 156, 202, 0.12)',
+						values: points.map((point) => point.loadAverage?.[0] ?? null)
+					},
+					{
+						label: '5m',
+						color: '#4dab9a',
+						values: points.map((point) => point.loadAverage?.[1] ?? null)
+					},
+					{
+						label: '15m',
+						color: '#ffa344',
+						values: points.map((point) => point.loadAverage?.[2] ?? null)
+					}
+				]
+			};
+		case 'temp': {
+			const palette = ['#ff7369', '#ffa344', '#529cca', '#4dab9a', '#b084eb'];
+			return {
+				format: 'temp',
+				series: tempKeys.slice(0, 5).map((key, idx) => ({
+					label: key,
+					color: palette[idx % palette.length],
+					values: points.map((point) => point.temperaturesCelsius?.[key] ?? null)
+				}))
+			};
+		}
+		default:
+			return {
+				format: 'percent',
+				series: [
+					{
+						label: t('system.cpu'),
+						color: '#529cca',
+						fill: 'rgba(82, 156, 202, 0.14)',
+						values: points.map((point) => point.cpuPercent)
+					}
+				]
+			};
+	}
+}
+
+export function buildMonitorChart(
+	node: BeszelNode | null,
+	response: BeszelMonitorStatsResponse | null
+): MonitorChart {
+	const rawPoints = response?.points ?? [];
+	if (!node || rawPoints.length === 0) {
+		return { timestamps: [], series: [] };
+	}
+
+	const timestamps = new Set<number>();
+	const byMonitor = new Map<string, Map<number, BeszelMonitorStatsPoint>>();
+	for (const point of rawPoints) {
+		const ts = Math.floor(Date.parse(point.createdAt) / 1000);
+		if (!Number.isFinite(ts)) continue;
+		timestamps.add(ts);
+		let bucket = byMonitor.get(point.monitorId);
+		if (!bucket) {
+			bucket = new Map<number, BeszelMonitorStatsPoint>();
+			byMonitor.set(point.monitorId, bucket);
+		}
+		bucket.set(ts, point);
+	}
+
+	const timestampList = [...timestamps].sort((a, b) => a - b);
+	const palette = ['#529cca', '#4dab9a', '#ffa344', '#ff7369', '#b084eb', '#6cb0d6'];
+	const series: MetricChartSeries[] = [];
+
+	node.monitors.forEach((monitor, idx) => {
+		const bucket = byMonitor.get(monitor.id);
+		if (!bucket || bucket.size === 0) return;
+		const color = palette[idx % palette.length];
+		const alignedPoints = timestampList.map((ts) => bucket.get(ts) ?? null);
+		series.push({
+			label: monitor.target || monitor.id,
+			color,
+			values: alignedPoints.map((point) => point?.avgMs ?? point?.minMs ?? null),
+			formatPoint: (idx) => {
+				const point = alignedPoints[idx];
+				if (!point) return '—';
+				const main = formatMs(point.avgMs ?? point.minMs);
+				if (point.lossPercent !== null && point.lossPercent > 0) {
+					return `${main} (${t('system.pointLoss', { value: formatPercent(point.lossPercent) })})`;
+				}
+				return main;
+			}
+		});
+	});
+
+	return { timestamps: timestampList, series };
+}
+
+export function summarizeOs(node: BeszelNode | null): string {
+	if (!node) return '';
+	const parts: string[] = [];
+	if (node.os) parts.push(node.os);
+	if (node.kernel) parts.push(node.kernel);
+	return parts.join(' / ');
+}
+
+export function summarizeHardware(node: BeszelNode | null): string {
+	if (!node) return '';
+	const parts: string[] = [];
+	const coresInfo =
+		node.cores && node.threads
+			? `${node.cores}C/${node.threads}T`
+			: node.cores
+				? `${node.cores}C`
+				: '';
+	const sockets = node.sockets && node.sockets > 1 ? `${node.sockets}x ` : '';
+	if (node.cpuModel) {
+		parts.push(`${sockets}${node.cpuModel}${coresInfo ? ` (${coresInfo})` : ''}`);
+	} else if (coresInfo) {
+		parts.push(`${sockets}${coresInfo}`);
+	}
+	if (node.arch) parts.push(node.arch);
+	return parts.join(' / ');
+}
+
+export function swapPercent(node: BeszelNode | null): number | null {
+	if (!node || !node.swapTotalBytes || node.swapTotalBytes <= 0) return null;
+	const used = node.swapUsedBytes ?? 0;
+	return Math.max(0, Math.min(100, (used / node.swapTotalBytes) * 100));
+}
+
+export function fsPercent(used: number | null, total: number | null): number | null {
+	if (used === null || total === null || total <= 0) return null;
+	return (used / total) * 100;
+}

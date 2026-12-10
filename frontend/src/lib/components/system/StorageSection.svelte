@@ -1,0 +1,124 @@
+<script lang="ts">
+	import SystemSection from './SystemSection.svelte';
+	import { t, type BeszelNode } from '#lib';
+	import {
+		formatBytes,
+		formatMs,
+		formatPercent,
+		formatRate,
+		usageBadgeClass
+	} from '#lib/utils/format.js';
+	import { fsPercent } from '#lib/utils/system-detail.js';
+
+	interface Props {
+		node: BeszelNode | null;
+	}
+
+	let { node }: Props = $props();
+
+	const filesystems = $derived(node?.filesystems ?? []);
+</script>
+
+{#if node && (filesystems.length > 0 || node.diskIo)}
+	<SystemSection title={t('system.storageTitle')} ariaLabel={t('system.storage')}>
+		<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+			{#if filesystems.length > 0}
+				<div class="overflow-hidden rounded-md border border-line-subtle">
+					<div
+						class="border-b border-line-subtle bg-surface-secondary/70 px-3.5 py-1.5 text-xs font-medium text-ink"
+					>
+						{t('system.filesystems')}
+					</div>
+					<div class="overflow-x-auto">
+						<table class="w-full border-collapse text-xs">
+							<thead>
+								<tr class="border-b border-line-subtle text-[11px] text-ink-muted">
+									<th class="px-3.5 py-2 text-left font-medium">
+										{t('common.mount')}
+									</th>
+									<th class="px-2.5 py-2 text-right font-medium">
+										{t('common.used')}
+									</th>
+									<th class="px-2.5 py-2 text-right font-medium">
+										{t('common.total')}
+									</th>
+									<th class="px-3.5 py-2 text-right font-medium">
+										{t('common.usage')}
+									</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y divide-line-subtle">
+								{#each filesystems as fs (fs.name)}
+									{@const pct = fsPercent(fs.usedBytes, fs.totalBytes)}
+									<tr class="hover:bg-surface-secondary">
+										<td class="px-3.5 py-1.5 font-mono text-[11px] text-ink">{fs.name}</td>
+										<td class="px-2.5 py-1.5 text-right font-num text-ink-secondary tabular-nums">
+											{formatBytes(fs.usedBytes)}
+										</td>
+										<td class="px-2.5 py-1.5 text-right font-num text-ink-secondary tabular-nums">
+											{formatBytes(fs.totalBytes)}
+										</td>
+										<td class="px-3.5 py-1.5 text-right font-num tabular-nums">
+											<span class="rounded-sm px-1.5 py-0.5 {usageBadgeClass(pct)}">
+												{formatPercent(pct)}
+											</span>
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			{/if}
+
+			{#if node.diskIo}
+				{@const io = node.diskIo}
+				<div class="overflow-hidden rounded-md border border-line-subtle">
+					<div
+						class="border-b border-line-subtle bg-surface-secondary/70 px-3.5 py-1.5 text-xs font-medium text-ink"
+					>
+						{t('system.diskIo')}
+					</div>
+					<div class="grid grid-cols-2 gap-x-4 gap-y-2.5 p-3.5 text-xs sm:grid-cols-3">
+						<div>
+							<p class="text-[11px] text-ink-muted">{t('system.readWrite')}</p>
+							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+								{formatRate(io.readBytesPerSecond)} / {formatRate(io.writeBytesPerSecond)}
+							</p>
+						</div>
+						<div>
+							<p class="text-[11px] text-ink-muted">{t('system.totalRW')}</p>
+							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+								{formatBytes(io.readBytesTotal)} / {formatBytes(io.writeBytesTotal)}
+							</p>
+						</div>
+						<div>
+							<p class="text-[11px] text-ink-muted">{t('system.utilization')}</p>
+							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+								{formatPercent(io.utilizationPercent)}
+							</p>
+						</div>
+						<div>
+							<p class="text-[11px] text-ink-muted">{t('system.readAwait')}</p>
+							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+								{formatMs(io.readAwaitMs)}
+							</p>
+						</div>
+						<div>
+							<p class="text-[11px] text-ink-muted">{t('system.writeAwait')}</p>
+							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+								{formatMs(io.writeAwaitMs)}
+							</p>
+						</div>
+						<div>
+							<p class="text-[11px] text-ink-muted">{t('system.queueDepth')}</p>
+							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+								{io.queueDepth !== null ? io.queueDepth.toFixed(2) : '—'}
+							</p>
+						</div>
+					</div>
+				</div>
+			{/if}
+		</div>
+	</SystemSection>
+{/if}
