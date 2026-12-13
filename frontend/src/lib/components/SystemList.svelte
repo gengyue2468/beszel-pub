@@ -223,13 +223,15 @@
 							</div>
 							<span class="flex shrink-0 items-center gap-3">
 								<span
-									class="rounded-sm px-1.5 py-0.5 text-[11px] font-medium {statusBadgeClass(
+									class="rounded-sm px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap {statusBadgeClass(
 										node.status
 									)}"
 								>
 									{statusLabel(node.status)}
 								</span>
-								<span class="font-num text-[11px] text-ink-secondary tabular-nums">
+								<span
+									class="font-num text-[11px] whitespace-nowrap text-ink-secondary tabular-nums"
+								>
 									CPU {formatPercent(node.cpuPercent)}
 								</span>
 							</span>

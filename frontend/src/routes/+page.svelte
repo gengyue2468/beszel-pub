@@ -173,7 +173,7 @@
 		scope="col"
 		aria-sort={ariaSort(field)}
 		class="{sticky
-			? 'sticky left-0 z-10 bg-surface px-3.5 md:w-64'
+			? 'px-3.5 md:sticky md:left-0 md:z-10 md:bg-surface'
 			: edge
 				? 'px-3.5'
 				: 'px-2.5'} py-2 font-medium whitespace-nowrap {align === 'right'
@@ -577,7 +577,7 @@
 					label={t('home.loadingServersTable')}
 				>
 					{#snippet children(rows: BeszelNode[])}
-						<div class="overflow-x-auto">
+						<div class="sidebar-scroll overflow-x-auto overscroll-x-contain">
 							<table class="w-full border-collapse text-xs">
 								<thead>
 									<tr class="group/th border-b border-line-subtle text-[11px] text-ink-muted">
@@ -595,12 +595,12 @@
 									{#each rows as node (node.id)}
 										<tr class="group/row transition-colors hover:bg-surface-secondary">
 											<td
-												class="sticky left-0 z-10 max-w-44 bg-surface px-3.5 py-2 transition-colors group-hover/row:bg-surface-secondary sm:max-w-64 md:w-64"
+												class="bg-surface px-3.5 py-2 whitespace-nowrap transition-colors group-hover/row:bg-surface-secondary md:sticky md:left-0 md:z-10"
 											>
-												<div class="relative flex min-w-0 items-center">
+												<div class="relative flex items-center">
 													<a
 														href={systemHref(node.id)}
-														class="flex min-w-0 flex-1 items-center truncate font-medium text-ink hover:underline"
+														class="flex-1 font-medium whitespace-nowrap text-ink hover:underline"
 													>
 														{nodeTitle(node)}
 													</a>

@@ -57,7 +57,7 @@
 	{/if}
 
 	<div class="overflow-hidden rounded-md border border-line-subtle">
-		<div class="overflow-x-auto">
+		<div class="sidebar-scroll overflow-x-auto overscroll-x-contain">
 			<table class="w-full border-collapse text-xs">
 				<thead>
 					<tr class="border-b border-line-subtle text-[11px] text-ink-muted">
@@ -84,27 +84,33 @@
 				<tbody class="divide-y divide-line-subtle">
 					{#each node.monitors as mon (mon.id)}
 						<tr class="hover:bg-surface-secondary">
-							<td class="px-3.5 py-2 font-medium text-ink">
+							<td class="px-3.5 py-2 font-medium whitespace-nowrap text-ink">
 								<a
 									href={`/monitors/${encodeURIComponent(mon.target || mon.id)}`}
-									class="hover:underline"
+									class="whitespace-nowrap hover:underline"
 								>
 									{mon.target || mon.id}
 								</a>
 							</td>
-							<td class="px-2.5 py-2 font-mono text-[11px] text-ink-muted uppercase">
+							<td
+								class="px-2.5 py-2 font-mono text-[11px] whitespace-nowrap text-ink-muted uppercase"
+							>
 								{mon.protocol ?? '—'}{#if mon.port}:{mon.port}{/if}
 							</td>
-							<td class="px-2.5 py-2 text-right font-num text-ink tabular-nums">
+							<td class="px-2.5 py-2 text-right font-num whitespace-nowrap text-ink tabular-nums">
 								{formatMs(mon.responseMs)}
 							</td>
-							<td class="px-2.5 py-2 text-right font-num text-ink-secondary tabular-nums">
+							<td
+								class="px-2.5 py-2 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
+							>
 								{formatMs(mon.averageResponseMs1h)}
 							</td>
-							<td class="px-2.5 py-2 text-right font-num text-ink-secondary tabular-nums">
+							<td
+								class="px-2.5 py-2 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
+							>
 								{formatMs(mon.minimumResponseMs1h)} / {formatMs(mon.maximumResponseMs1h)}
 							</td>
-							<td class="px-3.5 py-2 text-right font-num tabular-nums">
+							<td class="px-3.5 py-2 text-right font-num whitespace-nowrap tabular-nums">
 								<span
 									class="inline-flex rounded-sm px-1.5 py-0.5 {mon.packetLossPercent1h &&
 									mon.packetLossPercent1h > 0

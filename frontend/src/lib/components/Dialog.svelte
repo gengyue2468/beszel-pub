@@ -157,7 +157,7 @@
 							</div>
 
 							<div
-								class="flex-1 {flush
+								class="min-w-0 flex-1 {flush
 									? 'min-h-0 overflow-hidden'
 									: 'sidebar-scroll overflow-y-auto p-4'}"
 							>

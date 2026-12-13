@@ -23,26 +23,26 @@
 	<SystemSection title={t('system.storageTitle')} ariaLabel={t('system.storage')}>
 		<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
 			{#if filesystems.length > 0}
-				<div class="overflow-hidden rounded-md border border-line-subtle">
+				<div class="min-w-0 overflow-hidden rounded-md border border-line-subtle">
 					<div
 						class="border-b border-line-subtle bg-surface-secondary/70 px-3.5 py-1.5 text-xs font-medium text-ink"
 					>
 						{t('system.filesystems')}
 					</div>
-					<div class="overflow-x-auto">
+					<div class="sidebar-scroll overflow-x-auto overscroll-x-contain">
 						<table class="w-full border-collapse text-xs">
 							<thead>
 								<tr class="border-b border-line-subtle text-[11px] text-ink-muted">
-									<th class="px-3.5 py-2 text-left font-medium">
+									<th class="px-3.5 py-2 text-left font-medium whitespace-nowrap">
 										{t('common.mount')}
 									</th>
-									<th class="px-2.5 py-2 text-right font-medium">
+									<th class="px-2.5 py-2 text-right font-medium whitespace-nowrap">
 										{t('common.used')}
 									</th>
-									<th class="px-2.5 py-2 text-right font-medium">
+									<th class="px-2.5 py-2 text-right font-medium whitespace-nowrap">
 										{t('common.total')}
 									</th>
-									<th class="px-3.5 py-2 text-right font-medium">
+									<th class="px-3.5 py-2 text-right font-medium whitespace-nowrap">
 										{t('common.usage')}
 									</th>
 								</tr>
@@ -51,14 +51,20 @@
 								{#each filesystems as fs (fs.name)}
 									{@const pct = fsPercent(fs.usedBytes, fs.totalBytes)}
 									<tr class="hover:bg-surface-secondary">
-										<td class="px-3.5 py-1.5 font-mono text-[11px] text-ink">{fs.name}</td>
-										<td class="px-2.5 py-1.5 text-right font-num text-ink-secondary tabular-nums">
+										<td class="px-3.5 py-1.5 font-mono text-[11px] whitespace-nowrap text-ink">
+											{fs.name}
+										</td>
+										<td
+											class="px-2.5 py-1.5 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
+										>
 											{formatBytes(fs.usedBytes)}
 										</td>
-										<td class="px-2.5 py-1.5 text-right font-num text-ink-secondary tabular-nums">
+										<td
+											class="px-2.5 py-1.5 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
+										>
 											{formatBytes(fs.totalBytes)}
 										</td>
-										<td class="px-3.5 py-1.5 text-right font-num tabular-nums">
+										<td class="px-3.5 py-1.5 text-right font-num whitespace-nowrap tabular-nums">
 											<span class="rounded-sm px-1.5 py-0.5 {usageBadgeClass(pct)}">
 												{formatPercent(pct)}
 											</span>
@@ -73,7 +79,7 @@
 
 			{#if node.diskIo}
 				{@const io = node.diskIo}
-				<div class="overflow-hidden rounded-md border border-line-subtle">
+				<div class="min-w-0 overflow-hidden rounded-md border border-line-subtle">
 					<div
 						class="border-b border-line-subtle bg-surface-secondary/70 px-3.5 py-1.5 text-xs font-medium text-ink"
 					>

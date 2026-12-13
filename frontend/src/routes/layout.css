@@ -162,6 +162,7 @@
 
 .sidebar-scroll::-webkit-scrollbar {
 	width: 6px;
+	height: 6px;
 }
 
 .sidebar-scroll::-webkit-scrollbar-track {

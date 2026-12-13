@@ -14,7 +14,7 @@
 </script>
 
 <Dialog bind:open title={title ?? t('monitors.title')} fullPageHref="/monitors" size="xl" flush>
-	<div class="sidebar-scroll max-h-[calc(82svh-2.25rem)] overflow-auto">
+	<div class="sidebar-scroll max-h-[calc(82svh-2.25rem)] overflow-y-auto">
 		<MonitorTable {rows} />
 	</div>
 </Dialog>
