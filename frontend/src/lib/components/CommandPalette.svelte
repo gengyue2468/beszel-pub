@@ -10,8 +10,8 @@
 		PanelRight
 	} from 'svelte-radix';
 	import NodePreview from '#lib/components/NodePreview.svelte';
-	import Tabs from '#lib/components/Tabs.svelte';
-	import Tooltip from '#lib/components/Tooltip.svelte';
+	import Tabs from '#lib/ui/tabs/Tabs.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import {
 		buildPaletteItems,
 		filterPaletteItems,
@@ -19,7 +19,7 @@
 		type PaletteItem,
 		type PaletteSection
 	} from '#lib/components/palette.js';
-	import type { TabItem } from '#lib/components/tabs-motion.js';
+	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import { CopyState } from '#lib/utils/clipboard.svelte.js';
 	import {
 		collapseHeight as collapseY,
@@ -93,7 +93,11 @@
 
 	function copyActiveLink() {
 		if (!activeItem?.href) return;
-		void clipboard.copy(new URL(activeItem.href, window.location.origin).href);
+		void clipboard.copy(
+			new URL(activeItem.href, window.location.origin).href,
+			t('toast.linkCopied'),
+			t('toast.copyFailed')
+		);
 	}
 
 	function handleInputKeydown(event: KeyboardEvent) {

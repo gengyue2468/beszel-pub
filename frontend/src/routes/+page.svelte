@@ -15,8 +15,8 @@
 	import MonitorTable from '#lib/components/MonitorTable.svelte';
 	import NodeListDialog from '#lib/components/NodeListDialog.svelte';
 	import SidePeekButton from '#lib/components/SidePeekButton.svelte';
-	import Tabs from '#lib/components/Tabs.svelte';
-	import Tooltip from '#lib/components/Tooltip.svelte';
+	import Tabs from '#lib/ui/tabs/Tabs.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import {
 		SIDEBAR_SORT_OPTIONS,
 		beszelStore,
@@ -391,6 +391,7 @@
 				value={activeOsTab}
 				onChange={setSelectedOs}
 				ariaLabel={t('home.filterByOs')}
+				labels={{ scrollLeft: t('tabs.scrollLeft'), scrollRight: t('tabs.scrollRight') }}
 			/>
 		{/if}
 
@@ -458,7 +459,7 @@
 
 												<a href={systemHref(entry.nodeId)} class="flex shrink-0 items-center gap-2">
 													<span
-														class="inline-flex items-center rounded-sm bg-surface-tertiary px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap text-ink-secondary"
+														class="inline-flex items-center rounded-sm bg-surface-hover px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap text-ink-secondary"
 													>
 														{entry.osFamily}
 													</span>
@@ -473,7 +474,7 @@
 													{:else}
 														{@const rate = formatRateParts(entry.value)}
 														<span
-															class="rounded-sm bg-surface-tertiary px-1.5 py-0.5 text-right font-num text-[11px] font-medium text-ink tabular-nums"
+															class="rounded-sm bg-surface-hover px-1.5 py-0.5 text-right font-num text-[11px] font-medium text-ink tabular-nums"
 														>
 															{#if rate}
 																{rate.num}<span class="ml-0.5 text-[10px] font-normal opacity-75">

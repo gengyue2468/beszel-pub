@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { SkeletonBox } from 'skullet/svelte';
 	import MetricChart from '#lib/components/MetricChart.svelte';
-	import Tabs from '#lib/components/Tabs.svelte';
-	import type { TabItem } from '#lib/components/tabs-motion.js';
+	import Tabs from '#lib/ui/tabs/Tabs.svelte';
+	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import {
 		beszelStore,
 		fetchBeszelSystemStats,

@@ -1,7 +1,15 @@
+<script lang="ts" module>
+	export type { TabItem } from './tabs-motion.js';
+</script>
+
 <script lang="ts">
 	import { ChevronLeft, ChevronRight } from 'svelte-radix';
-	import { createTabsMotion, type TabItem } from '#lib/components/tabs-motion.js';
-	import { t } from '#lib/stores/i18n.svelte.js';
+	import { createTabsMotion, type TabItem } from './tabs-motion.js';
+
+	export interface TabsLabels {
+		scrollLeft?: string;
+		scrollRight?: string;
+	}
 
 	interface Props {
 		items: TabItem[];
@@ -11,6 +19,7 @@
 		bordered?: boolean;
 		compact?: boolean;
 		surface?: 'default' | 'elevated';
+		labels?: TabsLabels;
 	}
 
 	let {
@@ -20,7 +29,8 @@
 		ariaLabel = 'Tabs',
 		bordered = true,
 		compact = false,
-		surface = 'default'
+		surface = 'default',
+		labels
 	}: Props = $props();
 
 	let scrollEl = $state<HTMLDivElement | null>(null);
@@ -66,7 +76,7 @@
 			<button
 				type="button"
 				onclick={() => scrollTabs(-1)}
-				aria-label={t('tabs.scrollLeft')}
+				aria-label={labels?.scrollLeft ?? 'Scroll tabs left'}
 				class="pointer-events-auto flex size-6 items-center justify-center rounded border border-line-subtle text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink active:scale-95 {surface ===
 				'elevated'
 					? 'bg-surface-elevated'
@@ -137,7 +147,7 @@
 			<button
 				type="button"
 				onclick={() => scrollTabs(1)}
-				aria-label={t('tabs.scrollRight')}
+				aria-label={labels?.scrollRight ?? 'Scroll tabs right'}
 				class="pointer-events-auto flex size-6 items-center justify-center rounded border border-line-subtle text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink active:scale-95 {surface ===
 				'elevated'
 					? 'bg-surface-elevated'

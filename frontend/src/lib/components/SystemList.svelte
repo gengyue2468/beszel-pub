@@ -2,7 +2,7 @@
 	import { DropdownMenu } from 'bits-ui';
 	import { ArrowDown, ArrowUp, CaretSort, MagnifyingGlass } from 'svelte-radix';
 	import SidePeekButton from '#lib/components/SidePeekButton.svelte';
-	import Tooltip from '#lib/components/Tooltip.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import {
 		SIDEBAR_SORT_OPTIONS,
 		beszelStore,
@@ -216,7 +216,7 @@
 								</div>
 								<a
 									href={systemHref(node.id)}
-									class="shrink-0 rounded-sm bg-surface-tertiary px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap text-ink-secondary"
+									class="shrink-0 rounded-sm bg-surface-hover px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap text-ink-secondary"
 								>
 									{extractOsFamily(node.os)}
 								</a>

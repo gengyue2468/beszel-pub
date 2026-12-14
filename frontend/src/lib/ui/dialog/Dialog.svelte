@@ -1,12 +1,23 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Dialog as BitsDialog } from 'bits-ui';
-	import { Check, Cross2, ArrowTopRight, Link2 } from 'svelte-radix';
-	import Icon from '#lib/components/Icon.svelte';
-	import Tooltip from '#lib/components/Tooltip.svelte';
-	import { CopyState } from '#lib/utils/clipboard.svelte.js';
-	import { t } from '#lib/stores/i18n.svelte.js';
-	import { fadeTransition as overlayTransition, scaleFadeTransition } from '#lib/utils/ui.js';
+	import { ArrowTopRight, Check, Cross2, Link2 } from 'svelte-radix';
+	import Button from '../button/Button.svelte';
+	import Icon from '../icon/Icon.svelte';
+	import Separator from '../separator/Separator.svelte';
+	import Tooltip from '../tooltip/Tooltip.svelte';
+	import { CopyState } from '../../utils/clipboard.svelte.js';
+	import { fadeTransition as overlayTransition, scaleFadeTransition } from '../../utils/motion.js';
+
+	export interface DialogLabels {
+		openAsFullPage?: string;
+		openInNewTab?: string;
+		copyLink?: string;
+		copied?: string;
+		toastCopied?: string;
+		toastCopyFailed?: string;
+		close?: string;
+	}
 
 	interface Props {
 		open: boolean;
@@ -15,6 +26,7 @@
 		fullPageHref?: string;
 		size?: 'md' | 'lg' | 'xl';
 		flush?: boolean;
+		labels?: DialogLabels;
 		children?: Snippet;
 	}
 
@@ -25,6 +37,7 @@
 		fullPageHref,
 		size = 'lg',
 		flush = false,
+		labels,
 		children
 	}: Props = $props();
 
@@ -41,7 +54,11 @@
 
 	function copyLink() {
 		if (!fullPageHref) return;
-		void clipboard.copy(new URL(fullPageHref, window.location.origin).href);
+		void clipboard.copy(
+			new URL(fullPageHref, window.location.origin).href,
+			labels?.toastCopied,
+			labels?.toastCopyFailed
+		);
 	}
 </script>
 
@@ -89,64 +106,68 @@
 
 								<div class="flex shrink-0 items-center gap-0.5">
 									{#if fullPageHref}
-										<Tooltip text={t('common.openAsFullPage')} side="bottom">
+										<Tooltip text={labels?.openAsFullPage ?? 'Open as full page'} side="bottom">
 											{#snippet trigger({ props: tipProps })}
-												<a
+												<Button
 													{...tipProps}
+													variant="ghost"
+													size="icon-sm"
 													href={fullPageHref}
 													onclick={() => (open = false)}
-													aria-label={t('common.openAsFullPage')}
-													class="flex size-6 items-center justify-center rounded text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
+													aria-label={labels?.openAsFullPage ?? 'Open as full page'}
 												>
 													<Icon name="expand" class="size-3.5" />
-												</a>
+												</Button>
 											{/snippet}
 										</Tooltip>
 
-										<Tooltip text={t('common.openInNewTab')} side="bottom">
+										<Tooltip text={labels?.openInNewTab ?? 'Open in new tab'} side="bottom">
 											{#snippet trigger({ props: tipProps })}
-												<a
+												<Button
 													{...tipProps}
+													variant="ghost"
+													size="icon-sm"
 													href={fullPageHref}
 													target="_blank"
 													rel="noopener noreferrer"
-													aria-label={t('common.openInNewTab')}
-													class="flex size-6 items-center justify-center rounded text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
+													aria-label={labels?.openInNewTab ?? 'Open in new tab'}
 												>
 													<ArrowTopRight class="size-3.5" />
-												</a>
+												</Button>
 											{/snippet}
 										</Tooltip>
 
 										<Tooltip
-											text={copied ? t('common.copied') : t('common.copyLink')}
+											text={copied
+												? (labels?.copied ?? 'Copied')
+												: (labels?.copyLink ?? 'Copy link')}
 											side="bottom"
 										>
 											{#snippet trigger({ props: tipProps })}
-												<button
+												<Button
 													{...tipProps}
-													type="button"
+													variant="ghost"
+													size="icon-sm"
 													onclick={copyLink}
-													aria-label={t('common.copyLink')}
-													class="flex size-6 items-center justify-center rounded text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
+													aria-label={labels?.copyLink ?? 'Copy link'}
 												>
 													{#if copied}
 														<Check class="size-3.5 text-status-ok" />
 													{:else}
 														<Link2 class="size-3.5" />
 													{/if}
-												</button>
+												</Button>
 											{/snippet}
 										</Tooltip>
 
-										<span class="mx-1 h-3.5 w-px bg-line-subtle" aria-hidden="true"></span>
+										<Separator orientation="vertical" class="mx-1" />
 									{/if}
 
-									<Tooltip text={t('common.close')} side="bottom">
+									<Tooltip text={labels?.close ?? 'Close'} side="bottom">
 										{#snippet trigger({ props: tipProps })}
 											<BitsDialog.Close
 												{...tipProps}
-												aria-label={t('common.close')}
+												aria-label={labels?.close ?? 'Close'}
 												class="flex size-6 items-center justify-center rounded text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
 											>
 												<Cross2 class="size-3.5" />

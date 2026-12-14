@@ -96,7 +96,7 @@ export function usageBadgeClass(percent: number | null | undefined): string {
 	}
 	if (percent >= 85) return 'bg-status-error-bg text-status-error';
 	if (percent >= 65) return 'bg-status-warn-bg text-status-warn';
-	return 'bg-surface-tertiary text-ink';
+	return 'bg-surface-hover text-ink';
 }
 
 export function statusBadgeClass(status: BeszelNodeStatus): string {
@@ -109,7 +109,7 @@ export function statusBadgeClass(status: BeszelNodeStatus): string {
 		case 'pending':
 			return 'bg-status-warn-bg text-status-warn';
 		default:
-			return 'bg-surface-tertiary text-ink-muted';
+			return 'bg-surface-hover text-ink-muted';
 	}
 }
 

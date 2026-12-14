@@ -6,7 +6,7 @@ import type {
 	BeszelStatsType
 } from '#lib/api/beszel.js';
 import type { MetricChartFormat, MetricChartSeries } from '#lib/components/metric-chart.js';
-import type { TabItem } from '#lib/components/tabs-motion.js';
+import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 import { t } from '#lib/stores/i18n.svelte.js';
 import { formatBytes, formatMs, formatPercent } from './format.js';
 

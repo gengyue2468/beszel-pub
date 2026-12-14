@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { ArrowTopRight, Check, Link2 } from 'svelte-radix';
-	import Tooltip from '#lib/components/Tooltip.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import { systemHref, t, type BeszelNode } from '#lib';
 	import { CopyState } from '#lib/utils/clipboard.svelte.js';
 	import { statusBadgeClass, statusLabel } from '#lib/utils/format.js';
@@ -23,7 +23,7 @@
 
 	async function copyCurrentLink() {
 		const url = new URL(page.url.pathname + page.url.search, window.location.origin).href;
-		await clipboard.copy(url);
+		await clipboard.copy(url, t('toast.linkCopied'), t('toast.copyFailed'));
 	}
 </script>
 

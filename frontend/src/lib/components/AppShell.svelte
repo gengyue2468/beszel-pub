@@ -22,8 +22,8 @@
 	import BreadcrumbNav from '#lib/components/BreadcrumbNav.svelte';
 	import SharePopover from '#lib/components/SharePopover.svelte';
 	import SidePeek from '#lib/components/SidePeek.svelte';
-	import Toaster from '#lib/components/Toaster.svelte';
-	import Tooltip from '#lib/components/Tooltip.svelte';
+	import Toaster from '#lib/ui/toaster/Toaster.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import {
 		activeItemIdFromPathname,
 		appState,
@@ -516,6 +516,6 @@
 			<CommandPaletteComp bind:open={commandOpen} />
 		{/if}
 		<SidePeek />
-		<Toaster />
+		<Toaster dismissLabel={t('common.dismiss')} />
 	</BitsTooltip.Provider>
 </SkulletProvider>

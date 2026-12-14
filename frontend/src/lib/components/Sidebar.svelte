@@ -16,7 +16,7 @@
 		Reload
 	} from 'svelte-radix';
 	import Icon from '#lib/components/Icon.svelte';
-	import Tooltip from '#lib/components/Tooltip.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import { createNavMotionAction } from '#lib/components/sidebar-motion.js';
 	import {
 		SAMPLE_SIDEBAR_GROUPS,
@@ -156,7 +156,11 @@
 	}
 
 	async function copyLink(href: string) {
-		await clipboard.copy(new URL(href, window.location.origin).href);
+		await clipboard.copy(
+			new URL(href, window.location.origin).href,
+			t('toast.linkCopied'),
+			t('toast.copyFailed')
+		);
 	}
 
 	$effect(() => {
@@ -295,7 +299,7 @@
 								>
 									{#if item.kind === 'system'}
 										<DropdownMenu.Item
-											onSelect={() => sidePeek.openSystem(item.systemId)}
+											onSelect={() => sidePeek.openWith(item.systemId)}
 											class="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-ink-secondary transition-colors outline-none data-highlighted:bg-surface-hover data-highlighted:text-ink"
 										>
 											<Icon name="sidePeek" class="size-3.5 shrink-0" />
@@ -383,7 +387,7 @@
 				type="button"
 				onclick={() => onOpenSearch?.()}
 				aria-label={t('sidebar.openQuickSearch')}
-				class="skullet-block flex w-full items-center justify-between gap-2 rounded-md border border-line bg-surface-tertiary/60 px-2.5 py-1 text-left transition-colors hover:border-line-strong hover:bg-surface"
+				class="skullet-block flex w-full items-center justify-between gap-2 rounded-md border border-line bg-surface-hover/60 px-2.5 py-1 text-left transition-colors hover:border-line-strong hover:bg-surface"
 			>
 				<span class="truncate text-[13px] text-ink-muted">{t('sidebar.searchPlaceholder')}</span>
 				<kbd

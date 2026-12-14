@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Dialog from '#lib/components/Dialog.svelte';
+	import Dialog from '#lib/ui/dialog/Dialog.svelte';
 	import NodePreview from '#lib/components/NodePreview.svelte';
 	import { extractOsFamily, systemHref, t, type BeszelNode } from '#lib';
 	import { statusLabel } from '#lib/utils/format.js';
@@ -26,7 +26,23 @@
 	}
 </script>
 
-<Dialog bind:open {title} {subtitle} {fullPageHref} size="xl" flush>
+<Dialog
+	bind:open
+	{title}
+	{subtitle}
+	{fullPageHref}
+	size="xl"
+	flush
+	labels={{
+		openAsFullPage: t('common.openAsFullPage'),
+		openInNewTab: t('common.openInNewTab'),
+		copyLink: t('common.copyLink'),
+		copied: t('common.copied'),
+		toastCopied: t('toast.linkCopied'),
+		toastCopyFailed: t('toast.copyFailed'),
+		close: t('common.close')
+	}}
+>
 	<div class="grid max-h-[calc(82svh-2.25rem)] grid-cols-1 md:grid-cols-[248px_minmax(0,1fr)]">
 		<div
 			class="sidebar-scroll max-h-56 space-y-0.5 overflow-y-auto border-b border-line-subtle p-2.5 md:max-h-none md:border-r md:border-b-0"

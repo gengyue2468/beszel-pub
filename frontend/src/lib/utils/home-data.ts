@@ -1,6 +1,6 @@
 import type { BeszelNetworkMonitor, BeszelNode } from '#lib/api/beszel.js';
 import type { NavIconKind } from '#lib/components/icons.js';
-import type { TabItem } from '#lib/components/tabs-motion.js';
+import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 import { t } from '#lib/stores/i18n.svelte.js';
 import { extractOsFamily } from '#lib/utils/navigation.js';
 

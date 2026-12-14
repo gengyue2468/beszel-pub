@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { Reload } from 'svelte-radix';
 	import { Skeleton } from 'skullet/svelte';
-	import Tabs from '#lib/components/Tabs.svelte';
+	import Tabs from '#lib/ui/tabs/Tabs.svelte';
 	import MetricChart from '#lib/components/MetricChart.svelte';
-	import type { TabItem } from '#lib/components/tabs-motion.js';
+	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import ChartLegend from './ChartLegend.svelte';
 	import { t } from '#lib';
 	import type { ChartConfig, YScaleMode } from '#lib/utils/system-detail.js';

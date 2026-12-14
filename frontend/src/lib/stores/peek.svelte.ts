@@ -1,9 +1,9 @@
-class SidePeekStore {
+export class SidePeekStore<T = string> {
 	open = $state(false);
-	systemId = $state<string | null>(null);
+	payload = $state<T | null>(null);
 
-	openSystem(systemId: string) {
-		this.systemId = systemId;
+	openWith(payload: T) {
+		this.payload = payload;
 		this.open = true;
 	}
 
@@ -12,4 +12,8 @@ class SidePeekStore {
 	}
 }
 
-export const sidePeek = new SidePeekStore();
+export function createSidePeek<T = string>() {
+	return new SidePeekStore<T>();
+}
+
+export const sidePeek = createSidePeek<string>();
