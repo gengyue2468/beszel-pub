@@ -28,9 +28,11 @@
 
 <td
 	{...rest}
-	class="px-3 py-2 first:pl-3.5 last:pr-3.5 {alignClass} {nowrap ? 'whitespace-nowrap' : ''} {numeric
-		? 'font-num tabular-nums'
-		: ''} {muted ? 'text-ink-secondary' : 'text-ink'} {className}"
+	class="px-3 py-2 first:pl-3.5 last:pr-3.5 {alignClass} {nowrap
+		? 'whitespace-nowrap'
+		: ''} {numeric ? 'font-num tabular-nums' : ''} {muted
+		? 'text-ink-secondary'
+		: 'text-ink'} {className}"
 >
 	{@render children?.()}
 </td>

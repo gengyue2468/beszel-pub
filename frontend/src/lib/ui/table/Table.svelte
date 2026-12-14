@@ -11,7 +11,9 @@
 </script>
 
 <div
-	class="overflow-hidden rounded-md bg-surface {bordered ? 'border border-line-subtle' : ''} {className}"
+	class="overflow-hidden rounded-md bg-surface {bordered
+		? 'border border-line-subtle'
+		: ''} {className}"
 >
 	<div class="sidebar-scroll overflow-x-auto overscroll-x-contain">
 		<table class="w-full border-collapse text-xs">

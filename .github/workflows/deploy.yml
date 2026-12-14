@@ -30,7 +30,8 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: make install
-      - run: make check
+      - run: cd frontend && pnpm check
+      - run: make check-go
       - run: make lint
       - run: make test
       - run: make build
