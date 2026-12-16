@@ -21,7 +21,6 @@
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import BreadcrumbNav from '#lib/components/BreadcrumbNav.svelte';
 	import SharePopover from '#lib/components/SharePopover.svelte';
-	import SidePeek from '#lib/components/SidePeek.svelte';
 	import Toaster from '#lib/ui/toaster/Toaster.svelte';
 	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import {
@@ -33,6 +32,8 @@
 		buildBreadcrumbs,
 		buildNavItems,
 		buildSidebarGroups,
+		formatHktDateTime,
+		formatHktTime,
 		i18n,
 		LOCALES,
 		pickLocalized,
@@ -67,6 +68,7 @@
 	let activeNav = $state<NavId>('home');
 	let commandOpen = $state(false);
 	let CommandPaletteComp = $state<Component<{ open: boolean }> | null>(null);
+	let SidePeekComp = $state<Component | null>(null);
 	let mainEl = $state<HTMLElement | null>(null);
 	let peekCloseTimer: ReturnType<typeof setTimeout> | null = null;
 	let bannerVisible = $state(true);
@@ -76,6 +78,14 @@
 		if (commandOpen && !CommandPaletteComp) {
 			void import('#lib/components/CommandPalette.svelte').then((m) => {
 				CommandPaletteComp = m.default;
+			});
+		}
+	});
+
+	$effect(() => {
+		if (sidePeek.open && !SidePeekComp) {
+			void import('#lib/components/SidePeek.svelte').then((m) => {
+				SidePeekComp = m.default;
 			});
 		}
 	});
@@ -108,6 +118,20 @@
 	);
 	const breadcrumbs = $derived(buildBreadcrumbs(page.url.pathname, beszelStore.nodes));
 	const shareTitle = $derived(breadcrumbs.at(-1)?.label ?? siteConfig.title);
+
+	const activeUpdatedAt = $derived.by<number | null>(() => {
+		const path = page.url.pathname;
+		let iso: string | null = beszelStore.lastUpdatedAt;
+		if (path.startsWith('/systems/')) {
+			const rawId = path.slice('/systems/'.length).split('/')[0] ?? '';
+			const id = rawId ? decodeURIComponent(rawId) : '';
+			const current = id ? beszelStore.nodeById.get(id) : null;
+			if (current?.updatedAt) iso = current.updatedAt;
+		}
+		if (!iso) return null;
+		const ms = Date.parse(iso);
+		return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+	});
 
 	const THEME_OPTIONS: Array<{ id: ThemeMode; labelKey: MessageKey }> = [
 		{ id: 'system', labelKey: 'layout.themeAuto' },
@@ -322,6 +346,22 @@
 					</div>
 
 					<div class="flex shrink-0 items-center gap-0.5">
+						{#if activeUpdatedAt !== null}
+							<Tooltip text={formatHktDateTime(activeUpdatedAt, { seconds: true })} side="bottom">
+								{#snippet trigger({ props })}
+									<span
+										{...props}
+										class="mr-0.5 hidden h-6 items-center rounded px-2 text-[11px] leading-none whitespace-nowrap text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-secondary sm:inline-flex"
+									>
+										<span class="inline-flex items-baseline gap-1.5">
+											<span>{t('layout.updatedAt')}</span>
+											<span class="font-num tabular-nums">{formatHktTime(activeUpdatedAt)}</span>
+										</span>
+									</span>
+								{/snippet}
+							</Tooltip>
+						{/if}
+
 						<SharePopover pageTitle={shareTitle} />
 
 						<Tooltip text={t('common.search')} side="bottom">
@@ -515,7 +555,9 @@
 		{#if CommandPaletteComp}
 			<CommandPaletteComp bind:open={commandOpen} />
 		{/if}
-		<SidePeek />
+		{#if SidePeekComp}
+			<SidePeekComp />
+		{/if}
 		<Toaster dismissLabel={t('common.dismiss')} />
 	</BitsTooltip.Provider>
 </SkulletProvider>

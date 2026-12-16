@@ -1,4 +1,11 @@
-export { http } from './api/http.js';
+export {
+	http,
+	HttpError,
+	isCancelError,
+	isHttpError,
+	type HttpErrorOptions,
+	type HttpRequestConfig
+} from './api/http.js';
 export {
 	applyBeszelPatch,
 	fetchBeszelMonitorStats,

@@ -126,6 +126,7 @@ export type BeszelStatsType = '1m' | '10m' | '20m' | '120m' | '480m';
 export interface BeszelStatsPoint {
 	createdAt: string;
 	cpuPercent: number | null;
+	cpuCorePercents?: (number | null)[] | null;
 	memoryPercent: number | null;
 	memoryUsedBytes: number | null;
 	memoryTotalBytes: number | null;
@@ -163,35 +164,32 @@ export interface BeszelMonitorStatsResponse {
 	points: BeszelMonitorStatsPoint[];
 }
 
-export async function fetchBeszelSnapshot(signal?: AbortSignal): Promise<BeszelSnapshot> {
-	const { data } = await http.get<BeszelSnapshot>('/beszel', { signal });
-	return data;
+export function fetchBeszelSnapshot(signal?: AbortSignal): Promise<BeszelSnapshot> {
+	return http.get<BeszelSnapshot>('/snapshot', { signal });
 }
 
-export async function fetchBeszelSystemStats(
+export function fetchBeszelSystemStats(
 	systemId: string,
 	type: BeszelStatsType = '1m',
 	limit = 60,
 	signal?: AbortSignal
 ): Promise<BeszelSystemStatsResponse> {
-	const { data } = await http.get<BeszelSystemStatsResponse>(
-		`/beszel/systems/${encodeURIComponent(systemId)}/stats`,
-		{ params: { type, limit }, signal }
-	);
-	return data;
+	return http.get<BeszelSystemStatsResponse>(`/systems/${encodeURIComponent(systemId)}/stats`, {
+		params: { type, limit },
+		signal
+	});
 }
 
-export async function fetchBeszelMonitorStats(
+export function fetchBeszelMonitorStats(
 	systemId: string,
 	type: BeszelStatsType = '1m',
 	limit = 240,
 	signal?: AbortSignal
 ): Promise<BeszelMonitorStatsResponse> {
-	const { data } = await http.get<BeszelMonitorStatsResponse>(
-		`/beszel/systems/${encodeURIComponent(systemId)}/monitors/stats`,
+	return http.get<BeszelMonitorStatsResponse>(
+		`/systems/${encodeURIComponent(systemId)}/monitors/stats`,
 		{ params: { type, limit }, signal }
 	);
-	return data;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

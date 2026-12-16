@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Component } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Skeleton } from 'skullet/svelte';
@@ -11,9 +12,7 @@
 		Reload
 	} from 'svelte-radix';
 	import Icon from '#lib/components/Icon.svelte';
-	import MonitorListDialog from '#lib/components/MonitorListDialog.svelte';
 	import MonitorTable from '#lib/components/MonitorTable.svelte';
-	import NodeListDialog from '#lib/components/NodeListDialog.svelte';
 	import SidePeekButton from '#lib/components/SidePeekButton.svelte';
 	import Tabs from '#lib/ui/tabs/Tabs.svelte';
 	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
@@ -106,6 +105,33 @@
 	let monitorsDialogOpen = $state(false);
 	let rankingDialogOpen = $state(false);
 	let rankingDialogCard = $state<RankingCardData | null>(null);
+	let NodeListDialogComp = $state<Component<{
+		open: boolean;
+		title: string;
+		subtitle?: string;
+		nodes: BeszelNode[];
+	}> | null>(null);
+	let MonitorListDialogComp = $state<Component<{
+		open: boolean;
+		rows: typeof monitorRows;
+		title?: string;
+	}> | null>(null);
+
+	$effect(() => {
+		if ((serversDialogOpen || rankingDialogOpen) && !NodeListDialogComp) {
+			void import('#lib/components/NodeListDialog.svelte').then((m) => {
+				NodeListDialogComp = m.default;
+			});
+		}
+	});
+
+	$effect(() => {
+		if (monitorsDialogOpen && !MonitorListDialogComp) {
+			void import('#lib/components/MonitorListDialog.svelte').then((m) => {
+				MonitorListDialogComp = m.default;
+			});
+		}
+	});
 
 	const rankingDialogNodes = $derived<BeszelNode[]>(
 		(rankingDialogCard?.entries ?? [])
@@ -751,17 +777,21 @@
 		{/if}
 	{/if}
 
-	<NodeListDialog
-		bind:open={serversDialogOpen}
-		title={activeOsTab === '__all__'
-			? t('common.servers')
-			: (osTabs.find((tab) => tab.id === activeOsTab)?.label ?? t('common.servers'))}
-		nodes={visibleNodes}
-	/>
-	<NodeListDialog
-		bind:open={rankingDialogOpen}
-		title={rankingDialogCard?.title ?? t('home.rankings')}
-		nodes={rankingDialogNodes}
-	/>
-	<MonitorListDialog bind:open={monitorsDialogOpen} rows={monitorRows} />
+	{#if NodeListDialogComp}
+		<NodeListDialogComp
+			bind:open={serversDialogOpen}
+			title={activeOsTab === '__all__'
+				? t('common.servers')
+				: (osTabs.find((tab) => tab.id === activeOsTab)?.label ?? t('common.servers'))}
+			nodes={visibleNodes}
+		/>
+		<NodeListDialogComp
+			bind:open={rankingDialogOpen}
+			title={rankingDialogCard?.title ?? t('home.rankings')}
+			nodes={rankingDialogNodes}
+		/>
+	{/if}
+	{#if MonitorListDialogComp}
+		<MonitorListDialogComp bind:open={monitorsDialogOpen} rows={monitorRows} />
+	{/if}
 </div>

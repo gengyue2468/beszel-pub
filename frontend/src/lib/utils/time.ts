@@ -48,6 +48,9 @@ export function formatHktAxisTicks(timestamps: number[], spanSeconds: number): s
 	return timestamps.map((ts) => {
 		const p = getHktParts(ts);
 		const day = `${p.month}-${p.day}`;
+		if (spanSeconds <= 300) {
+			return `${p.hour}:${p.minute}:${p.second}`;
+		}
 		if (spanSeconds <= 86400 * 2) {
 			const label =
 				prevDay && day !== prevDay ? `${day} ${p.hour}:${p.minute}` : `${p.hour}:${p.minute}`;

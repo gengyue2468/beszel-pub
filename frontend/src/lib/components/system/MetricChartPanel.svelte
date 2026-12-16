@@ -5,7 +5,8 @@
 	import MetricChart from '#lib/components/MetricChart.svelte';
 	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import ChartLegend from './ChartLegend.svelte';
-	import { t } from '#lib';
+	import CpuCoreGrid, { type CoreHistorySample } from './CpuCoreGrid.svelte';
+	import { appState, appStore, t } from '#lib';
 	import type { ChartConfig, YScaleMode } from '#lib/utils/system-detail.js';
 
 	interface Props {
@@ -25,6 +26,9 @@
 		height: number;
 		yScale: YScaleMode;
 		onYScaleChange: (scale: YScaleMode) => void;
+		liveWindowSeconds?: number | null;
+		coreSamples?: CoreHistorySample[];
+		coreCount?: number;
 	}
 
 	let {
@@ -43,8 +47,17 @@
 		onRetry,
 		height,
 		yScale,
-		onYScaleChange
+		onYScaleChange,
+		liveWindowSeconds = null,
+		coreSamples = [],
+		coreCount = 0
 	}: Props = $props();
+
+	const cpuViewMode = $derived(appState.state.cpuViewMode);
+	const canShowCoreGrid = $derived(
+		activeMetric === 'cpu' && coreCount > 0 && coreSamples.length > 0
+	);
+	const showingCoreGrid = $derived(canShowCoreGrid && cpuViewMode === 'cores');
 </script>
 
 <section class="space-y-3" aria-label={t('system.historicalCharts')}>
@@ -84,63 +97,105 @@
 			</div>
 		{:else}
 			<Skeleton id="system-chart" loading={initialLoading} label={t('system.loadingChart')}>
-				<div
-					class="relative w-full overflow-hidden transition-opacity duration-150 {loading
-						? 'opacity-60'
-						: 'opacity-100'}"
-					style="height: {height}px;"
-				>
-					{#if timestamps.length > 0}
-						<MetricChart
-							{timestamps}
-							series={chartConfig.series}
-							format={chartConfig.format}
-							{height}
-							{yScale}
-							yMax={chartConfig.yMax ?? null}
-						/>
-					{:else if !initialLoading}
-						<div class="flex h-full items-center justify-center text-xs text-ink-muted">
-							{t('system.noHistory')}
-						</div>
-					{:else}
-						<div class="skullet-block h-full w-full rounded"></div>
-					{/if}
-				</div>
+				{#if showingCoreGrid}
+					<CpuCoreGrid
+						samples={coreSamples}
+						{coreCount}
+						windowSeconds={liveWindowSeconds ?? 120}
+						{height}
+					/>
+				{:else}
+					<div
+						class="relative w-full overflow-hidden transition-opacity duration-150 {loading
+							? 'opacity-60'
+							: 'opacity-100'}"
+						style="height: {height}px;"
+					>
+						{#if timestamps.length > 0}
+							<MetricChart
+								{timestamps}
+								series={chartConfig.series}
+								format={chartConfig.format}
+								{height}
+								{yScale}
+								yMax={chartConfig.yMax ?? null}
+								{liveWindowSeconds}
+							/>
+						{:else if !initialLoading}
+							<div class="flex h-full items-center justify-center text-xs text-ink-muted">
+								{t('system.noHistory')}
+							</div>
+						{:else}
+							<div class="skullet-block h-full w-full rounded"></div>
+						{/if}
+					</div>
+				{/if}
 			</Skeleton>
 
 			<ChartLegend series={chartConfig.series}>
 				<span class="font-num tabular-nums">
 					{t('common.samples', { count: sampleCount })}
 				</span>
-				<div
-					role="group"
-					aria-label={t('system.yAxisScale')}
-					class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
-				>
-					<button
-						type="button"
-						onclick={() => onYScaleChange('zero')}
-						aria-pressed={yScale === 'zero'}
-						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
-						'zero'
-							? 'bg-accent-soft font-medium text-accent'
-							: 'text-ink-muted hover:text-ink'}"
+				{#if canShowCoreGrid}
+					<div
+						role="group"
+						aria-label={t('system.cpuDetails')}
+						class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
 					>
-						{t('system.zeroBased')}
-					</button>
-					<button
-						type="button"
-						onclick={() => onYScaleChange('auto')}
-						aria-pressed={yScale === 'auto'}
-						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
-						'auto'
-							? 'bg-accent-soft font-medium text-accent'
-							: 'text-ink-muted hover:text-ink'}"
+						<button
+							type="button"
+							onclick={() => appStore.getState().setCpuViewMode('overall')}
+							aria-pressed={cpuViewMode === 'overall'}
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {cpuViewMode ===
+							'overall'
+								? 'bg-accent-soft font-medium text-accent'
+								: 'text-ink-muted hover:text-ink'}"
+						>
+							{t('system.cpuOverall')}
+						</button>
+						<button
+							type="button"
+							onclick={() => appStore.getState().setCpuViewMode('cores')}
+							aria-pressed={cpuViewMode === 'cores'}
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {cpuViewMode ===
+							'cores'
+								? 'bg-accent-soft font-medium text-accent'
+								: 'text-ink-muted hover:text-ink'}"
+						>
+							{t('system.cpuPerCore')}
+						</button>
+					</div>
+				{/if}
+				{#if !showingCoreGrid}
+					<div
+						role="group"
+						aria-label={t('system.yAxisScale')}
+						class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
 					>
-						{t('system.auto')}
-					</button>
-				</div>
+						<button
+							type="button"
+							onclick={() => onYScaleChange('zero')}
+							aria-pressed={yScale === 'zero'}
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
+							'zero'
+								? 'bg-accent-soft font-medium text-accent'
+								: 'text-ink-muted hover:text-ink'}"
+						>
+							{t('system.zeroBased')}
+						</button>
+						<button
+							type="button"
+							onclick={() => onYScaleChange('auto')}
+							aria-pressed={yScale === 'auto'}
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
+							'auto'
+								? 'bg-accent-soft font-medium text-accent'
+								: 'text-ink-muted hover:text-ink'}"
+						>
+							{t('system.auto')}
+						</button>
+					</div>
+				{/if}
 			</ChartLegend>
 		{/if}
 	</div>

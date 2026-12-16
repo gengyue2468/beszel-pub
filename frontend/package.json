@@ -43,7 +43,6 @@
 		"@fontsource/azeret-mono": "^5.2.5",
 		"@fontsource/barlow": "^5.3.1",
 		"@fontsource/schibsted-grotesk": "^5.2.5",
-		"axios": "^1.21.1",
 		"bits-ui": "^2.22.0",
 		"country-flag-emoji-polyfill": "^0.1.10",
 		"motion": "^14.14.0",

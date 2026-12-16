@@ -40,6 +40,9 @@
 										{t('common.used')}
 									</th>
 									<th class="px-2.5 py-2 text-right font-medium whitespace-nowrap">
+										{t('system.free')}
+									</th>
+									<th class="px-2.5 py-2 text-right font-medium whitespace-nowrap">
 										{t('common.total')}
 									</th>
 									<th class="px-3.5 py-2 text-right font-medium whitespace-nowrap">
@@ -50,6 +53,10 @@
 							<tbody class="divide-y divide-line-subtle">
 								{#each filesystems as fs (fs.name)}
 									{@const pct = fsPercent(fs.usedBytes, fs.totalBytes)}
+									{@const free =
+										fs.totalBytes !== null && fs.usedBytes !== null
+											? Math.max(0, fs.totalBytes - fs.usedBytes)
+											: null}
 									<tr class="hover:bg-surface-secondary">
 										<td class="px-3.5 py-1.5 font-mono text-[11px] whitespace-nowrap text-ink">
 											{fs.name}
@@ -58,6 +65,11 @@
 											class="px-2.5 py-1.5 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
 										>
 											{formatBytes(fs.usedBytes)}
+										</td>
+										<td
+											class="px-2.5 py-1.5 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
+										>
+											{formatBytes(free)}
 										</td>
 										<td
 											class="px-2.5 py-1.5 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
@@ -85,7 +97,7 @@
 					>
 						{t('system.diskIo')}
 					</div>
-					<div class="grid grid-cols-2 gap-x-4 gap-y-2.5 p-3.5 text-xs sm:grid-cols-3">
+					<div class="grid grid-cols-2 gap-x-4 gap-y-2.5 p-3.5 text-xs sm:grid-cols-4">
 						<div>
 							<p class="text-[11px] text-ink-muted">{t('system.readWrite')}</p>
 							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
@@ -105,6 +117,24 @@
 							</p>
 						</div>
 						<div>
+							<p class="text-[11px] text-ink-muted">{t('system.queueDepth')}</p>
+							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+								{io.queueDepth !== null ? io.queueDepth.toFixed(2) : '—'}
+							</p>
+						</div>
+						<div>
+							<p class="text-[11px] text-ink-muted">{t('system.readTime')}</p>
+							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+								{formatPercent(io.readTimePercent)}
+							</p>
+						</div>
+						<div>
+							<p class="text-[11px] text-ink-muted">{t('system.writeTime')}</p>
+							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+								{formatPercent(io.writeTimePercent)}
+							</p>
+						</div>
+						<div>
 							<p class="text-[11px] text-ink-muted">{t('system.readAwait')}</p>
 							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
 								{formatMs(io.readAwaitMs)}
@@ -114,12 +144,6 @@
 							<p class="text-[11px] text-ink-muted">{t('system.writeAwait')}</p>
 							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
 								{formatMs(io.writeAwaitMs)}
-							</p>
-						</div>
-						<div>
-							<p class="text-[11px] text-ink-muted">{t('system.queueDepth')}</p>
-							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
-								{io.queueDepth !== null ? io.queueDepth.toFixed(2) : '—'}
 							</p>
 						</div>
 					</div>

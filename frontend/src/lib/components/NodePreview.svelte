@@ -237,12 +237,6 @@
 					<dd class="truncate text-ink-secondary">{node.arch}</dd>
 				</div>
 			{/if}
-			{#if node.agentVersion}
-				<div class="flex items-baseline gap-3">
-					<dt class="w-16 shrink-0 text-ink-muted">{t('preview.agent')}</dt>
-					<dd class="font-num text-ink-secondary tabular-nums">{node.agentVersion}</dd>
-				</div>
-			{/if}
 		</dl>
 	{:else}
 		<div class="space-y-2">

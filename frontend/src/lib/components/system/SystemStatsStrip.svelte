@@ -72,10 +72,19 @@
 	<StatCard
 		label={t('system.load')}
 		title={formatLoadTooltip(node?.loadAverage)}
-		skeletonWidth="44px"
+		skeletonWidth="72px"
 		{loading}
 	>
-		{formatLoad(node?.loadAverage)}
+		{#if node?.loadAverage}
+			<span class="inline-flex items-baseline gap-1 truncate">
+				<span>{formatLoad(node.loadAverage)}</span>
+				<span class="text-[11px] font-normal text-ink-muted">
+					/ {node.loadAverage[1].toFixed(2)} / {node.loadAverage[2].toFixed(2)}
+				</span>
+			</span>
+		{:else}
+			—
+		{/if}
 	</StatCard>
 
 	<StatCard label={t('system.uptime')} skeletonWidth="52px" {loading}>

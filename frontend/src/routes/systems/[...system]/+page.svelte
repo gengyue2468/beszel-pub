@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import SystemList from '#lib/components/SystemList.svelte';
 	import CpuDetailsSection from '#lib/components/system/CpuDetailsSection.svelte';
+	import type { CoreHistorySample } from '#lib/components/system/CpuCoreGrid.svelte';
+	import MemorySection from '#lib/components/system/MemorySection.svelte';
 	import MetricChartPanel from '#lib/components/system/MetricChartPanel.svelte';
 	import MonitorsSection from '#lib/components/system/MonitorsSection.svelte';
 	import NetworkInterfacesSection from '#lib/components/system/NetworkInterfacesSection.svelte';
@@ -11,6 +14,8 @@
 	import SystemStatsStrip from '#lib/components/system/SystemStatsStrip.svelte';
 	import TemperatureSection from '#lib/components/system/TemperatureSection.svelte';
 	import {
+		appState,
+		appStore,
 		beszelStore,
 		fetchBeszelMonitorStats,
 		fetchBeszelSystemStats,
@@ -22,15 +27,19 @@
 		type BeszelSystemStatsResponse
 	} from '#lib';
 	import {
-		RANGE_TABS,
 		VALID_RANGES,
 		buildChartConfig,
 		buildChartHistory,
 		buildMetricTabs,
 		buildMonitorChart,
+		buildRangeTabs,
+		nodeToStatsPoint,
 		type ChartMetricId,
+		type ChartRangeId,
 		type YScaleMode
 	} from '#lib/utils/system-detail.js';
+
+	const MAX_LIVE_POINTS = 120;
 
 	const systemId = $derived.by(() => {
 		const raw = (page.params.system ?? '').split('/')[0] ?? '';
@@ -39,14 +48,23 @@
 	const node = $derived(beszelStore.nodeById.get(systemId) ?? null);
 	const displayName = $derived(node?.name?.trim() || systemId);
 
-	const selectedRange = $derived.by<BeszelStatsType>(() => {
+	const selectedRange = $derived.by<ChartRangeId>(() => {
 		const raw = page.url.searchParams.get('range');
-		return raw && VALID_RANGES.has(raw) ? (raw as BeszelStatsType) : '1m';
+		if (raw && VALID_RANGES.has(raw)) return raw as ChartRangeId;
+		const preferred = appState.state.preferredRange;
+		return VALID_RANGES.has(preferred) ? preferred : 'live';
 	});
+	const isLiveRange = $derived(selectedRange === 'live');
+	const monitorRange = $derived<BeszelStatsType>(selectedRange === 'live' ? '1m' : selectedRange);
+	const rangeTabs = $derived(buildRangeTabs());
 
 	let activeMetric = $state<ChartMetricId>('cpu');
 	let yScale = $state<YScaleMode>('zero');
 	let chartHeight = $state(320);
+
+	let livePoints = $state<BeszelStatsPoint[]>([]);
+	let liveForSystem: string | null = null;
+	let lastLiveSec = 0;
 
 	let statsResponse = $state<BeszelSystemStatsResponse | null>(null);
 	let statsLoading = $state(true);
@@ -73,6 +91,31 @@
 
 	$effect(() => {
 		const id = systemId;
+		const current = node;
+		const updatedIso = beszelStore.lastUpdatedAt;
+		if (liveForSystem !== id) {
+			liveForSystem = id;
+			livePoints = [];
+			lastLiveSec = 0;
+		}
+		if (!id || !current) return;
+
+		const iso = updatedIso ?? current.updatedAt ?? new Date().toISOString();
+		const parsedMs = Date.parse(iso);
+		const sec = Number.isFinite(parsedMs) ? Math.floor(parsedMs / 1000) : Math.floor(Date.now() / 1000);
+		if (sec <= lastLiveSec) return;
+		lastLiveSec = sec;
+
+		const nextPoint = nodeToStatsPoint(current, new Date(sec * 1000).toISOString());
+		const prev = untrack(() => livePoints);
+		livePoints =
+			prev.length >= MAX_LIVE_POINTS
+				? [...prev.slice(prev.length - MAX_LIVE_POINTS + 1), nextPoint]
+				: [...prev, nextPoint];
+	});
+
+	$effect(() => {
+		const id = systemId;
 		const range = selectedRange;
 		void reloadTick;
 		if (!id) return;
@@ -83,6 +126,12 @@
 			statsError = null;
 			monitorStatsResponse = null;
 			monitorStatsError = null;
+		}
+
+		if (range === 'live') {
+			statsLoading = false;
+			statsError = null;
+			return;
 		}
 
 		const controller = new AbortController();
@@ -108,7 +157,7 @@
 
 	$effect(() => {
 		const id = systemId;
-		const range = selectedRange;
+		const range = monitorRange;
 		const enabled = hasMonitors;
 		void reloadTick;
 		if (!id || !enabled) {
@@ -142,8 +191,26 @@
 		return () => controller.abort();
 	});
 
-	const points = $derived<BeszelStatsPoint[]>(statsResponse?.points ?? []);
+	const points = $derived<BeszelStatsPoint[]>(isLiveRange ? livePoints : (statsResponse?.points ?? []));
 	const timestamps = $derived(points.map((p) => Math.floor(Date.parse(p.createdAt) / 1000)));
+	const coreSamples = $derived.by<CoreHistorySample[]>(() => {
+		const out: CoreHistorySample[] = [];
+		for (let i = 0; i < points.length; i++) {
+			const cores = points[i].cpuCorePercents;
+			if (cores && cores.length > 0) {
+				out.push({ ts: timestamps[i], cores });
+			}
+		}
+		return out;
+	});
+	const coreCount = $derived.by(() => {
+		if (node?.cpuCorePercents?.length) return node.cpuCorePercents.length;
+		let max = 0;
+		for (const sample of coreSamples) {
+			if (sample.cores.length > max) max = sample.cores.length;
+		}
+		return max;
+	});
 
 	const history = $derived(buildChartHistory(node, points));
 	const metricTabs = $derived(buildMetricTabs(history));
@@ -155,6 +222,9 @@
 	const showStatSkeleton = $derived(beszelStore.loading && !node);
 
 	function updateRange(next: string) {
+		if (VALID_RANGES.has(next)) {
+			appStore.getState().setPreferredRange(next as ChartRangeId);
+		}
 		const url = new URL(page.url.href);
 		url.searchParams.set('range', next);
 		void goto(`${url.pathname}${url.search}`, { replace: true });
@@ -199,22 +269,26 @@
 				{metricTabs}
 				activeMetric={effectiveMetric}
 				onMetricChange={selectMetric}
-				rangeTabs={RANGE_TABS}
+				{rangeTabs}
 				{selectedRange}
 				onRangeChange={updateRange}
 				{chartConfig}
 				{timestamps}
 				sampleCount={points.length}
-				loading={statsLoading}
-				initialLoading={statsLoading && !statsResponse}
-				error={statsResponse ? null : statsError}
+				loading={!isLiveRange && statsLoading}
+				initialLoading={!isLiveRange && statsLoading && !statsResponse}
+				error={isLiveRange || statsResponse ? null : statsError}
 				onRetry={() => reloadTick++}
 				height={chartHeight}
 				{yScale}
 				onYScaleChange={setYScale}
+				liveWindowSeconds={isLiveRange ? 120 : null}
+				{coreSamples}
+				{coreCount}
 			/>
 
 			<CpuDetailsSection {node} />
+			<MemorySection {node} />
 			<StorageSection {node} />
 			<NetworkInterfacesSection {node} />
 			<TemperatureSection {node} />

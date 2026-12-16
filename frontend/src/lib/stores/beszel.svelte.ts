@@ -1,5 +1,4 @@
-import axios from 'axios';
-import { apiBase } from '#lib/api/http.js';
+import { apiBase, isHttpError } from '#lib/api/http.js';
 import {
 	applyBeszelPatch,
 	fetchBeszelSnapshot,
@@ -12,12 +11,12 @@ import {
 const isBrowser = typeof window !== 'undefined';
 
 function formatApiError(err: unknown): string {
-	if (axios.isAxiosError(err)) {
-		const data = err.response?.data as { error?: string; message?: string } | undefined;
+	if (isHttpError(err)) {
+		const data = err.data as { error?: string; message?: string } | undefined;
 		if (typeof data?.error === 'string' && data.error) return data.error;
 		if (typeof data?.message === 'string' && data.message) return data.message;
-		if (err.response?.status === 503) return 'Beszel configuration is missing or invalid';
-		if (err.response?.status === 502) return 'Beszel data is unavailable';
+		if (err.status === 503) return 'Beszel configuration is missing or invalid';
+		if (err.status === 502) return 'Beszel data is unavailable';
 		if (err.message) return err.message;
 	}
 	if (err instanceof Error && err.message) return err.message;
@@ -84,7 +83,7 @@ class BeszelStore {
 	private connect() {
 		if (!isBrowser || this.eventSource) return;
 
-		const es = new EventSource(`${apiBase}/beszel/events`);
+		const es = new EventSource(`${apiBase}/events`);
 		this.eventSource = es;
 
 		es.addEventListener('snapshot', (event) => {

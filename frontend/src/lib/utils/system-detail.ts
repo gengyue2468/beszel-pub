@@ -12,17 +12,42 @@ import { formatBytes, formatMs, formatPercent } from './format.js';
 
 export type ChartMetricId = 'cpu' | 'memory' | 'disk' | 'network' | 'diskio' | 'load' | 'temp';
 
+export type ChartRangeId = 'live' | BeszelStatsType;
+
 export type YScaleMode = 'zero' | 'auto';
 
-export const RANGE_TABS: Array<{ id: BeszelStatsType; label: string }> = [
-	{ id: '1m', label: '1h' },
-	{ id: '10m', label: '12h' },
-	{ id: '20m', label: '24h' },
-	{ id: '120m', label: '1w' },
-	{ id: '480m', label: '30d' }
-];
+export function buildRangeTabs(): Array<{ id: ChartRangeId; label: string }> {
+	return [
+		{ id: 'live', label: t('system.rangeLive') },
+		{ id: '1m', label: '1h' },
+		{ id: '10m', label: '12h' },
+		{ id: '20m', label: '24h' },
+		{ id: '120m', label: '1w' },
+		{ id: '480m', label: '30d' }
+	];
+}
 
-export const VALID_RANGES = new Set<string>(RANGE_TABS.map((range) => range.id));
+export const VALID_RANGES = new Set<string>(['live', '1m', '10m', '20m', '120m', '480m']);
+
+export function nodeToStatsPoint(node: BeszelNode, createdAt: string): BeszelStatsPoint {
+	return {
+		createdAt,
+		cpuPercent: node.cpuPercent,
+		cpuCorePercents: node.cpuCorePercents ? [...node.cpuCorePercents] : null,
+		memoryPercent: node.memoryPercent,
+		memoryUsedBytes: node.memoryUsedBytes,
+		memoryTotalBytes: node.memoryTotalBytes,
+		diskPercent: node.diskPercent,
+		diskUsedBytes: node.diskUsedBytes,
+		diskTotalBytes: node.diskTotalBytes,
+		swapUsedBytes: node.swapUsedBytes,
+		swapTotalBytes: node.swapTotalBytes,
+		loadAverage: node.loadAverage,
+		network: node.network,
+		diskIo: node.diskIo,
+		temperaturesCelsius: node.temperaturesCelsius
+	};
+}
 
 export interface ChartHistory {
 	points: BeszelStatsPoint[];

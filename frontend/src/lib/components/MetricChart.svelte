@@ -14,6 +14,7 @@
 		height?: number;
 		yScale?: 'zero' | 'auto';
 		yMax?: number | null;
+		liveWindowSeconds?: number | null;
 	}
 
 	let {
@@ -22,7 +23,8 @@
 		format = 'percent',
 		height = 300,
 		yScale = 'zero',
-		yMax = null
+		yMax = null,
+		liveWindowSeconds = null
 	}: Props = $props();
 
 	let containerEl = $state<HTMLDivElement | null>(null);
@@ -70,6 +72,7 @@
 			format,
 			yScale,
 			yMax ?? '',
+			liveWindowSeconds ?? '',
 			series.map((s) => `${s.color}|${s.fill ?? ''}`).join(',')
 		].join('~')
 	);

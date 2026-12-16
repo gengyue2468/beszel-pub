@@ -19,11 +19,17 @@
 					<h3 class="mb-2.5 text-xs font-medium text-ink">
 						{t('system.timeBreakdown')}
 					</h3>
-					<div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-4">
-						{#each [{ label: t('system.user'), val: b.userPercent }, { label: t('system.kernelTime'), val: b.systemPercent }, { label: t('system.iowait'), val: b.iowaitPercent }, { label: t('system.steal'), val: b.stealPercent }, { label: t('system.nice'), val: b.nicePercent }, { label: t('system.irq'), val: b.irqPercent }, { label: t('system.softirq'), val: b.softirqPercent }, { label: t('system.idle'), val: b.idlePercent }] as item (item.label)}
-							<div class="flex items-center justify-between gap-2">
-								<span class="text-ink-muted">{item.label}</span>
-								<span class="font-num font-medium text-ink tabular-nums">
+					<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+						{#each [{ label: t('system.user'), val: b.userPercent }, { label: t('system.kernelTime'), val: b.systemPercent }, { label: t('system.iowait'), val: b.iowaitPercent }, { label: t('system.steal'), val: b.stealPercent }, { label: t('system.nice'), val: b.nicePercent }, { label: t('system.irq'), val: b.irqPercent }, { label: t('system.softirq'), val: b.softirqPercent }, { label: t('system.idle'), val: b.idlePercent, neutral: true }] as item (item.label)}
+							<div
+								class="flex items-center justify-between gap-1.5 rounded bg-surface px-2 py-1 text-xs"
+							>
+								<span class="truncate text-[11px] text-ink-muted">{item.label}</span>
+								<span
+									class="shrink-0 rounded-sm px-1 font-num text-[11px] font-medium tabular-nums {item.neutral
+										? 'bg-surface-hover text-ink'
+										: usageBadgeClass(item.val)}"
+								>
 									{formatPercent(item.val)}
 								</span>
 							</div>
