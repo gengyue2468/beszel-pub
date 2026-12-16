@@ -16,6 +16,11 @@ export type ChartRangeId = 'live' | BeszelStatsType;
 
 export type YScaleMode = 'zero' | 'auto';
 
+export interface CoreHistorySample {
+	ts: number;
+	cores: Array<number | null>;
+}
+
 export function buildRangeTabs(): Array<{ id: ChartRangeId; label: string }> {
 	return [
 		{ id: 'live', label: t('system.rangeLive') },

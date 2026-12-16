@@ -1,19 +1,14 @@
 <script lang="ts">
 	import { formatPercent } from '#lib/utils/format.js';
-
-	export interface CoreHistorySample {
-		ts: number;
-		cores: Array<number | null>;
-	}
+	import type { CoreHistorySample } from '#lib/utils/system-detail.js';
 
 	interface Props {
 		samples: CoreHistorySample[];
 		coreCount: number;
-		windowSeconds?: number;
 		height?: number;
 	}
 
-	let { samples, coreCount, windowSeconds = 120, height = 320 }: Props = $props();
+	let { samples, coreCount, height = 320 }: Props = $props();
 
 	const W = 200;
 	const H = 64;

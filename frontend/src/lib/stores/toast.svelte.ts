@@ -9,7 +9,6 @@ export interface ToastItem {
 export class ToastStore {
 	items = $state<ToastItem[]>([]);
 	private nextId = 1;
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	private timers = new Map<number, ReturnType<typeof setTimeout>>();
 
 	show(message: string, tone: ToastTone = 'info', duration = 2400) {

@@ -4,7 +4,6 @@
 	import { page } from '$app/state';
 	import SystemList from '#lib/components/SystemList.svelte';
 	import CpuDetailsSection from '#lib/components/system/CpuDetailsSection.svelte';
-	import type { CoreHistorySample } from '#lib/components/system/CpuCoreGrid.svelte';
 	import MemorySection from '#lib/components/system/MemorySection.svelte';
 	import MetricChartPanel from '#lib/components/system/MetricChartPanel.svelte';
 	import MonitorsSection from '#lib/components/system/MonitorsSection.svelte';
@@ -36,6 +35,7 @@
 		nodeToStatsPoint,
 		type ChartMetricId,
 		type ChartRangeId,
+		type CoreHistorySample,
 		type YScaleMode
 	} from '#lib/utils/system-detail.js';
 
@@ -102,7 +102,9 @@
 
 		const iso = updatedIso ?? current.updatedAt ?? new Date().toISOString();
 		const parsedMs = Date.parse(iso);
-		const sec = Number.isFinite(parsedMs) ? Math.floor(parsedMs / 1000) : Math.floor(Date.now() / 1000);
+		const sec = Number.isFinite(parsedMs)
+			? Math.floor(parsedMs / 1000)
+			: Math.floor(Date.now() / 1000);
 		if (sec <= lastLiveSec) return;
 		lastLiveSec = sec;
 
@@ -191,7 +193,9 @@
 		return () => controller.abort();
 	});
 
-	const points = $derived<BeszelStatsPoint[]>(isLiveRange ? livePoints : (statsResponse?.points ?? []));
+	const points = $derived<BeszelStatsPoint[]>(
+		isLiveRange ? livePoints : (statsResponse?.points ?? [])
+	);
 	const timestamps = $derived(points.map((p) => Math.floor(Date.parse(p.createdAt) / 1000)));
 	const coreSamples = $derived.by<CoreHistorySample[]>(() => {
 		const out: CoreHistorySample[] = [];

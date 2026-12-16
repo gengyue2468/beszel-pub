@@ -5,9 +5,9 @@
 	import MetricChart from '#lib/components/MetricChart.svelte';
 	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import ChartLegend from './ChartLegend.svelte';
-	import CpuCoreGrid, { type CoreHistorySample } from './CpuCoreGrid.svelte';
+	import CpuCoreGrid from './CpuCoreGrid.svelte';
 	import { appState, appStore, t } from '#lib';
-	import type { ChartConfig, YScaleMode } from '#lib/utils/system-detail.js';
+	import type { ChartConfig, CoreHistorySample, YScaleMode } from '#lib/utils/system-detail.js';
 
 	interface Props {
 		metricTabs: TabItem[];
@@ -98,12 +98,7 @@
 		{:else}
 			<Skeleton id="system-chart" loading={initialLoading} label={t('system.loadingChart')}>
 				{#if showingCoreGrid}
-					<CpuCoreGrid
-						samples={coreSamples}
-						{coreCount}
-						windowSeconds={liveWindowSeconds ?? 120}
-						{height}
-					/>
+					<CpuCoreGrid samples={coreSamples} {coreCount} {height} />
 				{:else}
 					<div
 						class="relative w-full overflow-hidden transition-opacity duration-150 {loading
