@@ -34,10 +34,10 @@ func New(svc Service, hub *beszel.EventHub) http.Handler {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", handleHealth)
-	mux.HandleFunc("GET /api/beszel", handleSnapshot(svc))
-	mux.HandleFunc("GET /api/beszel/events", handleEvents(hub))
-	mux.HandleFunc("GET /api/beszel/systems/{id}/stats", handleSystemStats(svc))
-	mux.HandleFunc("GET /api/beszel/systems/{id}/monitors/stats", handleMonitorStats(svc))
+	mux.HandleFunc("GET /api/snapshot", handleSnapshot(svc))
+	mux.HandleFunc("GET /api/events", handleEvents(hub))
+	mux.HandleFunc("GET /api/systems/{id}/stats", handleSystemStats(svc))
+	mux.HandleFunc("GET /api/systems/{id}/monitors/stats", handleMonitorStats(svc))
 	return mux
 }
 

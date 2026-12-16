@@ -41,7 +41,7 @@ func TestCORSReadAndPreflight(t *testing.T) {
 		{"disallowed header", "OPTIONS", origins[0], "GET", "authorization", 403, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest(tc.method, "/api/beszel", nil)
+			req := httptest.NewRequest(tc.method, "/api/snapshot", nil)
 			req.Header.Set("Origin", tc.origin)
 			req.Header.Set("Access-Control-Request-Method", tc.requestMethod)
 			req.Header.Set("Access-Control-Request-Headers", tc.requestHeaders)
@@ -67,7 +67,7 @@ func TestCORSDisabledByDefault(t *testing.T) {
 	handler := api.WithCORS(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}), nil)
-	req := httptest.NewRequest("GET", "/api/beszel", nil)
+	req := httptest.NewRequest("GET", "/api/snapshot", nil)
 	req.Header.Set("Origin", "https://status.example.com")
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)

@@ -297,6 +297,7 @@ func (c *Client) SystemStats(ctx context.Context, systemID, statsType string, li
 		points = append(points, StatsPoint{
 			CreatedAt:           *created,
 			CPUPercent:          parsePercent(stats["cpu"]),
+			CPUCorePercents:     metrics.CPUCorePercents,
 			MemoryPercent:       parsePercent(stats["mp"]),
 			MemoryUsedBytes:     caps.MemoryUsedBytes,
 			MemoryTotalBytes:    caps.MemoryTotalBytes,

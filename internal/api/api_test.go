@@ -64,7 +64,7 @@ func TestHealthAndSnapshotRoutes(t *testing.T) {
 
 	t.Run("snapshot ok", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/beszel", nil))
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/snapshot", nil))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("expected 200, got %d", rec.Code)
 		}
@@ -80,7 +80,7 @@ func TestHealthAndSnapshotRoutes(t *testing.T) {
 	t.Run("config error maps to 503", func(t *testing.T) {
 		errSvc := &stubService{snapErr: beszel.ErrConfig}
 		rec := httptest.NewRecorder()
-		api.New(errSvc, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/beszel", nil))
+		api.New(errSvc, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/snapshot", nil))
 		if rec.Code != http.StatusServiceUnavailable {
 			t.Fatalf("expected 503, got %d", rec.Code)
 		}
@@ -88,7 +88,7 @@ func TestHealthAndSnapshotRoutes(t *testing.T) {
 
 	t.Run("invalid limit maps to 400", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/beszel/systems/sys1/stats?limit=abc", nil))
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/systems/sys1/stats?limit=abc", nil))
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("expected 400, got %d", rec.Code)
 		}
@@ -96,7 +96,7 @@ func TestHealthAndSnapshotRoutes(t *testing.T) {
 	t.Run("stats overload maps to 503 with retry", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		api.New(&stubService{statErr: beszel.ErrTooManyStatsRequests}, nil).
-			ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/beszel/systems/sys1/stats", nil))
+			ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/systems/sys1/stats", nil))
 		if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") != "1" {
 			t.Fatalf("unexpected response: %d, Retry-After %q", rec.Code, rec.Header().Get("Retry-After"))
 		}
@@ -123,7 +123,7 @@ func TestEventsRouteGzip(t *testing.T) {
 		pw:     pw,
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/beszel/events", nil).WithContext(ctx)
+	req := httptest.NewRequest(http.MethodGet, "/api/events", nil).WithContext(ctx)
 	req.Header.Set("Accept-Encoding", "gzip")
 	req.Header.Set("Origin", "https://status.example.com")
 

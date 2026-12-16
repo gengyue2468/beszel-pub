@@ -136,6 +136,7 @@ type Snapshot struct {
 type StatsPoint struct {
 	CreatedAt           string              `json:"createdAt"`
 	CPUPercent          *float64            `json:"cpuPercent"`
+	CPUCorePercents     []*float64          `json:"cpuCorePercents,omitempty"`
 	MemoryPercent       *float64            `json:"memoryPercent"`
 	MemoryUsedBytes     *int64              `json:"memoryUsedBytes"`
 	MemoryTotalBytes    *int64              `json:"memoryTotalBytes"`
