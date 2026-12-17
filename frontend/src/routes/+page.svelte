@@ -18,6 +18,8 @@
 	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import {
 		SIDEBAR_SORT_OPTIONS,
+		appState,
+		appStore,
 		beszelStore,
 		extractOsFamily,
 		sortNodes,
@@ -52,7 +54,7 @@
 		type RankingCardData
 	} from '#lib/utils/home-data.js';
 
-	const selectedOs = $derived(page.url.searchParams.get('os'));
+	const selectedOs = $derived(page.url.searchParams.get('os') ?? appState.state.preferredOs);
 
 	const isReady = $derived(beszelStore.snapshot !== null);
 	const isLoading = $derived(beszelStore.loading && !isReady);
@@ -71,8 +73,8 @@
 		return list;
 	});
 
-	let tableSortField = $state<SidebarSortField>('name');
-	let tableSortDir = $state<SidebarSortDir>('asc');
+	const tableSortField = $derived<SidebarSortField>(appState.state.tableSortField);
+	const tableSortDir = $derived<SidebarSortDir>(appState.state.tableSortDir);
 
 	let tableQuery = $state('');
 
@@ -150,11 +152,10 @@
 
 	function toggleSort(field: SidebarSortField) {
 		if (tableSortField === field) {
-			tableSortDir = tableSortDir === 'asc' ? 'desc' : 'asc';
+			appStore.getState().setTableSort(field, tableSortDir === 'asc' ? 'desc' : 'asc');
 			return;
 		}
-		tableSortField = field;
-		tableSortDir = defaultSortDir(field);
+		appStore.getState().setTableSort(field, defaultSortDir(field));
 	}
 
 	function ariaSort(field: SidebarSortField): 'ascending' | 'descending' | 'none' {
@@ -163,6 +164,7 @@
 	}
 
 	function setSelectedOs(id: string) {
+		appStore.getState().setPreferredOs(id);
 		const url = new URL(page.url.href);
 		if (id === '__all__') {
 			url.searchParams.delete('os');

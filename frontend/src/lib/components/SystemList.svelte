@@ -5,6 +5,8 @@
 	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import {
 		SIDEBAR_SORT_OPTIONS,
+		appState,
+		appStore,
 		beszelStore,
 		extractOsFamily,
 		sortNodes,
@@ -26,8 +28,8 @@
 	let { title, nodes }: Props = $props();
 
 	let query = $state('');
-	let sortField = $state<SidebarSortField>('name');
-	let sortDir = $state<SidebarSortDir>('asc');
+	const sortField = $derived<SidebarSortField>(appState.state.tableSortField);
+	const sortDir = $derived<SidebarSortDir>(appState.state.tableSortDir);
 	let sortMenuOpen = $state(false);
 
 	const sortTooltip = $derived.by(() => {
@@ -64,8 +66,7 @@
 
 	function selectSortOption(opt: SidebarSortOption) {
 		const nextDir = sortField === opt.id ? (sortDir === 'asc' ? 'desc' : 'asc') : opt.defaultDir;
-		sortField = opt.id;
-		sortDir = nextDir;
+		appStore.getState().setTableSort(opt.id, nextDir);
 	}
 
 	function sortMenuTransition(node: Element, params: { duration?: number } = {}) {

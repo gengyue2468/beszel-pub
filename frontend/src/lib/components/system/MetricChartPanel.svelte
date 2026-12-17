@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
 	import { Reload } from 'svelte-radix';
 	import { Skeleton } from 'skullet/svelte';
 	import Tabs from '#lib/ui/tabs/Tabs.svelte';
@@ -58,6 +59,26 @@
 		activeMetric === 'cpu' && coreCount > 0 && coreSamples.length > 0
 	);
 	const showingCoreGrid = $derived(canShowCoreGrid && cpuViewMode === 'cores');
+
+	const hiddenSeries = new SvelteSet<string>();
+
+	$effect(() => {
+		void activeMetric;
+		hiddenSeries.clear();
+	});
+
+	function toggleSeries(label: string) {
+		if (hiddenSeries.has(label)) {
+			hiddenSeries.delete(label);
+			return;
+		}
+		const visibleCount = chartConfig.series.filter((s) => !hiddenSeries.has(s.label)).length;
+		if (visibleCount <= 1) {
+			hiddenSeries.clear();
+			return;
+		}
+		hiddenSeries.add(label);
+	}
 </script>
 
 <section class="space-y-3" aria-label={t('system.historicalCharts')}>
@@ -98,7 +119,7 @@
 		{:else}
 			<Skeleton id="system-chart" loading={initialLoading} label={t('system.loadingChart')}>
 				{#if showingCoreGrid}
-					<CpuCoreGrid samples={coreSamples} {coreCount} {height} />
+					<CpuCoreGrid samples={coreSamples} {coreCount} {height} {yScale} {liveWindowSeconds} />
 				{:else}
 					<div
 						class="relative w-full overflow-hidden transition-opacity duration-150 {loading
@@ -115,6 +136,7 @@
 								{yScale}
 								yMax={chartConfig.yMax ?? null}
 								{liveWindowSeconds}
+								{hiddenSeries}
 							/>
 						{:else if !initialLoading}
 							<div class="flex h-full items-center justify-center text-xs text-ink-muted">
@@ -127,7 +149,7 @@
 				{/if}
 			</Skeleton>
 
-			<ChartLegend series={chartConfig.series}>
+			<ChartLegend series={chartConfig.series} hidden={hiddenSeries} onToggle={toggleSeries}>
 				<span class="font-num tabular-nums">
 					{t('common.samples', { count: sampleCount })}
 				</span>
@@ -161,36 +183,34 @@
 						</button>
 					</div>
 				{/if}
-				{#if !showingCoreGrid}
-					<div
-						role="group"
-						aria-label={t('system.yAxisScale')}
-						class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
+				<div
+					role="group"
+					aria-label={t('system.yAxisScale')}
+					class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
+				>
+					<button
+						type="button"
+						onclick={() => onYScaleChange('zero')}
+						aria-pressed={yScale === 'zero'}
+						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
+						'zero'
+							? 'bg-accent-soft font-medium text-accent'
+							: 'text-ink-muted hover:text-ink'}"
 					>
-						<button
-							type="button"
-							onclick={() => onYScaleChange('zero')}
-							aria-pressed={yScale === 'zero'}
-							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
-							'zero'
-								? 'bg-accent-soft font-medium text-accent'
-								: 'text-ink-muted hover:text-ink'}"
-						>
-							{t('system.zeroBased')}
-						</button>
-						<button
-							type="button"
-							onclick={() => onYScaleChange('auto')}
-							aria-pressed={yScale === 'auto'}
-							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
-							'auto'
-								? 'bg-accent-soft font-medium text-accent'
-								: 'text-ink-muted hover:text-ink'}"
-						>
-							{t('system.auto')}
-						</button>
-					</div>
-				{/if}
+						{t('system.zeroBased')}
+					</button>
+					<button
+						type="button"
+						onclick={() => onYScaleChange('auto')}
+						aria-pressed={yScale === 'auto'}
+						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
+						'auto'
+							? 'bg-accent-soft font-medium text-accent'
+							: 'text-ink-muted hover:text-ink'}"
+					>
+						{t('system.auto')}
+					</button>
+				</div>
 			</ChartLegend>
 		{/if}
 	</div>

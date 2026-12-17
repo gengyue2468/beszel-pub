@@ -41,7 +41,12 @@ func main() {
 	})
 	defer client.Close()
 
-	hub := beszel.NewEventHub(client.Snapshot)
+	eventInterval, err := beszel.ParseEventInterval(os.Getenv("BESZEL_EVENT_INTERVAL"))
+	if err != nil {
+		log.Fatalf("invalid BESZEL_EVENT_INTERVAL: %v", err)
+	}
+
+	hub := beszel.NewEventHubWithInterval(client.Snapshot, eventInterval)
 	defer hub.Close()
 
 	origins, err := api.ParseAllowedOrigins(os.Getenv("BESZEL_CORS_ORIGINS"))
@@ -62,7 +67,7 @@ func main() {
 
 	errCh := make(chan error, 1)
 	go func() {
-		log.Printf("beszel-api listening on %s", addr)
+		log.Printf("beszel-api listening on %s (event interval: %s)", addr, eventInterval)
 		errCh <- s.ListenAndServe()
 	}()
 

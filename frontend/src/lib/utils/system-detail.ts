@@ -21,15 +21,18 @@ export interface CoreHistorySample {
 	cores: Array<number | null>;
 }
 
+export const MONITOR_RANGE_TABS: Array<{ id: BeszelStatsType; label: string }> = [
+	{ id: '1m', label: '1h' },
+	{ id: '10m', label: '12h' },
+	{ id: '20m', label: '24h' },
+	{ id: '120m', label: '1w' },
+	{ id: '480m', label: '30d' }
+];
+
+export const VALID_MONITOR_RANGES = new Set<string>(MONITOR_RANGE_TABS.map((r) => r.id));
+
 export function buildRangeTabs(): Array<{ id: ChartRangeId; label: string }> {
-	return [
-		{ id: 'live', label: t('system.rangeLive') },
-		{ id: '1m', label: '1h' },
-		{ id: '10m', label: '12h' },
-		{ id: '20m', label: '24h' },
-		{ id: '120m', label: '1w' },
-		{ id: '480m', label: '30d' }
-	];
+	return [{ id: 'live', label: t('system.rangeLive') }, ...MONITOR_RANGE_TABS];
 }
 
 export const VALID_RANGES = new Set<string>(['live', '1m', '10m', '20m', '120m', '480m']);
@@ -267,7 +270,6 @@ export function buildChartConfig(
 					{
 						label: '1m',
 						color: '#529cca',
-						fill: 'rgba(82, 156, 202, 0.12)',
 						values: points.map((point) => point.loadAverage?.[0] ?? null)
 					},
 					{

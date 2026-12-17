@@ -1,60 +1,111 @@
 <script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
 	import { Reload } from 'svelte-radix';
 	import { SkeletonBox } from 'skullet/svelte';
 	import MetricChart from '#lib/components/MetricChart.svelte';
+	import Tabs from '#lib/ui/tabs/Tabs.svelte';
+	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import ChartLegend from './ChartLegend.svelte';
 	import SystemSection from './SystemSection.svelte';
-	import { t, type BeszelNode } from '#lib';
+	import { t, type BeszelNode, type BeszelStatsType } from '#lib';
 	import { formatMs, formatPercent } from '#lib/utils/format.js';
 	import type { MonitorChart, YScaleMode } from '#lib/utils/system-detail.js';
 
 	interface Props {
 		node: BeszelNode;
 		chart: MonitorChart;
+		rangeTabs: TabItem[];
+		selectedRange: BeszelStatsType;
+		onRangeChange: (next: BeszelStatsType) => void;
 		loading: boolean;
 		error: string | null;
 		onRetry: () => void;
 		yScale: YScaleMode;
 	}
 
-	let { node, chart, loading, error, onRetry, yScale }: Props = $props();
+	let {
+		node,
+		chart,
+		rangeTabs,
+		selectedRange,
+		onRangeChange,
+		loading,
+		error,
+		onRetry,
+		yScale
+	}: Props = $props();
+
+	const nodeId = $derived(node.id);
+	const hiddenSeries = new SvelteSet<string>();
+
+	$effect(() => {
+		void nodeId;
+		hiddenSeries.clear();
+	});
+
+	function toggleSeries(label: string) {
+		if (hiddenSeries.has(label)) {
+			hiddenSeries.delete(label);
+			return;
+		}
+		const visibleCount = chart.series.filter((s) => !hiddenSeries.has(s.label)).length;
+		if (visibleCount <= 1) {
+			hiddenSeries.clear();
+			return;
+		}
+		hiddenSeries.add(label);
+	}
 </script>
 
 <SystemSection id="monitors" title={t('monitors.title')}>
-	{#if error && chart.timestamps.length === 0}
-		<div
-			class="flex items-center justify-between rounded-md border border-line-subtle bg-surface-secondary/25 px-3.5 py-2.5 text-xs"
-		>
-			<span class="text-ink-muted">{error}</span>
-			<button
-				type="button"
-				onclick={onRetry}
-				class="inline-flex items-center gap-1.5 rounded border border-line px-2 py-0.5 text-xs text-ink-secondary hover:bg-surface-hover hover:text-ink"
-			>
-				<Reload class="size-3" />
-				{t('common.retry')}
-			</button>
-		</div>
-	{:else if loading && chart.timestamps.length === 0}
-		<div class="rounded-md border border-line-subtle bg-surface-secondary/25 p-3">
-			<SkeletonBox width="100%" height="220px" radius="4px" />
-		</div>
-	{:else if chart.timestamps.length > 0 && chart.series.length > 0}
-		<div class="rounded-md border border-line-subtle bg-surface-secondary/25 px-3 pt-3 pb-2.5">
-			<MetricChart
-				timestamps={chart.timestamps}
-				series={chart.series}
-				format="ms"
-				height={240}
-				{yScale}
+	<div class="rounded-md border border-line-subtle bg-surface-secondary/25 px-3 pt-2 pb-2.5">
+		<div class="mb-2 flex items-center justify-end border-b border-line-subtle">
+			<Tabs
+				items={rangeTabs}
+				value={selectedRange}
+				onChange={(id) => onRangeChange(id as BeszelStatsType)}
+				ariaLabel={t('system.timeRange')}
+				bordered={false}
+				compact
 			/>
-			<ChartLegend series={chart.series}>
+		</div>
+
+		{#if error && chart.timestamps.length === 0}
+			<div class="flex h-44 flex-col items-center justify-center gap-2 text-center text-xs">
+				<span class="text-ink-muted">{error}</span>
+				<button
+					type="button"
+					onclick={onRetry}
+					class="inline-flex items-center gap-1.5 rounded border border-line px-2 py-0.5 text-xs text-ink-secondary hover:bg-surface-hover hover:text-ink"
+				>
+					<Reload class="size-3" />
+					{t('common.retry')}
+				</button>
+			</div>
+		{:else if loading && chart.timestamps.length === 0}
+			<SkeletonBox width="100%" height="240px" radius="4px" />
+		{:else if chart.timestamps.length > 0 && chart.series.length > 0}
+			<div class="transition-opacity duration-150 {loading ? 'opacity-60' : 'opacity-100'}">
+				<MetricChart
+					timestamps={chart.timestamps}
+					series={chart.series}
+					format="ms"
+					height={240}
+					{yScale}
+					{hiddenSeries}
+				/>
+			</div>
+			<ChartLegend series={chart.series} hidden={hiddenSeries} onToggle={toggleSeries}>
 				<span class="font-num tabular-nums">
 					{t('common.samples', { count: chart.timestamps.length })}
 				</span>
 			</ChartLegend>
-		</div>
-	{/if}
+		{:else}
+			<div class="flex h-44 items-center justify-center text-xs text-ink-muted">
+				{t('system.noHistory')}
+			</div>
+		{/if}
+	</div>
 
 	<div class="overflow-hidden rounded-md border border-line-subtle">
 		<div class="sidebar-scroll overflow-x-auto overscroll-x-contain">

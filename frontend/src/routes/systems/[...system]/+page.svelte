@@ -26,6 +26,8 @@
 		type BeszelSystemStatsResponse
 	} from '#lib';
 	import {
+		MONITOR_RANGE_TABS,
+		VALID_MONITOR_RANGES,
 		VALID_RANGES,
 		buildChartConfig,
 		buildChartHistory,
@@ -55,11 +57,13 @@
 		return VALID_RANGES.has(preferred) ? preferred : 'live';
 	});
 	const isLiveRange = $derived(selectedRange === 'live');
-	const monitorRange = $derived<BeszelStatsType>(selectedRange === 'live' ? '1m' : selectedRange);
+	const monitorRange = $derived<BeszelStatsType>(
+		VALID_MONITOR_RANGES.has(appState.state.monitorRange) ? appState.state.monitorRange : '1m'
+	);
 	const rangeTabs = $derived(buildRangeTabs());
 
-	let activeMetric = $state<ChartMetricId>('cpu');
-	let yScale = $state<YScaleMode>('zero');
+	const activeMetric = $derived<ChartMetricId>(appState.state.preferredMetric);
+	const yScale = $derived<YScaleMode>(appState.state.preferredYScale);
 	let chartHeight = $state(320);
 
 	let livePoints = $state<BeszelStatsPoint[]>([]);
@@ -235,11 +239,15 @@
 	}
 
 	function selectMetric(id: string) {
-		activeMetric = id as ChartMetricId;
+		appStore.getState().setPreferredMetric(id as ChartMetricId);
 	}
 
 	function setYScale(scale: YScaleMode) {
-		yScale = scale;
+		appStore.getState().setPreferredYScale(scale);
+	}
+
+	function updateMonitorRange(next: BeszelStatsType) {
+		appStore.getState().setMonitorRange(next);
 	}
 </script>
 
@@ -301,6 +309,9 @@
 				<MonitorsSection
 					{node}
 					chart={monitorChart}
+					rangeTabs={MONITOR_RANGE_TABS}
+					selectedRange={monitorRange}
+					onRangeChange={updateMonitorRange}
 					loading={monitorStatsLoading}
 					error={monitorStatsError}
 					onRetry={() => reloadTick++}

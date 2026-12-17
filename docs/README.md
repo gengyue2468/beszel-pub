@@ -19,7 +19,7 @@
 ## SSE 事件格式（`/api/beszel/events`）
 
 - `event: snapshot`：全量快照，含 `version`、`generatedAt`、`nodes`（首次建连及每 5 分钟下发一次）
-- `event: patch`：增量补丁，含 `baseVersion`、`version`、`upsert`、`removed`、`order`（约 1.5s 轮询，仅在变化时下发）
+- `event: patch`：增量补丁，含 `baseVersion`、`version`、`upsert`、`removed`、`order`（默认 1s 轮询，可通过 `BESZEL_EVENT_INTERVAL` 调整，仅在变化时下发）
 - `event: unavailable`：上游不可用时下发并断开连接
 - `: heartbeat`：无变化时每 15 秒发送保活注释
 
@@ -32,3 +32,4 @@
 | `BESZEL_PASSWORD` | — | 登录密码 |
 | `BESZEL_API_LISTEN` | `127.0.0.1:9110` | 监听地址 |
 | `BESZEL_CORS_ORIGINS` | 空（不启用 CORS） | 允许访问 API 的完整前端来源，多个用逗号分隔，例如 `https://status.example.com`；不包含路径或末尾斜杠 |
+| `BESZEL_EVENT_INTERVAL` | `1s` | SSE 增量推送间隔（Go 时长格式，范围 `200ms`–`60s`，如 `500ms`、`1s`） |

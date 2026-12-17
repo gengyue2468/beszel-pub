@@ -12,6 +12,35 @@ import (
 func floatPtr(v float64) *float64 { return &v }
 func strPtr(v string) *string     { return &v }
 
+func TestParseEventInterval(t *testing.T) {
+	cases := []struct {
+		raw     string
+		want    time.Duration
+		wantErr bool
+	}{
+		{"", DefaultEventInterval, false},
+		{"   ", DefaultEventInterval, false},
+		{"500ms", 500 * time.Millisecond, false},
+		{"1s", time.Second, false},
+		{"2.5s", 2500 * time.Millisecond, false},
+		{"200ms", 200 * time.Millisecond, false},
+		{"60s", 60 * time.Second, false},
+		{"100ms", 0, true},
+		{"61s", 0, true},
+		{"-1s", 0, true},
+		{"fast", 0, true},
+	}
+	for _, tc := range cases {
+		got, err := ParseEventInterval(tc.raw)
+		if (err != nil) != tc.wantErr {
+			t.Fatalf("ParseEventInterval(%q) err=%v, wantErr=%v", tc.raw, err, tc.wantErr)
+		}
+		if !tc.wantErr && got != tc.want {
+			t.Fatalf("ParseEventInterval(%q) = %s, want %s", tc.raw, got, tc.want)
+		}
+	}
+}
+
 func TestEventHubSnapshotAndPatch(t *testing.T) {
 	var call atomic.Int32
 	loader := func(_ context.Context) (Snapshot, error) {

@@ -4,6 +4,8 @@
 	import Tabs from '#lib/ui/tabs/Tabs.svelte';
 	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import {
+		appState,
+		appStore,
 		beszelStore,
 		fetchBeszelSystemStats,
 		t,
@@ -34,7 +36,10 @@
 		{ id: '20m', label: '24h' }
 	];
 
-	let range = $state<BeszelStatsType>('1m');
+	const VALID_PREVIEW_RANGES = new Set<string>(RANGES.map((item) => item.id));
+	const range = $derived<BeszelStatsType>(
+		VALID_PREVIEW_RANGES.has(appState.state.previewRange) ? appState.state.previewRange : '1m'
+	);
 	let response = $state<BeszelSystemStatsResponse | null>(null);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
@@ -152,7 +157,7 @@
 				<Tabs
 					items={RANGES}
 					value={range}
-					onChange={(id) => (range = id as BeszelStatsType)}
+					onChange={(id) => appStore.getState().setPreviewRange(id as BeszelStatsType)}
 					ariaLabel={t('preview.previewRange')}
 					bordered={false}
 					compact

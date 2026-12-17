@@ -15,6 +15,8 @@
 		yScale?: 'zero' | 'auto';
 		yMax?: number | null;
 		liveWindowSeconds?: number | null;
+		compact?: boolean;
+		hiddenSeries?: ReadonlySet<string>;
 	}
 
 	let {
@@ -24,7 +26,9 @@
 		height = 300,
 		yScale = 'zero',
 		yMax = null,
-		liveWindowSeconds = null
+		liveWindowSeconds = null,
+		compact = false,
+		hiddenSeries
 	}: Props = $props();
 
 	let containerEl = $state<HTMLDivElement | null>(null);
@@ -73,6 +77,7 @@
 			yScale,
 			yMax ?? '',
 			liveWindowSeconds ?? '',
+			compact ? '1' : '0',
 			series.map((s) => `${s.color}|${s.fill ?? ''}`).join(',')
 		].join('~')
 	);
@@ -86,20 +91,28 @@
 		const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(55, 53, 47, 0.07)';
 		const textColor = isDark ? 'rgba(255, 255, 255, 0.54)' : 'rgba(55, 53, 47, 0.58)';
 		const cursorColor = isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(55, 53, 47, 0.22)';
-		const axisFont = "11px 'Barlow', 'Schibsted Grotesk', sans-serif";
+		const axisFont = compact
+			? "10px 'Barlow', 'Schibsted Grotesk', sans-serif"
+			: "11px 'Barlow', 'Schibsted Grotesk', sans-serif";
 
-		const width = Math.max(200, Math.floor(el.clientWidth));
+		const width = Math.max(120, Math.floor(el.clientWidth));
 		containerWidth = width;
 
-		const { series: seriesList, timestamps: initialTimestamps } = untrack(() => ({
+		const {
+			series: seriesList,
+			timestamps: initialTimestamps,
+			hidden: initialHidden
+		} = untrack(() => ({
 			series,
-			timestamps
+			timestamps,
+			hidden: hiddenSeries
 		}));
 		const initialData: uPlot.AlignedData = [initialTimestamps, ...seriesList.map((s) => s.values)];
 
 		const uSeries: uPlot.Series[] = [
 			{},
 			...seriesList.map((s) => ({
+				show: !(initialHidden?.has(s.label) ?? false),
 				stroke: s.color,
 				width: 1.75,
 				fill: s.fill,
@@ -113,7 +126,7 @@
 		const opts: uPlot.Options = {
 			width,
 			height,
-			padding: [12, 12, 0, 0],
+			padding: compact ? [6, 8, 0, 0] : [12, 12, 0, 0],
 			tzDate: (ts) => uPlot.tzDate(new Date(ts * 1e3), HKT_TIMEZONE),
 			legend: { show: false },
 			cursor: {
@@ -158,7 +171,7 @@
 				{
 					font: axisFont,
 					stroke: textColor,
-					size: format === 'rate' || format === 'bytes' || format === 'ms' ? 68 : 48,
+					size: compact ? 36 : format === 'rate' || format === 'bytes' || format === 'ms' ? 68 : 48,
 					grid: { show: true, stroke: gridColor, width: 1 },
 					ticks: { show: false },
 					values: (_u, ticks) => ticks.map((v) => formatAxisTick(v))
@@ -176,7 +189,10 @@
 						}
 						hoverIdx = idx;
 						hoverLeft = (u.cursor.left ?? 0) + u.bbox.left / devicePixelRatio;
-						hoverTop = Math.max(8, Math.min(height - 90, (u.cursor.top ?? 20) + 12));
+						hoverTop = Math.max(
+							4,
+							Math.min(height - (compact ? 58 : 90), (u.cursor.top ?? 20) + 12)
+						);
 					}
 				],
 				drawAxes: [
@@ -192,10 +208,11 @@
 		plot = instance;
 		appliedTimestamps = initialTimestamps;
 		appliedSeries = seriesList;
+		syncCursorPoints(instance, seriesList, initialHidden);
 
 		const ro = new ResizeObserver((entries) => {
 			for (const entry of entries) {
-				const w = Math.max(200, Math.floor(entry.contentRect.width));
+				const w = Math.max(120, Math.floor(entry.contentRect.width));
 				if (w !== containerWidth) {
 					containerWidth = w;
 					instance.setSize({ width: w, height });
@@ -223,6 +240,35 @@
 		instance.setData(data);
 	});
 
+	function syncCursorPoints(
+		instance: uPlot,
+		seriesList: MetricChartSeries[],
+		hidden: ReadonlySet<string> | undefined
+	) {
+		const pts = instance.root.querySelectorAll<HTMLElement>('.u-cursor-pt');
+		for (let i = 0; i < seriesList.length; i++) {
+			const pt = pts[i];
+			if (!pt) continue;
+			const isHidden = hidden?.has(seriesList[i].label) ?? false;
+			pt.style.visibility = isHidden ? 'hidden' : '';
+		}
+	}
+
+	// Series visibility toggles via uPlot.setSeries (no instance rebuild).
+	$effect(() => {
+		const instance = plot;
+		const hidden = hiddenSeries;
+		if (!instance) return;
+		for (let i = 0; i < series.length; i++) {
+			const shouldShow = !(hidden?.has(series[i].label) ?? false);
+			const currentShow = instance.series[i + 1]?.show ?? true;
+			if (currentShow !== shouldShow) {
+				instance.setSeries(i + 1, { show: shouldShow });
+			}
+		}
+		syncCursorPoints(instance, series, hidden);
+	});
+
 	const tooltipAlignRight = $derived(hoverLeft > containerWidth * 0.62);
 </script>
 
@@ -231,7 +277,9 @@
 
 	{#if hoverIdx !== null && timestamps[hoverIdx] !== undefined}
 		<div
-			class="pointer-events-none absolute z-20 min-w-44 rounded-md border border-line bg-surface-elevated/95 px-2.5 py-2 text-xs text-ink backdrop-blur-xs"
+			class="pointer-events-none absolute z-20 rounded-md border border-line bg-surface-elevated/95 text-xs text-ink backdrop-blur-xs {compact
+				? 'min-w-32 px-2 py-1.5'
+				: 'min-w-44 px-2.5 py-2'}"
 			style="top: {hoverTop}px; {tooltipAlignRight
 				? `right: ${Math.max(8, containerWidth - hoverLeft + 12)}px;`
 				: `left: ${hoverLeft + 12}px;`} box-shadow: var(--shadow-popover);"
@@ -241,18 +289,20 @@
 			</p>
 			<div class="space-y-1">
 				{#each series as s, i (i)}
-					<div class="flex items-center justify-between gap-3">
-						<span class="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary">
-							<span
-								class="inline-block h-0.5 w-3 shrink-0 rounded-full"
-								style="background-color: {s.color};"
-							></span>
-							<span>{s.label}</span>
-						</span>
-						<span class="font-num text-[11px] font-medium text-ink tabular-nums">
-							{s.formatPoint ? s.formatPoint(hoverIdx) : formatValue(s.values[hoverIdx])}
-						</span>
-					</div>
+					{#if !hiddenSeries?.has(s.label)}
+						<div class="flex items-center justify-between gap-3">
+							<span class="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary">
+								<span
+									class="inline-block h-0.5 w-3 shrink-0 rounded-full"
+									style="background-color: {s.color};"
+								></span>
+								<span>{s.label}</span>
+							</span>
+							<span class="font-num text-[11px] font-medium text-ink tabular-nums">
+								{s.formatPoint ? s.formatPoint(hoverIdx) : formatValue(s.values[hoverIdx])}
+							</span>
+						</div>
+					{/if}
 				{/each}
 			</div>
 		</div>

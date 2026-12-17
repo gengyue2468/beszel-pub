@@ -3,16 +3,21 @@ package beszel
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"reflect"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
 
 const (
-	defaultEventInterval   = 1500 * time.Millisecond
+	// DefaultEventInterval is the default SSE snapshot diff/broadcast cadence.
+	DefaultEventInterval   = 1 * time.Second
+	MinEventInterval       = 200 * time.Millisecond
+	MaxEventInterval       = 60 * time.Second
 	defaultHeartbeatPeriod = 15 * time.Second
 	defaultFullSyncPeriod  = 300 * time.Second
 	subscriberBufferSize   = 4
@@ -68,13 +73,41 @@ type Subscription struct {
 	Cancel func()
 }
 
-// NewEventHub creates an EventHub with default intervals (1.5s poll, 15s heartbeat, 5m full resync).
+// ParseEventInterval parses an optional Go duration string (e.g. "500ms", "1s")
+// for the EventHub broadcast interval, defaulting to DefaultEventInterval when empty.
+func ParseEventInterval(raw string) (time.Duration, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return DefaultEventInterval, nil
+	}
+	d, err := time.ParseDuration(trimmed)
+	if err != nil {
+		return 0, fmt.Errorf("invalid duration %q: %w", trimmed, err)
+	}
+	if d < MinEventInterval || d > MaxEventInterval {
+		return 0, fmt.Errorf("duration %s must be between %s and %s", d, MinEventInterval, MaxEventInterval)
+	}
+	return d, nil
+}
+
+// NewEventHub creates an EventHub with default intervals (1s poll, 15s heartbeat, 5m full resync).
 func NewEventHub(load SnapshotLoader) *EventHub {
-	return NewEventHubWithOptions(load, defaultEventInterval, defaultHeartbeatPeriod, defaultFullSyncPeriod, nil)
+	return NewEventHubWithInterval(load, DefaultEventInterval)
+}
+
+// NewEventHubWithInterval creates an EventHub with a custom broadcast interval and default heartbeat/full-sync periods.
+func NewEventHubWithInterval(load SnapshotLoader, interval time.Duration) *EventHub {
+	if interval <= 0 {
+		interval = DefaultEventInterval
+	}
+	return NewEventHubWithOptions(load, interval, defaultHeartbeatPeriod, defaultFullSyncPeriod, nil)
 }
 
 // NewEventHubWithOptions creates an EventHub with custom timing options (useful for tests).
 func NewEventHubWithOptions(load SnapshotLoader, interval, heartbeat, fullPeriod time.Duration, now func() time.Time) *EventHub {
+	if interval <= 0 {
+		interval = DefaultEventInterval
+	}
 	if now == nil {
 		now = time.Now
 	}
