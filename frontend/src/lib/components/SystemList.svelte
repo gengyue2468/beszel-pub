@@ -18,6 +18,7 @@
 		type SidebarSortOption
 	} from '#lib';
 	import { formatPercent, statusBadgeClass, statusLabel } from '#lib/utils/format.js';
+	import { formatLastSeen } from '#lib/utils/time.js';
 	import { scaleFadeTransition } from '#lib/utils/ui.js';
 
 	interface Props {
@@ -233,7 +234,17 @@
 								<span
 									class="font-num text-[11px] whitespace-nowrap text-ink-secondary tabular-nums"
 								>
-									CPU {formatPercent(node.cpuPercent)}
+									{#if node.status !== 'up' && node.updatedAt}
+										<span
+											class="text-ink-muted"
+											title={formatLastSeen(node.updatedAt, { seconds: true })}
+										>
+											{t('system.lastSeen')}
+											{formatLastSeen(node.updatedAt, { seconds: false, suffix: false })}
+										</span>
+									{:else}
+										CPU {formatPercent(node.cpuPercent)}
+									{/if}
 								</span>
 							</span>
 						</div>

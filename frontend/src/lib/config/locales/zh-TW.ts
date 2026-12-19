@@ -143,6 +143,7 @@ export const zhTW: Record<MessageKey, string> = {
 	'system.network': '網路',
 	'system.load': '負載',
 	'system.uptime': '運作時間',
+	'system.lastSeen': '最後上線',
 	'system.temp': '溫度',
 	'system.pointLoss': '遺失 {value}',
 	'system.historicalCharts': '歷史圖表',

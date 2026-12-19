@@ -143,6 +143,7 @@ export const zhCN: Record<MessageKey, string> = {
 	'system.network': '网络',
 	'system.load': '负载',
 	'system.uptime': '运行时间',
+	'system.lastSeen': '最后在线',
 	'system.temp': '温度',
 	'system.pointLoss': '丢包 {value}',
 	'system.historicalCharts': '历史图表',

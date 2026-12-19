@@ -42,6 +42,7 @@
 		statusLabel,
 		usageBadgeClass
 	} from '#lib/utils/format.js';
+	import { formatLastSeen } from '#lib/utils/time.js';
 	import {
 		SAMPLE_HOME_KPI,
 		SAMPLE_HOME_NODES,
@@ -776,7 +777,18 @@
 											<td
 												class="px-3.5 py-1.5 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
 											>
-												{formatUptime(node.uptimeSeconds)}
+												{#if node.status !== 'up' && node.updatedAt}
+													<span
+														class="text-ink-muted"
+														title="{t('system.lastSeen')}: {formatLastSeen(node.updatedAt, {
+															seconds: true
+														})}"
+													>
+														{formatLastSeen(node.updatedAt, { seconds: false, suffix: false })}
+													</span>
+												{:else}
+													{formatUptime(node.uptimeSeconds)}
+												{/if}
 											</td>
 										</tr>
 									{/each}

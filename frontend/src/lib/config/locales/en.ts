@@ -141,6 +141,7 @@ export const en = {
 	'system.network': 'Network',
 	'system.load': 'Load',
 	'system.uptime': 'Uptime',
+	'system.lastSeen': 'Last seen',
 	'system.temp': 'Temp',
 	'system.pointLoss': '{value} loss',
 	'system.historicalCharts': 'Historical charts',

@@ -10,6 +10,7 @@
 		formatUptime
 	} from '#lib/utils/format.js';
 	import { swapPercent } from '#lib/utils/system-detail.js';
+	import { formatLastSeen } from '#lib/utils/time.js';
 
 	interface Props {
 		node: BeszelNode | null;
@@ -87,7 +88,18 @@
 		{/if}
 	</StatCard>
 
-	<StatCard label={t('system.uptime')} skeletonWidth="52px" {loading}>
-		{formatUptime(node?.uptimeSeconds)}
-	</StatCard>
+	{#if node && node.status !== 'up' && node.updatedAt}
+		<StatCard
+			label={t('system.lastSeen')}
+			title={formatLastSeen(node.updatedAt, { seconds: true })}
+			skeletonWidth="72px"
+			{loading}
+		>
+			{formatLastSeen(node.updatedAt, { seconds: false, suffix: false })}
+		</StatCard>
+	{:else}
+		<StatCard label={t('system.uptime')} skeletonWidth="52px" {loading}>
+			{formatUptime(node?.uptimeSeconds)}
+		</StatCard>
+	{/if}
 </section>

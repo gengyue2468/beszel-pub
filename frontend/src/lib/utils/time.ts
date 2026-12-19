@@ -33,6 +33,16 @@ export function formatHktDateTime(
 	return options?.suffix === false ? base : `${base} ${siteConfig.timezoneLabel}`;
 }
 
+export function formatLastSeen(
+	iso: string | null | undefined,
+	options?: { seconds?: boolean; suffix?: boolean }
+): string {
+	if (!iso) return '—';
+	const ms = Date.parse(iso);
+	if (!Number.isFinite(ms)) return '—';
+	return formatHktDateTime(Math.floor(ms / 1000), options);
+}
+
 export function formatHktTime(
 	unixSeconds: number | null | undefined,
 	options?: { suffix?: boolean }

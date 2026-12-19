@@ -22,6 +22,7 @@
 		statusLabel,
 		usageBadgeClass
 	} from '#lib/utils/format.js';
+	import { formatLastSeen } from '#lib/utils/time.js';
 
 	interface Props {
 		systemId: string;
@@ -197,10 +198,22 @@
 		</div>
 
 		<dl class="space-y-1.5 text-[11px]">
-			<div class="flex items-baseline gap-3">
-				<dt class="w-16 shrink-0 text-ink-muted">{t('preview.uptime')}</dt>
-				<dd class="font-num text-ink tabular-nums">{formatUptime(node.uptimeSeconds)}</dd>
-			</div>
+			{#if node.status !== 'up' && node.updatedAt}
+				<div class="flex items-baseline gap-3">
+					<dt class="w-16 shrink-0 text-ink-muted">{t('system.lastSeen')}</dt>
+					<dd
+						class="font-num text-ink-secondary tabular-nums"
+						title={formatLastSeen(node.updatedAt, { seconds: true })}
+					>
+						{formatLastSeen(node.updatedAt)}
+					</dd>
+				</div>
+			{:else}
+				<div class="flex items-baseline gap-3">
+					<dt class="w-16 shrink-0 text-ink-muted">{t('preview.uptime')}</dt>
+					<dd class="font-num text-ink tabular-nums">{formatUptime(node.uptimeSeconds)}</dd>
+				</div>
+			{/if}
 			<div class="flex items-baseline gap-3">
 				<dt class="w-16 shrink-0 text-ink-muted">{t('preview.network')}</dt>
 				<dd class="truncate font-num text-ink tabular-nums">

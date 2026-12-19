@@ -6,6 +6,7 @@
 	import { CopyState } from '#lib/utils/clipboard.svelte.js';
 	import { statusBadgeClass, statusLabel } from '#lib/utils/format.js';
 	import { summarizeHardware, summarizeOs } from '#lib/utils/system-detail.js';
+	import { formatLastSeen } from '#lib/utils/time.js';
 
 	interface Props {
 		systemId: string;
@@ -41,6 +42,15 @@
 				>
 					{statusLabel(node.status)}
 				</span>
+				{#if node.status !== 'up' && node.updatedAt}
+					<span
+						class="shrink-0 font-num text-[11px] text-ink-muted tabular-nums"
+						title={formatLastSeen(node.updatedAt, { seconds: true })}
+					>
+						{t('system.lastSeen')}
+						{formatLastSeen(node.updatedAt)}
+					</span>
+				{/if}
 			{/if}
 		</div>
 
