@@ -2,7 +2,11 @@
 	import { untrack } from 'svelte';
 	import uPlot from 'uplot';
 	import 'uplot/dist/uPlot.min.css';
-	import type { MetricChartFormat, MetricChartSeries } from '#lib/components/metric-chart.js';
+	import type {
+		MetricChartFormat,
+		MetricChartSeries,
+		MetricChartType
+	} from '#lib/components/metric-chart.js';
 	import { theme } from '#lib';
 	import { HKT_TIMEZONE, formatHktAxisTicks, formatHktDateTime } from '#lib/utils/time.js';
 	import { formatBytes, formatMs, formatPercent, formatRate } from '#lib/utils/format.js';
@@ -11,6 +15,7 @@
 		timestamps: number[];
 		series: MetricChartSeries[];
 		format?: MetricChartFormat;
+		chartType?: MetricChartType;
 		height?: number;
 		yScale?: 'zero' | 'auto';
 		yMax?: number | null;
@@ -23,6 +28,7 @@
 		timestamps,
 		series,
 		format = 'percent',
+		chartType = 'line',
 		height = 300,
 		yScale = 'zero',
 		yMax = null,
@@ -66,6 +72,17 @@
 		return formatHktDateTime(sec, { seconds: true });
 	}
 
+	function withAlpha(color: string, alpha: number): string {
+		const hex = color.trim();
+		if (/^#[0-9a-f]{6}$/i.test(hex)) {
+			const r = parseInt(hex.slice(1, 3), 16);
+			const g = parseInt(hex.slice(3, 5), 16);
+			const b = parseInt(hex.slice(5, 7), 16);
+			return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+		}
+		return color;
+	}
+
 	// The plot instance is only rebuilt when this signature changes. Live data
 	// (values, labels, timestamps) is deliberately excluded so frequent snapshot
 	// updates go through plot.setData() instead of destroy()/new uPlot().
@@ -74,6 +91,7 @@
 			theme.isDark ? 'dark' : 'light',
 			height,
 			format,
+			chartType,
 			yScale,
 			yMax ?? '',
 			liveWindowSeconds ?? '',
@@ -109,14 +127,24 @@
 		}));
 		const initialData: uPlot.AlignedData = [initialTimestamps, ...seriesList.map((s) => s.values)];
 
+		const isBar = chartType === 'bar';
+		const barPaths = isBar
+			? uPlot.paths.bars?.({
+					size: [0.65, 22, 1],
+					gap: 1,
+					radius: 0.15
+				})
+			: undefined;
+
 		const uSeries: uPlot.Series[] = [
 			{},
 			...seriesList.map((s) => ({
 				show: !(initialHidden?.has(s.label) ?? false),
 				stroke: s.color,
-				width: 1.75,
-				fill: s.fill,
-				spanGaps: true,
+				width: isBar ? 1 : 1.75,
+				fill: isBar ? withAlpha(s.color, seriesList.length > 1 ? 0.55 : 0.78) : s.fill,
+				paths: barPaths,
+				spanGaps: !isBar,
 				points: {
 					show: false
 				}

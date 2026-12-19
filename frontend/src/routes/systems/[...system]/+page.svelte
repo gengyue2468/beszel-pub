@@ -103,8 +103,15 @@
 			lastLiveSec = 0;
 		}
 		if (!id || !current) return;
+		if (current.status !== 'up') {
+			if (untrack(() => livePoints.length > 0)) {
+				livePoints = [];
+			}
+			lastLiveSec = 0;
+			return;
+		}
 
-		const iso = updatedIso ?? current.updatedAt ?? new Date().toISOString();
+		const iso = current.updatedAt ?? updatedIso ?? new Date().toISOString();
 		const parsedMs = Date.parse(iso);
 		const sec = Number.isFinite(parsedMs)
 			? Math.floor(parsedMs / 1000)

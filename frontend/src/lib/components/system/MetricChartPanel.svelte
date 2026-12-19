@@ -4,6 +4,7 @@
 	import { Skeleton } from 'skullet/svelte';
 	import Tabs from '#lib/ui/tabs/Tabs.svelte';
 	import MetricChart from '#lib/components/MetricChart.svelte';
+	import type { MetricChartType } from '#lib/components/metric-chart.js';
 	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import ChartLegend from './ChartLegend.svelte';
 	import CpuCoreGrid from './CpuCoreGrid.svelte';
@@ -59,6 +60,7 @@
 		activeMetric === 'cpu' && coreCount > 0 && coreSamples.length > 0
 	);
 	const showingCoreGrid = $derived(canShowCoreGrid && cpuViewMode === 'cores');
+	let chartType = $state<MetricChartType>('line');
 
 	const hiddenSeries = new SvelteSet<string>();
 
@@ -132,6 +134,7 @@
 								{timestamps}
 								series={chartConfig.series}
 								format={chartConfig.format}
+								{chartType}
 								{height}
 								{yScale}
 								yMax={chartConfig.yMax ?? null}
@@ -180,6 +183,36 @@
 								: 'text-ink-muted hover:text-ink'}"
 						>
 							{t('system.cpuPerCore')}
+						</button>
+					</div>
+				{/if}
+				{#if !showingCoreGrid}
+					<div
+						role="group"
+						aria-label={t('system.chartStyle')}
+						class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
+					>
+						<button
+							type="button"
+							onclick={() => (chartType = 'line')}
+							aria-pressed={chartType === 'line'}
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {chartType ===
+							'line'
+								? 'bg-accent-soft font-medium text-accent'
+								: 'text-ink-muted hover:text-ink'}"
+						>
+							{t('system.chartLine')}
+						</button>
+						<button
+							type="button"
+							onclick={() => (chartType = 'bar')}
+							aria-pressed={chartType === 'bar'}
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {chartType ===
+							'bar'
+								? 'bg-accent-soft font-medium text-accent'
+								: 'text-ink-muted hover:text-ink'}"
+						>
+							{t('system.chartBar')}
 						</button>
 					</div>
 				{/if}

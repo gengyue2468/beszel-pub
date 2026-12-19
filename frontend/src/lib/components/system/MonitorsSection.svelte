@@ -3,6 +3,7 @@
 	import { Reload } from 'svelte-radix';
 	import { SkeletonBox } from 'skullet/svelte';
 	import MetricChart from '#lib/components/MetricChart.svelte';
+	import type { MetricChartType } from '#lib/components/metric-chart.js';
 	import Tabs from '#lib/ui/tabs/Tabs.svelte';
 	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import ChartLegend from './ChartLegend.svelte';
@@ -37,6 +38,7 @@
 
 	const nodeId = $derived(node.id);
 	const hiddenSeries = new SvelteSet<string>();
+	let chartType = $state<MetricChartType>('line');
 
 	$effect(() => {
 		void nodeId;
@@ -90,6 +92,7 @@
 					timestamps={chart.timestamps}
 					series={chart.series}
 					format="ms"
+					{chartType}
 					height={240}
 					{yScale}
 					{hiddenSeries}
@@ -99,6 +102,34 @@
 				<span class="font-num tabular-nums">
 					{t('common.samples', { count: chart.timestamps.length })}
 				</span>
+				<div
+					role="group"
+					aria-label={t('system.chartStyle')}
+					class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
+				>
+					<button
+						type="button"
+						onclick={() => (chartType = 'line')}
+						aria-pressed={chartType === 'line'}
+						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {chartType ===
+						'line'
+							? 'bg-accent-soft font-medium text-accent'
+							: 'text-ink-muted hover:text-ink'}"
+					>
+						{t('system.chartLine')}
+					</button>
+					<button
+						type="button"
+						onclick={() => (chartType = 'bar')}
+						aria-pressed={chartType === 'bar'}
+						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {chartType ===
+						'bar'
+							? 'bg-accent-soft font-medium text-accent'
+							: 'text-ink-muted hover:text-ink'}"
+					>
+						{t('system.chartBar')}
+					</button>
+				</div>
 			</ChartLegend>
 		{:else}
 			<div class="flex h-44 items-center justify-center text-xs text-ink-muted">

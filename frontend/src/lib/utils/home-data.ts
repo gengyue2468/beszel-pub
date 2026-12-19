@@ -16,8 +16,14 @@ export interface HomeKpiData {
 	memoryTotalBytes: number;
 	diskUsedBytes: number;
 	diskTotalBytes: number;
+	swapUsedBytes: number;
+	swapTotalBytes: number;
 	totalTxBytesPerSec: number;
 	totalRxBytesPerSec: number;
+	totalDiskReadBytesPerSec: number;
+	totalDiskWriteBytesPerSec: number;
+	totalTxBytes: number;
+	totalRxBytes: number;
 }
 
 export interface RankingEntry {
@@ -53,8 +59,14 @@ export const SAMPLE_HOME_KPI: HomeKpiData = {
 	memoryTotalBytes: 64 * 1024 ** 3,
 	diskUsedBytes: 180 * 1024 ** 3,
 	diskTotalBytes: 600 * 1024 ** 3,
+	swapUsedBytes: 2.4 * 1024 ** 3,
+	swapTotalBytes: 16 * 1024 ** 3,
 	totalTxBytesPerSec: 4.2 * 1024 ** 2,
-	totalRxBytesPerSec: 8.6 * 1024 ** 2
+	totalRxBytesPerSec: 8.6 * 1024 ** 2,
+	totalDiskReadBytesPerSec: 18.4 * 1024 ** 2,
+	totalDiskWriteBytesPerSec: 6.2 * 1024 ** 2,
+	totalTxBytes: 12.4 * 1024 ** 4,
+	totalRxBytes: 18.7 * 1024 ** 4
 };
 
 export const SAMPLE_HOME_RANKINGS: RankingCardData[] = [
@@ -239,14 +251,28 @@ export function computeHomeKpi(nodes: BeszelNode[]): HomeKpiData {
 	let memoryTotalBytes = 0;
 	let diskUsedBytes = 0;
 	let diskTotalBytes = 0;
+	let swapUsedBytes = 0;
+	let swapTotalBytes = 0;
 	let totalTxBytesPerSec = 0;
 	let totalRxBytesPerSec = 0;
+	let totalDiskReadBytesPerSec = 0;
+	let totalDiskWriteBytesPerSec = 0;
+	let totalTxBytes = 0;
+	let totalRxBytes = 0;
 
 	for (const node of nodes) {
 		if (node.cores !== null) totalCores += node.cores;
 		if (node.threads !== null) totalThreads += node.threads;
 		if (node.diskUsedBytes !== null) diskUsedBytes += node.diskUsedBytes;
 		if (node.diskTotalBytes !== null) diskTotalBytes += node.diskTotalBytes;
+		if (node.swapUsedBytes !== null) swapUsedBytes += node.swapUsedBytes;
+		if (node.swapTotalBytes !== null) swapTotalBytes += node.swapTotalBytes;
+		if (node.network?.interfaces) {
+			for (const iface of Object.values(node.network.interfaces)) {
+				if (iface.txBytesTotal !== null) totalTxBytes += iface.txBytesTotal;
+				if (iface.rxBytesTotal !== null) totalRxBytes += iface.rxBytesTotal;
+			}
+		}
 
 		if (node.status === 'up') {
 			onlineServers++;
@@ -270,6 +296,18 @@ export function computeHomeKpi(nodes: BeszelNode[]): HomeKpiData {
 			if (node.network?.rxBytesPerSecond !== null && node.network?.rxBytesPerSecond !== undefined) {
 				totalRxBytesPerSec += node.network.rxBytesPerSecond;
 			}
+			if (
+				node.diskIo?.readBytesPerSecond !== null &&
+				node.diskIo?.readBytesPerSecond !== undefined
+			) {
+				totalDiskReadBytesPerSec += node.diskIo.readBytesPerSecond;
+			}
+			if (
+				node.diskIo?.writeBytesPerSecond !== null &&
+				node.diskIo?.writeBytesPerSecond !== undefined
+			) {
+				totalDiskWriteBytesPerSec += node.diskIo.writeBytesPerSecond;
+			}
 		}
 	}
 
@@ -285,8 +323,14 @@ export function computeHomeKpi(nodes: BeszelNode[]): HomeKpiData {
 		memoryTotalBytes,
 		diskUsedBytes,
 		diskTotalBytes,
+		swapUsedBytes,
+		swapTotalBytes,
 		totalTxBytesPerSec,
-		totalRxBytesPerSec
+		totalRxBytesPerSec,
+		totalDiskReadBytesPerSec,
+		totalDiskWriteBytesPerSec,
+		totalTxBytes,
+		totalRxBytes
 	};
 }
 

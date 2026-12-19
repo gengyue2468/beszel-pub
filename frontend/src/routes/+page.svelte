@@ -257,8 +257,14 @@
 			>
 				{#snippet children(kpi: HomeKpiData)}
 					{@const totalRate = formatRateParts(kpi.totalTxBytesPerSec + kpi.totalRxBytesPerSec)}
+					{@const totalDiskRate = formatRateParts(
+						kpi.totalDiskReadBytesPerSec + kpi.totalDiskWriteBytesPerSec
+					)}
 					{@const memUsed = splitValueUnit(formatBytes(kpi.memoryUsedBytes))}
 					{@const diskUsed = splitValueUnit(formatBytes(kpi.diskUsedBytes))}
+					{@const swapUsed = splitValueUnit(formatBytes(kpi.swapUsedBytes))}
+					{@const totalTx = splitValueUnit(formatBytes(kpi.totalTxBytes))}
+					{@const totalRx = splitValueUnit(formatBytes(kpi.totalRxBytes))}
 					<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 						<div class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5">
 							<p
@@ -369,6 +375,26 @@
 						</div>
 
 						<div
+							title={kpi.swapTotalBytes > 0
+								? `${formatBytes(kpi.swapUsedBytes)} / ${formatBytes(kpi.swapTotalBytes)}`
+								: ''}
+							class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
+						>
+							<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+								{t('home.swapUsed')}
+							</p>
+							<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
+								{#if kpi.swapTotalBytes > 0}
+									{swapUsed.num}<span class="ml-1 text-xs font-normal text-ink-muted">
+										{swapUsed.unit} / {formatBytes(kpi.swapTotalBytes)}
+									</span>
+								{:else}
+									—
+								{/if}
+							</p>
+						</div>
+
+						<div
 							title={kpi.diskTotalBytes > 0
 								? `${formatBytes(kpi.diskUsedBytes)} / ${formatBytes(kpi.diskTotalBytes)}`
 								: ''}
@@ -389,6 +415,26 @@
 						</div>
 
 						<div
+							title="{t('system.seriesRead')}: {formatRate(kpi.totalDiskReadBytesPerSec)} / {t(
+								'system.seriesWrite'
+							)}: {formatRate(kpi.totalDiskWriteBytesPerSec)}"
+							class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
+						>
+							<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+								{t('home.diskIo')}
+							</p>
+							<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
+								{#if totalDiskRate}
+									{totalDiskRate.num}<span class="ml-1 text-xs font-normal text-ink-muted">
+										{totalDiskRate.unit}
+									</span>
+								{:else}
+									—
+								{/if}
+							</p>
+						</div>
+
+						<div
 							title="↑ {formatRate(kpi.totalTxBytesPerSec)} / ↓ {formatRate(
 								kpi.totalRxBytesPerSec
 							)}"
@@ -401,6 +447,42 @@
 								{#if totalRate}
 									{totalRate.num}<span class="ml-1 text-xs font-normal text-ink-muted">
 										{totalRate.unit}
+									</span>
+								{:else}
+									—
+								{/if}
+							</p>
+						</div>
+
+						<div
+							title={kpi.totalTxBytes > 0 ? formatBytes(kpi.totalTxBytes) : ''}
+							class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
+						>
+							<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+								{t('home.totalTx')}
+							</p>
+							<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
+								{#if kpi.totalTxBytes > 0}
+									{totalTx.num}<span class="ml-1 text-xs font-normal text-ink-muted">
+										{totalTx.unit}
+									</span>
+								{:else}
+									—
+								{/if}
+							</p>
+						</div>
+
+						<div
+							title={kpi.totalRxBytes > 0 ? formatBytes(kpi.totalRxBytes) : ''}
+							class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
+						>
+							<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+								{t('home.totalRx')}
+							</p>
+							<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
+								{#if kpi.totalRxBytes > 0}
+									{totalRx.num}<span class="ml-1 text-xs font-normal text-ink-muted">
+										{totalRx.unit}
 									</span>
 								{:else}
 									—

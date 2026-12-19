@@ -17,6 +17,13 @@
 	let { node }: Props = $props();
 
 	const filesystems = $derived(node?.filesystems ?? []);
+
+	function barColor(pct: number | null): string {
+		if (pct === null) return 'var(--color-line-subtle)';
+		if (pct >= 85) return '#ff7369';
+		if (pct >= 65) return '#ffa344';
+		return '#529cca';
+	}
 </script>
 
 {#if node && (filesystems.length > 0 || node.diskIo)}
@@ -77,8 +84,21 @@
 											{formatBytes(fs.totalBytes)}
 										</td>
 										<td class="px-3.5 py-1.5 text-right font-num whitespace-nowrap tabular-nums">
-											<span class="rounded-sm px-1.5 py-0.5 {usageBadgeClass(pct)}">
-												{formatPercent(pct)}
+											<span class="inline-flex items-center justify-end gap-2">
+												<span
+													class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-surface-hover sm:inline-block"
+												>
+													<span
+														class="block h-full rounded-full transition-[width] duration-300"
+														style="width: {Math.max(
+															0,
+															Math.min(100, pct ?? 0)
+														)}%; background-color: {barColor(pct)};"
+													></span>
+												</span>
+												<span class="rounded-sm px-1.5 py-0.5 {usageBadgeClass(pct)}">
+													{formatPercent(pct)}
+												</span>
 											</span>
 										</td>
 									</tr>
@@ -91,6 +111,8 @@
 
 			{#if node.diskIo}
 				{@const io = node.diskIo}
+				{@const rwText = `${formatRate(io.readBytesPerSecond)} / ${formatRate(io.writeBytesPerSecond)}`}
+				{@const totalRwText = `${formatBytes(io.readBytesTotal)} / ${formatBytes(io.writeBytesTotal)}`}
 				<div class="min-w-0 overflow-hidden rounded-md border border-line-subtle">
 					<div
 						class="border-b border-line-subtle bg-surface-secondary/70 px-3.5 py-1.5 text-xs font-medium text-ink"
@@ -98,51 +120,85 @@
 						{t('system.diskIo')}
 					</div>
 					<div class="grid grid-cols-2 gap-x-4 gap-y-2.5 p-3.5 text-xs sm:grid-cols-4">
-						<div>
-							<p class="text-[11px] text-ink-muted">{t('system.readWrite')}</p>
-							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
-								{formatRate(io.readBytesPerSecond)} / {formatRate(io.writeBytesPerSecond)}
+						<div class="min-w-0">
+							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+								{t('system.readWrite')}
+							</p>
+							<p
+								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+								title={rwText}
+							>
+								{rwText}
 							</p>
 						</div>
-						<div>
-							<p class="text-[11px] text-ink-muted">{t('system.totalRW')}</p>
-							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
-								{formatBytes(io.readBytesTotal)} / {formatBytes(io.writeBytesTotal)}
+						<div class="min-w-0">
+							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+								{t('system.totalRW')}
+							</p>
+							<p
+								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+								title={totalRwText}
+							>
+								{totalRwText}
 							</p>
 						</div>
-						<div>
-							<p class="text-[11px] text-ink-muted">{t('system.utilization')}</p>
-							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+						<div class="min-w-0">
+							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+								{t('system.utilization')}
+							</p>
+							<p
+								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+							>
 								{formatPercent(io.utilizationPercent)}
 							</p>
 						</div>
-						<div>
-							<p class="text-[11px] text-ink-muted">{t('system.queueDepth')}</p>
-							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+						<div class="min-w-0">
+							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+								{t('system.queueDepth')}
+							</p>
+							<p
+								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+							>
 								{io.queueDepth !== null ? io.queueDepth.toFixed(2) : '—'}
 							</p>
 						</div>
-						<div>
-							<p class="text-[11px] text-ink-muted">{t('system.readTime')}</p>
-							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+						<div class="min-w-0">
+							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+								{t('system.readTime')}
+							</p>
+							<p
+								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+							>
 								{formatPercent(io.readTimePercent)}
 							</p>
 						</div>
-						<div>
-							<p class="text-[11px] text-ink-muted">{t('system.writeTime')}</p>
-							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+						<div class="min-w-0">
+							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+								{t('system.writeTime')}
+							</p>
+							<p
+								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+							>
 								{formatPercent(io.writeTimePercent)}
 							</p>
 						</div>
-						<div>
-							<p class="text-[11px] text-ink-muted">{t('system.readAwait')}</p>
-							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+						<div class="min-w-0">
+							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+								{t('system.readAwait')}
+							</p>
+							<p
+								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+							>
 								{formatMs(io.readAwaitMs)}
 							</p>
 						</div>
-						<div>
-							<p class="text-[11px] text-ink-muted">{t('system.writeAwait')}</p>
-							<p class="mt-0.5 font-num font-medium text-ink tabular-nums">
+						<div class="min-w-0">
+							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+								{t('system.writeAwait')}
+							</p>
+							<p
+								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+							>
 								{formatMs(io.writeAwaitMs)}
 							</p>
 						</div>

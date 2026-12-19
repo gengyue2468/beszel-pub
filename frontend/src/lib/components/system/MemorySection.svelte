@@ -53,6 +53,13 @@
 		}
 		return list;
 	});
+
+	function barColor(pct: number | null): string {
+		if (pct === null) return 'var(--color-line-subtle)';
+		if (pct >= 85) return '#ff7369';
+		if (pct >= 65) return '#ffa344';
+		return '#529cca';
+	}
 </script>
 
 {#if rows.length > 0}
@@ -101,8 +108,21 @@
 									{formatBytes(row.total)}
 								</td>
 								<td class="px-3.5 py-1.5 text-right font-num whitespace-nowrap tabular-nums">
-									<span class="rounded-sm px-1.5 py-0.5 {usageBadgeClass(row.pct)}">
-										{formatPercent(row.pct)}
+									<span class="inline-flex items-center justify-end gap-2">
+										<span
+											class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-surface-hover sm:inline-block"
+										>
+											<span
+												class="block h-full rounded-full transition-[width] duration-300"
+												style="width: {Math.max(
+													0,
+													Math.min(100, row.pct ?? 0)
+												)}%; background-color: {barColor(row.pct)};"
+											></span>
+										</span>
+										<span class="rounded-sm px-1.5 py-0.5 {usageBadgeClass(row.pct)}">
+											{formatPercent(row.pct)}
+										</span>
 									</span>
 								</td>
 							</tr>

@@ -1,5 +1,7 @@
 export type MetricChartFormat = 'percent' | 'bytes' | 'rate' | 'ms' | 'number' | 'temp';
 
+export type MetricChartType = 'line' | 'bar';
+
 export interface MetricChartSeries {
 	label: string;
 	color: string;
