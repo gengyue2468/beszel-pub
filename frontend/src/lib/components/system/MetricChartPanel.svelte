@@ -153,20 +153,20 @@
 			</Skeleton>
 
 			<ChartLegend series={chartConfig.series} hidden={hiddenSeries} onToggle={toggleSeries}>
-				<span class="font-num tabular-nums">
+				<span class="shrink-0 font-num whitespace-nowrap tabular-nums">
 					{t('common.samples', { count: sampleCount })}
 				</span>
 				{#if canShowCoreGrid}
 					<div
 						role="group"
 						aria-label={t('system.cpuDetails')}
-						class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
+						class="inline-flex shrink-0 items-center rounded border border-line-subtle bg-surface p-0.5"
 					>
 						<button
 							type="button"
 							onclick={() => appStore.getState().setCpuViewMode('overall')}
 							aria-pressed={cpuViewMode === 'overall'}
-							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {cpuViewMode ===
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {cpuViewMode ===
 							'overall'
 								? 'bg-accent-soft font-medium text-accent'
 								: 'text-ink-muted hover:text-ink'}"
@@ -177,7 +177,7 @@
 							type="button"
 							onclick={() => appStore.getState().setCpuViewMode('cores')}
 							aria-pressed={cpuViewMode === 'cores'}
-							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {cpuViewMode ===
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {cpuViewMode ===
 							'cores'
 								? 'bg-accent-soft font-medium text-accent'
 								: 'text-ink-muted hover:text-ink'}"
@@ -190,13 +190,13 @@
 					<div
 						role="group"
 						aria-label={t('system.chartStyle')}
-						class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
+						class="inline-flex shrink-0 items-center rounded border border-line-subtle bg-surface p-0.5"
 					>
 						<button
 							type="button"
 							onclick={() => (chartType = 'line')}
 							aria-pressed={chartType === 'line'}
-							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {chartType ===
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {chartType ===
 							'line'
 								? 'bg-accent-soft font-medium text-accent'
 								: 'text-ink-muted hover:text-ink'}"
@@ -207,7 +207,7 @@
 							type="button"
 							onclick={() => (chartType = 'bar')}
 							aria-pressed={chartType === 'bar'}
-							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {chartType ===
+							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {chartType ===
 							'bar'
 								? 'bg-accent-soft font-medium text-accent'
 								: 'text-ink-muted hover:text-ink'}"
@@ -219,13 +219,13 @@
 				<div
 					role="group"
 					aria-label={t('system.yAxisScale')}
-					class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
+					class="inline-flex shrink-0 items-center rounded border border-line-subtle bg-surface p-0.5"
 				>
 					<button
 						type="button"
 						onclick={() => onYScaleChange('zero')}
 						aria-pressed={yScale === 'zero'}
-						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
+						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {yScale ===
 						'zero'
 							? 'bg-accent-soft font-medium text-accent'
 							: 'text-ink-muted hover:text-ink'}"
@@ -236,7 +236,7 @@
 						type="button"
 						onclick={() => onYScaleChange('auto')}
 						aria-pressed={yScale === 'auto'}
-						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {yScale ===
+						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {yScale ===
 						'auto'
 							? 'bg-accent-soft font-medium text-accent'
 							: 'text-ink-muted hover:text-ink'}"

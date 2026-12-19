@@ -99,19 +99,19 @@
 				/>
 			</div>
 			<ChartLegend series={chart.series} hidden={hiddenSeries} onToggle={toggleSeries}>
-				<span class="font-num tabular-nums">
+				<span class="shrink-0 font-num whitespace-nowrap tabular-nums">
 					{t('common.samples', { count: chart.timestamps.length })}
 				</span>
 				<div
 					role="group"
 					aria-label={t('system.chartStyle')}
-					class="inline-flex items-center rounded border border-line-subtle bg-surface p-0.5"
+					class="inline-flex shrink-0 items-center rounded border border-line-subtle bg-surface p-0.5"
 				>
 					<button
 						type="button"
 						onclick={() => (chartType = 'line')}
 						aria-pressed={chartType === 'line'}
-						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {chartType ===
+						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {chartType ===
 						'line'
 							? 'bg-accent-soft font-medium text-accent'
 							: 'text-ink-muted hover:text-ink'}"
@@ -122,7 +122,7 @@
 						type="button"
 						onclick={() => (chartType = 'bar')}
 						aria-pressed={chartType === 'bar'}
-						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none transition-colors {chartType ===
+						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {chartType ===
 						'bar'
 							? 'bg-accent-soft font-medium text-accent'
 							: 'text-ink-muted hover:text-ink'}"
