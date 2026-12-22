@@ -104,22 +104,22 @@ type GPUData struct {
 
 // Node represents a single monitored system in Beszel.
 type Node struct {
-	ID                  string              `json:"id"`
-	Name                *string             `json:"name"`
-	Status              string              `json:"status"`
-	UpdatedAt           *string             `json:"updatedAt"`
-	OS                  *string             `json:"os"`
-	Kernel              *string             `json:"kernel"`
-	Arch                *string             `json:"arch"`
-	CPUModel            *string             `json:"cpuModel"`
-	Cores               *int64              `json:"cores"`
-	Threads             *int64              `json:"threads"`
-	Sockets             *int64              `json:"sockets"`
-	CPUPercent          *float64            `json:"cpuPercent"`
-	CPUCorePercents     []*float64          `json:"cpuCorePercents"`
-	CPUBreakdown        *CPUBreakdown       `json:"cpuBreakdown"`
-	MemoryPercent       *float64            `json:"memoryPercent"`
-	DiskPercent         *float64            `json:"diskPercent"`
+	ID                   string              `json:"id"`
+	Name                 *string             `json:"name"`
+	Status               string              `json:"status"`
+	UpdatedAt            *string             `json:"updatedAt"`
+	OS                   *string             `json:"os"`
+	Kernel               *string             `json:"kernel"`
+	Arch                 *string             `json:"arch"`
+	CPUModel             *string             `json:"cpuModel"`
+	Cores                *int64              `json:"cores"`
+	Threads              *int64              `json:"threads"`
+	Sockets              *int64              `json:"sockets"`
+	CPUPercent           *float64            `json:"cpuPercent"`
+	CPUCorePercents      []*float64          `json:"cpuCorePercents"`
+	CPUBreakdown         *CPUBreakdown       `json:"cpuBreakdown"`
+	MemoryPercent        *float64            `json:"memoryPercent"`
+	DiskPercent          *float64            `json:"diskPercent"`
 	MemoryUsedBytes      *int64              `json:"memoryUsedBytes"`
 	MemoryTotalBytes     *int64              `json:"memoryTotalBytes"`
 	MemoryBuffCacheBytes *int64              `json:"memoryBuffCacheBytes"`
@@ -131,11 +131,11 @@ type Node struct {
 	Filesystems          []Filesystem        `json:"filesystems"`
 	TemperaturesCelsius  map[string]*float64 `json:"temperaturesCelsius"`
 	GPUs                 map[string]GPUData  `json:"gpus"`
-	UptimeSeconds       *int64              `json:"uptimeSeconds"`
-	LoadAverage         *[3]float64         `json:"loadAverage"`
-	AgentVersion        *string             `json:"agentVersion"`
-	Network             Network             `json:"network"`
-	Monitors            []NetworkMonitor    `json:"monitors"`
+	UptimeSeconds        *int64              `json:"uptimeSeconds"`
+	LoadAverage          *[3]float64         `json:"loadAverage"`
+	AgentVersion         *string             `json:"agentVersion"`
+	Network              Network             `json:"network"`
+	Monitors             []NetworkMonitor    `json:"monitors"`
 }
 
 // Snapshot represents a point-in-time view of all Beszel nodes.
@@ -146,10 +146,10 @@ type Snapshot struct {
 
 // StatsPoint represents a single historical data point from Beszel's system_stats collection.
 type StatsPoint struct {
-	CreatedAt           string              `json:"createdAt"`
-	CPUPercent          *float64            `json:"cpuPercent"`
-	CPUCorePercents     []*float64          `json:"cpuCorePercents,omitempty"`
-	MemoryPercent       *float64            `json:"memoryPercent"`
+	CreatedAt            string              `json:"createdAt"`
+	CPUPercent           *float64            `json:"cpuPercent"`
+	CPUCorePercents      []*float64          `json:"cpuCorePercents,omitempty"`
+	MemoryPercent        *float64            `json:"memoryPercent"`
 	MemoryUsedBytes      *int64              `json:"memoryUsedBytes"`
 	MemoryTotalBytes     *int64              `json:"memoryTotalBytes"`
 	MemoryBuffCacheBytes *int64              `json:"memoryBuffCacheBytes"`
