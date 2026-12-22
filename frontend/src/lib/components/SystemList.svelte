@@ -235,13 +235,14 @@
 									class="font-num text-[11px] whitespace-nowrap text-ink-secondary tabular-nums"
 								>
 									{#if node.status !== 'up' && node.updatedAt}
-										<span
-											class="text-ink-muted"
-											title={formatLastSeen(node.updatedAt, { seconds: true })}
-										>
-											{t('system.lastSeen')}
-											{formatLastSeen(node.updatedAt, { seconds: false, suffix: false })}
-										</span>
+										<Tooltip text={formatLastSeen(node.updatedAt, { seconds: true })} side="top">
+											{#snippet trigger({ props })}
+												<span {...props} class="text-ink-muted">
+													{t('system.lastSeen')}
+													{formatLastSeen(node.updatedAt, { seconds: false, suffix: false })}
+												</span>
+											{/snippet}
+										</Tooltip>
 									{:else}
 										CPU {formatPercent(node.cpuPercent)}
 									{/if}

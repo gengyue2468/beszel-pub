@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SystemSection from './SystemSection.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import { t, type BeszelNode } from '#lib';
 	import { formatPercent, usageBadgeClass } from '#lib/utils/format.js';
 
@@ -65,11 +66,15 @@
 							{#each breakdownItems as item (item.label)}
 								{@const widthPct = ((Math.max(0, item.val ?? 0) / breakdownTotal) * 100).toFixed(2)}
 								{#if !item.neutral && (item.val ?? 0) > 0}
-									<div
-										class="h-full transition-[width] duration-300"
-										style="width: {widthPct}%; background-color: {item.color};"
-										title="{item.label}: {formatPercent(item.val)}"
-									></div>
+									<Tooltip text="{item.label}: {formatPercent(item.val)}" side="top">
+										{#snippet trigger({ props })}
+											<div
+												{...props}
+												class="h-full transition-[width] duration-300"
+												style="width: {widthPct}%; background-color: {item.color};"
+											></div>
+										{/snippet}
+									</Tooltip>
 								{/if}
 							{/each}
 						</div>
@@ -109,21 +114,29 @@
 					<div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
 						{#each node.cpuCorePercents as pct, idx (idx)}
 							{@const clamped = Math.max(0, Math.min(100, pct ?? 0))}
-							<div
-								class="flex flex-col items-center gap-1 rounded bg-surface px-1.5 py-1.5 text-xs"
-								title="C{idx}: {formatPercent(pct)}"
-							>
-								<div class="flex h-12 w-full items-end overflow-hidden rounded-xs bg-surface-hover">
+							<Tooltip text="C{idx}: {formatPercent(pct)}" side="top">
+								{#snippet trigger({ props })}
 									<div
-										class="w-full rounded-xs transition-[height,background-color] duration-300"
-										style="height: {clamped}%; background-color: {coreBarColor(pct)};"
-									></div>
-								</div>
-								<span class="font-num text-[10px] leading-none text-ink-muted">C{idx}</span>
-								<span class="font-num text-[10px] leading-none font-medium text-ink tabular-nums">
-									{pct !== null ? `${Math.round(pct)}%` : '—'}
-								</span>
-							</div>
+										{...props}
+										class="flex flex-col items-center gap-1 rounded bg-surface px-1.5 py-1.5 text-xs"
+									>
+										<div
+											class="flex h-12 w-full items-end overflow-hidden rounded-xs bg-surface-hover"
+										>
+											<div
+												class="w-full rounded-xs transition-[height,background-color] duration-300"
+												style="height: {clamped}%; background-color: {coreBarColor(pct)};"
+											></div>
+										</div>
+										<span class="font-num text-[10px] leading-none text-ink-muted">C{idx}</span>
+										<span
+											class="font-num text-[10px] leading-none font-medium text-ink tabular-nums"
+										>
+											{pct !== null ? `${Math.round(pct)}%` : '—'}
+										</span>
+									</div>
+								{/snippet}
+							</Tooltip>
 						{/each}
 					</div>
 				</div>

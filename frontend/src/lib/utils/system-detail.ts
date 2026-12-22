@@ -10,7 +10,8 @@ import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 import { t } from '#lib/stores/i18n.svelte.js';
 import { formatBytes, formatMs, formatPercent } from './format.js';
 
-export type ChartMetricId = 'cpu' | 'memory' | 'disk' | 'network' | 'diskio' | 'load' | 'temp';
+export type ChartMetricId =
+	'cpu' | 'memory' | 'disk' | 'network' | 'diskio' | 'load' | 'temp' | 'gpu';
 
 export type ChartRangeId = 'live' | BeszelStatsType;
 
@@ -45,6 +46,7 @@ export function nodeToStatsPoint(node: BeszelNode, createdAt: string): BeszelSta
 		memoryPercent: node.memoryPercent,
 		memoryUsedBytes: node.memoryUsedBytes,
 		memoryTotalBytes: node.memoryTotalBytes,
+		memoryBuffCacheBytes: node.memoryBuffCacheBytes ?? null,
 		diskPercent: node.diskPercent,
 		diskUsedBytes: node.diskUsedBytes,
 		diskTotalBytes: node.diskTotalBytes,
@@ -53,13 +55,15 @@ export function nodeToStatsPoint(node: BeszelNode, createdAt: string): BeszelSta
 		loadAverage: node.loadAverage,
 		network: node.network,
 		diskIo: node.diskIo,
-		temperaturesCelsius: node.temperaturesCelsius
+		temperaturesCelsius: node.temperaturesCelsius,
+		gpus: node.gpus ?? null
 	};
 }
 
 export interface ChartHistory {
 	points: BeszelStatsPoint[];
 	tempKeys: string[];
+	gpuKeys: string[];
 	hasSwapHistory: boolean;
 	hasDiskHistory: boolean;
 	hasDiskIoHistory: boolean;
@@ -83,10 +87,17 @@ export function buildChartHistory(
 	points: BeszelStatsPoint[]
 ): ChartHistory {
 	const tempKeys = new Set<string>();
+	const gpuKeys = new Set<string>();
 	for (const point of points) {
-		if (!point.temperaturesCelsius) continue;
-		for (const [key, value] of Object.entries(point.temperaturesCelsius)) {
-			if (value !== null) tempKeys.add(key);
+		if (point.temperaturesCelsius) {
+			for (const [key, value] of Object.entries(point.temperaturesCelsius)) {
+				if (value !== null) tempKeys.add(key);
+			}
+		}
+		if (point.gpus) {
+			for (const [key, gpu] of Object.entries(point.gpus)) {
+				if (gpu.usagePercent !== null) gpuKeys.add(key);
+			}
 		}
 	}
 
@@ -96,6 +107,7 @@ export function buildChartHistory(
 	return {
 		points,
 		tempKeys: [...tempKeys].sort(),
+		gpuKeys: [...gpuKeys].sort(),
 		fallbackSwapTotal,
 		hasSwapHistory:
 			fallbackSwapTotal !== null ||
@@ -124,6 +136,7 @@ export function buildMetricTabs(history: ChartHistory): TabItem[] {
 	if (history.hasDiskIoHistory) tabs.push({ id: 'diskio', label: t('system.diskIo') });
 	if (history.hasLoadHistory) tabs.push({ id: 'load', label: t('system.load') });
 	if (history.tempKeys.length > 0) tabs.push({ id: 'temp', label: t('system.temp') });
+	if (history.gpuKeys.length > 0) tabs.push({ id: 'gpu', label: t('system.gpu') });
 	return tabs;
 }
 
@@ -132,7 +145,7 @@ export function buildChartConfig(
 	node: BeszelNode | null,
 	history: ChartHistory
 ): ChartConfig {
-	const { points, tempKeys, fallbackSwapTotal } = history;
+	const { points, tempKeys, gpuKeys, fallbackSwapTotal } = history;
 
 	switch (metric) {
 		case 'memory': {
@@ -295,6 +308,24 @@ export function buildChartConfig(
 				}))
 			};
 		}
+		case 'gpu': {
+			const palette = ['#9a6dd7', '#529cca', '#4dab9a', '#ffa344', '#ff7369'];
+			return {
+				format: 'percent',
+				series: gpuKeys.slice(0, 5).map((key, idx) => {
+					const name =
+						node?.gpus?.[key]?.name ??
+						points.find((p) => p.gpus?.[key]?.name)?.gpus?.[key]?.name ??
+						`GPU ${key}`;
+					return {
+						label: name,
+						color: palette[idx % palette.length],
+						fill: gpuKeys.length === 1 ? 'rgba(154, 109, 215, 0.14)' : undefined,
+						values: points.map((point) => point.gpus?.[key]?.usagePercent ?? null)
+					};
+				})
+			};
+		}
 		default:
 			return {
 				format: 'percent',
@@ -361,17 +392,8 @@ export function buildMonitorChart(
 	return { timestamps: timestampList, series };
 }
 
-export function summarizeOs(node: BeszelNode | null): string {
+export function summarizeCpu(node: BeszelNode | null): string {
 	if (!node) return '';
-	const parts: string[] = [];
-	if (node.os) parts.push(node.os);
-	if (node.kernel) parts.push(node.kernel);
-	return parts.join(' / ');
-}
-
-export function summarizeHardware(node: BeszelNode | null): string {
-	if (!node) return '';
-	const parts: string[] = [];
 	const coresInfo =
 		node.cores && node.threads
 			? `${node.cores}C/${node.threads}T`
@@ -380,12 +402,9 @@ export function summarizeHardware(node: BeszelNode | null): string {
 				: '';
 	const sockets = node.sockets && node.sockets > 1 ? `${node.sockets}x ` : '';
 	if (node.cpuModel) {
-		parts.push(`${sockets}${node.cpuModel}${coresInfo ? ` (${coresInfo})` : ''}`);
-	} else if (coresInfo) {
-		parts.push(`${sockets}${coresInfo}`);
+		return `${sockets}${node.cpuModel}${coresInfo ? ` (${coresInfo})` : ''}`;
 	}
-	if (node.arch) parts.push(node.arch);
-	return parts.join(' / ');
+	return coresInfo ? `${sockets}${coresInfo}` : '';
 }
 
 export function swapPercent(node: BeszelNode | null): number | null {
@@ -397,4 +416,37 @@ export function swapPercent(node: BeszelNode | null): number | null {
 export function fsPercent(used: number | null, total: number | null): number | null {
 	if (used === null || total === null || total <= 0) return null;
 	return (used / total) * 100;
+}
+
+export interface SeriesSummary {
+	label: string;
+	color: string;
+	min: number;
+	avg: number;
+	max: number;
+}
+
+export function computeSeriesSummaries(
+	series: MetricChartSeries[],
+	hidden?: ReadonlySet<string>
+): SeriesSummary[] {
+	const out: SeriesSummary[] = [];
+	for (const s of series) {
+		if (hidden?.has(s.label)) continue;
+		let min = Infinity;
+		let max = -Infinity;
+		let sum = 0;
+		let count = 0;
+		for (const v of s.values) {
+			if (v === null || Number.isNaN(v)) continue;
+			if (v < min) min = v;
+			if (v > max) max = v;
+			sum += v;
+			count++;
+		}
+		if (count > 0) {
+			out.push({ label: s.label, color: s.color, min, avg: sum / count, max });
+		}
+	}
+	return out;
 }

@@ -92,6 +92,16 @@ type Filesystem struct {
 	TotalBytes *int64 `json:"totalBytes"`
 }
 
+// GPUData holds per-GPU utilization, VRAM, power, and temperature metrics.
+type GPUData struct {
+	Name               *string  `json:"name"`
+	UsagePercent       *float64 `json:"usagePercent"`
+	MemoryUsedBytes    *int64   `json:"memoryUsedBytes"`
+	MemoryTotalBytes   *int64   `json:"memoryTotalBytes"`
+	PowerWatts         *float64 `json:"powerWatts"`
+	TemperatureCelsius *float64 `json:"temperatureCelsius"`
+}
+
 // Node represents a single monitored system in Beszel.
 type Node struct {
 	ID                  string              `json:"id"`
@@ -110,15 +120,17 @@ type Node struct {
 	CPUBreakdown        *CPUBreakdown       `json:"cpuBreakdown"`
 	MemoryPercent       *float64            `json:"memoryPercent"`
 	DiskPercent         *float64            `json:"diskPercent"`
-	MemoryUsedBytes     *int64              `json:"memoryUsedBytes"`
-	MemoryTotalBytes    *int64              `json:"memoryTotalBytes"`
-	DiskUsedBytes       *int64              `json:"diskUsedBytes"`
-	DiskTotalBytes      *int64              `json:"diskTotalBytes"`
-	SwapUsedBytes       *int64              `json:"swapUsedBytes"`
-	SwapTotalBytes      *int64              `json:"swapTotalBytes"`
-	DiskIO              *DiskIO             `json:"diskIo"`
-	Filesystems         []Filesystem        `json:"filesystems"`
-	TemperaturesCelsius map[string]*float64 `json:"temperaturesCelsius"`
+	MemoryUsedBytes      *int64              `json:"memoryUsedBytes"`
+	MemoryTotalBytes     *int64              `json:"memoryTotalBytes"`
+	MemoryBuffCacheBytes *int64              `json:"memoryBuffCacheBytes"`
+	DiskUsedBytes        *int64              `json:"diskUsedBytes"`
+	DiskTotalBytes       *int64              `json:"diskTotalBytes"`
+	SwapUsedBytes        *int64              `json:"swapUsedBytes"`
+	SwapTotalBytes       *int64              `json:"swapTotalBytes"`
+	DiskIO               *DiskIO             `json:"diskIo"`
+	Filesystems          []Filesystem        `json:"filesystems"`
+	TemperaturesCelsius  map[string]*float64 `json:"temperaturesCelsius"`
+	GPUs                 map[string]GPUData  `json:"gpus"`
 	UptimeSeconds       *int64              `json:"uptimeSeconds"`
 	LoadAverage         *[3]float64         `json:"loadAverage"`
 	AgentVersion        *string             `json:"agentVersion"`
@@ -138,17 +150,19 @@ type StatsPoint struct {
 	CPUPercent          *float64            `json:"cpuPercent"`
 	CPUCorePercents     []*float64          `json:"cpuCorePercents,omitempty"`
 	MemoryPercent       *float64            `json:"memoryPercent"`
-	MemoryUsedBytes     *int64              `json:"memoryUsedBytes"`
-	MemoryTotalBytes    *int64              `json:"memoryTotalBytes"`
-	DiskPercent         *float64            `json:"diskPercent"`
-	DiskUsedBytes       *int64              `json:"diskUsedBytes"`
-	DiskTotalBytes      *int64              `json:"diskTotalBytes"`
-	SwapUsedBytes       *int64              `json:"swapUsedBytes"`
-	SwapTotalBytes      *int64              `json:"swapTotalBytes"`
-	LoadAverage         *[3]float64         `json:"loadAverage"`
-	Network             Network             `json:"network"`
-	DiskIO              *DiskIO             `json:"diskIo"`
-	TemperaturesCelsius map[string]*float64 `json:"temperaturesCelsius"`
+	MemoryUsedBytes      *int64              `json:"memoryUsedBytes"`
+	MemoryTotalBytes     *int64              `json:"memoryTotalBytes"`
+	MemoryBuffCacheBytes *int64              `json:"memoryBuffCacheBytes"`
+	DiskPercent          *float64            `json:"diskPercent"`
+	DiskUsedBytes        *int64              `json:"diskUsedBytes"`
+	DiskTotalBytes       *int64              `json:"diskTotalBytes"`
+	SwapUsedBytes        *int64              `json:"swapUsedBytes"`
+	SwapTotalBytes       *int64              `json:"swapTotalBytes"`
+	LoadAverage          *[3]float64         `json:"loadAverage"`
+	Network              Network             `json:"network"`
+	DiskIO               *DiskIO             `json:"diskIo"`
+	TemperaturesCelsius  map[string]*float64 `json:"temperaturesCelsius"`
+	GPUs                 map[string]GPUData  `json:"gpus"`
 }
 
 // SystemStatsResponse is returned by the historical system stats endpoint.
@@ -212,6 +226,7 @@ func cloneNode(n Node) Node {
 	out.DiskPercent = clonePtr(n.DiskPercent)
 	out.MemoryUsedBytes = clonePtr(n.MemoryUsedBytes)
 	out.MemoryTotalBytes = clonePtr(n.MemoryTotalBytes)
+	out.MemoryBuffCacheBytes = clonePtr(n.MemoryBuffCacheBytes)
 	out.DiskUsedBytes = clonePtr(n.DiskUsedBytes)
 	out.DiskTotalBytes = clonePtr(n.DiskTotalBytes)
 	out.SwapUsedBytes = clonePtr(n.SwapUsedBytes)
@@ -266,6 +281,19 @@ func cloneNode(n Node) Node {
 		out.TemperaturesCelsius = make(map[string]*float64, len(n.TemperaturesCelsius))
 		for k, v := range n.TemperaturesCelsius {
 			out.TemperaturesCelsius[k] = clonePtr(v)
+		}
+	}
+	if n.GPUs != nil {
+		out.GPUs = make(map[string]GPUData, len(n.GPUs))
+		for k, g := range n.GPUs {
+			out.GPUs[k] = GPUData{
+				Name:               clonePtr(g.Name),
+				UsagePercent:       clonePtr(g.UsagePercent),
+				MemoryUsedBytes:    clonePtr(g.MemoryUsedBytes),
+				MemoryTotalBytes:   clonePtr(g.MemoryTotalBytes),
+				PowerWatts:         clonePtr(g.PowerWatts),
+				TemperatureCelsius: clonePtr(g.TemperatureCelsius),
+			}
 		}
 	}
 

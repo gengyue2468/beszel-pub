@@ -61,6 +61,15 @@ export interface BeszelFilesystem {
 	totalBytes: number | null;
 }
 
+export interface BeszelGpuData {
+	name: string | null;
+	usagePercent: number | null;
+	memoryUsedBytes: number | null;
+	memoryTotalBytes: number | null;
+	powerWatts: number | null;
+	temperatureCelsius: number | null;
+}
+
 export interface BeszelNode {
 	id: string;
 	name: string | null;
@@ -80,6 +89,7 @@ export interface BeszelNode {
 	diskPercent: number | null;
 	memoryUsedBytes: number | null;
 	memoryTotalBytes: number | null;
+	memoryBuffCacheBytes?: number | null;
 	diskUsedBytes: number | null;
 	diskTotalBytes: number | null;
 	swapUsedBytes: number | null;
@@ -87,6 +97,7 @@ export interface BeszelNode {
 	diskIo: BeszelDiskIo | null;
 	filesystems: BeszelFilesystem[] | null;
 	temperaturesCelsius: Record<string, number | null> | null;
+	gpus?: Record<string, BeszelGpuData> | null;
 	uptimeSeconds: number | null;
 	loadAverage: [number, number, number] | null;
 	agentVersion: string | null;
@@ -130,6 +141,7 @@ export interface BeszelStatsPoint {
 	memoryPercent: number | null;
 	memoryUsedBytes: number | null;
 	memoryTotalBytes: number | null;
+	memoryBuffCacheBytes?: number | null;
 	diskPercent: number | null;
 	diskUsedBytes: number | null;
 	diskTotalBytes: number | null;
@@ -139,6 +151,7 @@ export interface BeszelStatsPoint {
 	network: BeszelNetwork;
 	diskIo: BeszelDiskIo | null;
 	temperaturesCelsius: Record<string, number | null> | null;
+	gpus?: Record<string, BeszelGpuData> | null;
 }
 
 export interface BeszelSystemStatsResponse {

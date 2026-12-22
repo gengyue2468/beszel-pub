@@ -2,6 +2,7 @@
 	import { SkeletonBox } from 'skullet/svelte';
 	import MetricChart from '#lib/components/MetricChart.svelte';
 	import Tabs from '#lib/ui/tabs/Tabs.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
 	import {
 		appState,
@@ -46,8 +47,9 @@
 	let error = $state<string | null>(null);
 	let reloadTick = $state(0);
 
-	const node = $derived(beszelStore.nodeById.get(systemId) ?? null);
-	const displayName = $derived(node?.name?.trim() || systemId);
+	const currentSystemId = $derived(systemId);
+	const node = $derived(beszelStore.nodeById.get(currentSystemId) ?? null);
+	const displayName = $derived(node?.name?.trim() || currentSystemId);
 	const timestamps = $derived(
 		(response?.points ?? []).map((point) => Math.floor(new Date(point.createdAt).getTime() / 1000))
 	);
@@ -66,7 +68,7 @@
 	);
 
 	$effect(() => {
-		const id = systemId;
+		const id = currentSystemId;
 		const type = range;
 		void reloadTick;
 
@@ -201,12 +203,13 @@
 			{#if node.status !== 'up' && node.updatedAt}
 				<div class="flex items-baseline gap-3">
 					<dt class="w-16 shrink-0 text-ink-muted">{t('system.lastSeen')}</dt>
-					<dd
-						class="font-num text-ink-secondary tabular-nums"
-						title={formatLastSeen(node.updatedAt, { seconds: true })}
-					>
-						{formatLastSeen(node.updatedAt)}
-					</dd>
+					<Tooltip text={formatLastSeen(node.updatedAt, { seconds: true })} side="top">
+						{#snippet trigger({ props })}
+							<dd {...props} class="font-num text-ink-secondary tabular-nums">
+								{formatLastSeen(node.updatedAt)}
+							</dd>
+						{/snippet}
+					</Tooltip>
 				</div>
 			{:else}
 				<div class="flex items-baseline gap-3">
@@ -246,7 +249,11 @@
 			{#if node.kernel}
 				<div class="flex items-baseline gap-3">
 					<dt class="w-16 shrink-0 text-ink-muted">{t('preview.kernel')}</dt>
-					<dd class="truncate text-ink-secondary" title={node.kernel}>{node.kernel}</dd>
+					<Tooltip text={node.kernel} side="top">
+						{#snippet trigger({ props })}
+							<dd {...props} class="truncate text-ink-secondary">{node.kernel}</dd>
+						{/snippet}
+					</Tooltip>
 				</div>
 			{/if}
 			{#if node.arch}

@@ -159,10 +159,12 @@
 			legend: { show: false },
 			cursor: {
 				drag: { x: false, y: false },
-				points: {
-					size: 6,
-					width: 1.5
-				},
+				points: isBar
+					? { show: false }
+					: {
+							size: 6,
+							width: 1.5
+						},
 				x: true,
 				y: false
 			},

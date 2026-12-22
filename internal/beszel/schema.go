@@ -157,6 +157,15 @@ func gibibytesToBytes(v any) *int64 {
 	return parseNonNegInt(rounded)
 }
 
+func mebibytesToBytes(v any) *int64 {
+	mib := parseNumber(v)
+	if mib == nil {
+		return nil
+	}
+	rounded := math.Round(*mib * mibBytes)
+	return parseNonNegInt(rounded)
+}
+
 func firstNonNil[T any](values ...*T) *T {
 	for _, v := range values {
 		if v != nil {
@@ -167,20 +176,22 @@ func firstNonNil[T any](values ...*T) *T {
 }
 
 type normalizedCapacities struct {
-	MemoryUsedBytes  *int64
-	MemoryTotalBytes *int64
-	DiskUsedBytes    *int64
-	DiskTotalBytes   *int64
+	MemoryUsedBytes      *int64
+	MemoryTotalBytes     *int64
+	MemoryBuffCacheBytes *int64
+	DiskUsedBytes        *int64
+	DiskTotalBytes       *int64
 }
 
 func normalizeCapacities(statsVal any) normalizedCapacities {
 	stats := asObject(statsVal)
 	mem := asSlice(stats["mem"])
 	return normalizedCapacities{
-		MemoryUsedBytes:  firstNonNil(parseNonNegInt(sliceAt(mem, 1)), gibibytesToBytes(stats["mu"])),
-		MemoryTotalBytes: firstNonNil(parseNonNegInt(sliceAt(mem, 0)), gibibytesToBytes(stats["m"])),
-		DiskUsedBytes:    gibibytesToBytes(stats["du"]),
-		DiskTotalBytes:   gibibytesToBytes(stats["d"]),
+		MemoryUsedBytes:      firstNonNil(parseNonNegInt(sliceAt(mem, 1)), gibibytesToBytes(stats["mu"])),
+		MemoryTotalBytes:     firstNonNil(parseNonNegInt(sliceAt(mem, 0)), gibibytesToBytes(stats["m"])),
+		MemoryBuffCacheBytes: firstNonNil(parseNonNegInt(sliceAt(mem, 2)), gibibytesToBytes(stats["mb"])),
+		DiskUsedBytes:        gibibytesToBytes(stats["du"]),
+		DiskTotalBytes:       gibibytesToBytes(stats["d"]),
 	}
 }
 
@@ -192,6 +203,7 @@ type normalizedSystemMetrics struct {
 	DiskIO              *DiskIO
 	Filesystems         []Filesystem
 	TemperaturesCelsius map[string]*float64
+	GPUs                map[string]GPUData
 }
 
 func normalizeSystemMetrics(statsVal, infoVal any) normalizedSystemMetrics {
@@ -323,6 +335,36 @@ func normalizeSystemMetrics(statsVal, infoVal any) normalizedSystemMetrics {
 		}
 	}
 
+	rawGPUs := asObject(stats["g"])
+	var gpus map[string]GPUData
+	if len(rawGPUs) > 0 {
+		gpus = make(map[string]GPUData, len(rawGPUs))
+		for rawID, rawVal := range rawGPUs {
+			id := parseText(rawID)
+			if id == nil {
+				continue
+			}
+			g := asObject(rawVal)
+			entry := GPUData{
+				Name:             parseText(g["n"]),
+				UsagePercent:     parsePercent(g["u"]),
+				MemoryUsedBytes:  mebibytesToBytes(g["mu"]),
+				MemoryTotalBytes: mebibytesToBytes(g["mt"]),
+				PowerWatts:       parseNumber(g["p"]),
+			}
+			if tf, ok := g["t"].(float64); ok && !math.IsNaN(tf) && !math.IsInf(tf, 0) && tf >= -273.15 {
+				val := tf
+				entry.TemperatureCelsius = &val
+			}
+			if hasAnyGPUData(entry) {
+				gpus[*id] = entry
+			}
+		}
+		if len(gpus) == 0 {
+			gpus = nil
+		}
+	}
+
 	return normalizedSystemMetrics{
 		SwapUsedBytes:       firstNonNil(parseNonNegInt(sliceAt(swap, 1)), gibibytesToBytes(stats["su"])),
 		SwapTotalBytes:      firstNonNil(parseNonNegInt(sliceAt(swap, 0)), gibibytesToBytes(stats["s"])),
@@ -331,7 +373,17 @@ func normalizeSystemMetrics(statsVal, infoVal any) normalizedSystemMetrics {
 		DiskIO:              diskIOPtr,
 		Filesystems:         filesystems,
 		TemperaturesCelsius: temps,
+		GPUs:                gpus,
 	}
+}
+
+func hasAnyGPUData(g GPUData) bool {
+	return g.Name != nil ||
+		g.UsagePercent != nil ||
+		g.MemoryUsedBytes != nil ||
+		g.MemoryTotalBytes != nil ||
+		g.PowerWatts != nil ||
+		g.TemperatureCelsius != nil
 }
 
 func hasAnyDiskIO(d DiskIO) bool {

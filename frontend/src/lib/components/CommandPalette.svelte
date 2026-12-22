@@ -55,6 +55,8 @@
 		groupedResults.flatMap((group) => group.items.map((g) => g.item))
 	);
 	const activeItem = $derived(flatOrderedItems[selectedIndex] ?? null);
+	const activeItemId = $derived(activeItem?.id ?? null);
+	const activeSystemId = $derived(activeItem?.systemId ?? null);
 
 	$effect(() => {
 		if (open) {
@@ -341,7 +343,7 @@
 												</div>
 											{/if}
 
-											{#key activeItem?.id}
+											{#key activeItemId}
 												<div class="flex min-w-0 flex-1 flex-col">
 													{#if !activeItem}
 														<div
@@ -349,8 +351,8 @@
 														>
 															{t('palette.selectPreview')}
 														</div>
-													{:else if activeItem.systemId}
-														<NodePreview systemId={activeItem.systemId} chartHeight={170} />
+													{:else if activeSystemId}
+														<NodePreview systemId={activeSystemId} chartHeight={170} />
 													{:else}
 														<div class="flex flex-1 flex-col justify-center space-y-1.5 px-2">
 															<h3 class="text-sm font-semibold text-ink">{activeItem.label}</h3>

@@ -10,7 +10,7 @@
 		formatUptime
 	} from '#lib/utils/format.js';
 	import { swapPercent } from '#lib/utils/system-detail.js';
-	import { formatLastSeen } from '#lib/utils/time.js';
+	import { formatHktDateTime, formatLastSeen } from '#lib/utils/time.js';
 
 	interface Props {
 		node: BeszelNode | null;
@@ -44,6 +44,14 @@
 		node !== null &&
 			(node.network.txBytesPerSecond !== null || node.network.rxBytesPerSecond !== null)
 	);
+	const bootTimeTitle = $derived.by(() => {
+		if (!node || node.status !== 'up' || node.uptimeSeconds === null || node.uptimeSeconds <= 0) {
+			return '';
+		}
+		const refMs = node.updatedAt ? Date.parse(node.updatedAt) : Date.now();
+		const refSec = Math.floor((Number.isFinite(refMs) ? refMs : Date.now()) / 1000);
+		return `${t('system.bootTime')}: ${formatHktDateTime(refSec - node.uptimeSeconds)}`;
+	});
 </script>
 
 <section
@@ -98,7 +106,7 @@
 			{formatLastSeen(node.updatedAt, { seconds: false, suffix: false })}
 		</StatCard>
 	{:else}
-		<StatCard label={t('system.uptime')} skeletonWidth="52px" {loading}>
+		<StatCard label={t('system.uptime')} title={bootTimeTitle} skeletonWidth="52px" {loading}>
 			{formatUptime(node?.uptimeSeconds)}
 		</StatCard>
 	{/if}

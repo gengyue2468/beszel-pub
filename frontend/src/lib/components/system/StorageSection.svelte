@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SystemSection from './SystemSection.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import { t, type BeszelNode } from '#lib';
 	import {
 		formatBytes,
@@ -120,28 +121,34 @@
 						{t('system.diskIo')}
 					</div>
 					<div class="grid grid-cols-2 gap-x-4 gap-y-2.5 p-3.5 text-xs sm:grid-cols-4">
-						<div class="min-w-0">
-							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
-								{t('system.readWrite')}
-							</p>
-							<p
-								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
-								title={rwText}
-							>
-								{rwText}
-							</p>
-						</div>
-						<div class="min-w-0">
-							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
-								{t('system.totalRW')}
-							</p>
-							<p
-								class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
-								title={totalRwText}
-							>
-								{totalRwText}
-							</p>
-						</div>
+						<Tooltip text={rwText} side="top">
+							{#snippet trigger({ props })}
+								<div {...props} class="min-w-0">
+									<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+										{t('system.readWrite')}
+									</p>
+									<p
+										class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+									>
+										{rwText}
+									</p>
+								</div>
+							{/snippet}
+						</Tooltip>
+						<Tooltip text={totalRwText} side="top">
+							{#snippet trigger({ props })}
+								<div {...props} class="min-w-0">
+									<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
+										{t('system.totalRW')}
+									</p>
+									<p
+										class="mt-0.5 truncate font-num font-medium whitespace-nowrap text-ink tabular-nums"
+									>
+										{totalRwText}
+									</p>
+								</div>
+							{/snippet}
+						</Tooltip>
 						<div class="min-w-0">
 							<p class="truncate text-[11px] whitespace-nowrap text-ink-muted">
 								{t('system.utilization')}

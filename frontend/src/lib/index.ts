@@ -14,6 +14,7 @@ export {
 	type BeszelCpuBreakdown,
 	type BeszelDiskIo,
 	type BeszelFilesystem,
+	type BeszelGpuData,
 	type BeszelMonitorStatsPoint,
 	type BeszelMonitorStatsResponse,
 	type BeszelNestedOp,

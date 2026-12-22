@@ -201,6 +201,7 @@ func (c *Client) Snapshot(ctx context.Context) (Snapshot, error) {
 			caps := normalizeCapacities(live.Stats)
 			n.MemoryUsedBytes = firstNonNil(caps.MemoryUsedBytes, n.MemoryUsedBytes)
 			n.MemoryTotalBytes = firstNonNil(caps.MemoryTotalBytes, n.MemoryTotalBytes)
+			n.MemoryBuffCacheBytes = firstNonNil(caps.MemoryBuffCacheBytes, n.MemoryBuffCacheBytes)
 			n.DiskUsedBytes = firstNonNil(caps.DiskUsedBytes, n.DiskUsedBytes)
 			n.DiskTotalBytes = firstNonNil(caps.DiskTotalBytes, n.DiskTotalBytes)
 
@@ -212,6 +213,7 @@ func (c *Client) Snapshot(ctx context.Context) (Snapshot, error) {
 			n.DiskIO = metrics.DiskIO
 			n.Filesystems = metrics.Filesystems
 			n.TemperaturesCelsius = metrics.TemperaturesCelsius
+			n.GPUs = metrics.GPUs
 		}
 		result.GeneratedAt = c.now().UTC().Format("2006-01-02T15:04:05.000Z")
 	}
@@ -299,17 +301,19 @@ func (c *Client) SystemStats(ctx context.Context, systemID, statsType string, li
 			CPUPercent:          parsePercent(stats["cpu"]),
 			CPUCorePercents:     metrics.CPUCorePercents,
 			MemoryPercent:       parsePercent(stats["mp"]),
-			MemoryUsedBytes:     caps.MemoryUsedBytes,
-			MemoryTotalBytes:    caps.MemoryTotalBytes,
-			DiskPercent:         parsePercent(stats["dp"]),
-			DiskUsedBytes:       caps.DiskUsedBytes,
-			DiskTotalBytes:      caps.DiskTotalBytes,
-			SwapUsedBytes:       metrics.SwapUsedBytes,
-			SwapTotalBytes:      metrics.SwapTotalBytes,
-			LoadAverage:         parseLoadAverage(stats["la"]),
-			Network:             normalizeNetwork(stats, created),
-			DiskIO:              metrics.DiskIO,
-			TemperaturesCelsius: metrics.TemperaturesCelsius,
+			MemoryUsedBytes:      caps.MemoryUsedBytes,
+			MemoryTotalBytes:     caps.MemoryTotalBytes,
+			MemoryBuffCacheBytes: caps.MemoryBuffCacheBytes,
+			DiskPercent:          parsePercent(stats["dp"]),
+			DiskUsedBytes:        caps.DiskUsedBytes,
+			DiskTotalBytes:       caps.DiskTotalBytes,
+			SwapUsedBytes:        metrics.SwapUsedBytes,
+			SwapTotalBytes:       metrics.SwapTotalBytes,
+			LoadAverage:          parseLoadAverage(stats["la"]),
+			Network:              normalizeNetwork(stats, created),
+			DiskIO:               metrics.DiskIO,
+			TemperaturesCelsius:  metrics.TemperaturesCelsius,
+			GPUs:                 metrics.GPUs,
 		})
 	}
 
@@ -1024,7 +1028,7 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 						"perPage": {"1"},
 						"sort":    {"-created,-id"},
 						"filter":  {fmt.Sprintf(`system="%s" && type="1m"`, sys.id)},
-						"fields":  {"created,stats.b,stats.ns,stats.nr,stats.ni,stats.mem,stats.m,stats.mu,stats.d,stats.du,stats.swap,stats.s,stats.su,stats.cpus,stats.cpub,stats.dio,stats.diot,stats.dios,stats.efs,stats.t"},
+						"fields":  {"created,stats.b,stats.ns,stats.nr,stats.ni,stats.mem,stats.m,stats.mu,stats.mb,stats.d,stats.du,stats.swap,stats.s,stats.su,stats.cpus,stats.cpub,stats.dio,stats.diot,stats.dios,stats.efs,stats.t,stats.g"},
 					}
 					res, err := c.getPage(workerCtx, "system_stats", params)
 					if err != nil {
@@ -1084,15 +1088,17 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 						CPUBreakdown:        metrics.CPUBreakdown,
 						MemoryPercent:       parsePercent(info["mp"]),
 						DiskPercent:         parsePercent(info["dp"]),
-						MemoryUsedBytes:     caps.MemoryUsedBytes,
-						MemoryTotalBytes:    firstNonNil(caps.MemoryTotalBytes, parseInteger(detail["memory"], 0, maxSafeInteger)),
-						DiskUsedBytes:       caps.DiskUsedBytes,
-						DiskTotalBytes:      caps.DiskTotalBytes,
-						SwapUsedBytes:       metrics.SwapUsedBytes,
-						SwapTotalBytes:      metrics.SwapTotalBytes,
-						DiskIO:              metrics.DiskIO,
-						Filesystems:         metrics.Filesystems,
-						TemperaturesCelsius: metrics.TemperaturesCelsius,
+						MemoryUsedBytes:      caps.MemoryUsedBytes,
+						MemoryTotalBytes:     firstNonNil(caps.MemoryTotalBytes, parseInteger(detail["memory"], 0, maxSafeInteger)),
+						MemoryBuffCacheBytes: caps.MemoryBuffCacheBytes,
+						DiskUsedBytes:        caps.DiskUsedBytes,
+						DiskTotalBytes:       caps.DiskTotalBytes,
+						SwapUsedBytes:        metrics.SwapUsedBytes,
+						SwapTotalBytes:       metrics.SwapTotalBytes,
+						DiskIO:               metrics.DiskIO,
+						Filesystems:          metrics.Filesystems,
+						TemperaturesCelsius:  metrics.TemperaturesCelsius,
+						GPUs:                 metrics.GPUs,
 						UptimeSeconds:       parseNonNegInt(info["u"]),
 						LoadAverage:         parseLoadAverage(info["la"]),
 						AgentVersion:        parseText(info["v"]),

@@ -86,6 +86,15 @@
 			</div>
 		{:else if loading && chart.timestamps.length === 0}
 			<SkeletonBox width="100%" height="240px" radius="4px" />
+			<div
+				class="mt-2.5 flex items-center justify-between gap-2 border-t border-line-subtle px-1 pt-2"
+			>
+				<div class="flex items-center gap-3">
+					<SkeletonBox width="72px" height="12px" radius="3px" />
+					<SkeletonBox width="84px" height="12px" radius="3px" />
+				</div>
+				<SkeletonBox width="60px" height="18px" radius="4px" />
+			</div>
 		{:else if chart.timestamps.length > 0 && chart.series.length > 0}
 			<div class="transition-opacity duration-150 {loading ? 'opacity-60' : 'opacity-100'}">
 				<MetricChart

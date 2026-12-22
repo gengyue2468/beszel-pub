@@ -30,6 +30,7 @@ var nestedDiffFields = map[string]struct{}{
 	"diskIo":              {},
 	"cpuBreakdown":        {},
 	"temperaturesCelsius": {},
+	"gpus":                {},
 }
 
 // SnapshotLoader loads the latest Beszel snapshot.

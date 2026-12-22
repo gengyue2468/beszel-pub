@@ -17,6 +17,8 @@
 
 	let { text, side = 'top', sideOffset = 6, disabled = false, trigger, children }: Props = $props();
 
+	const isDisabled = $derived(disabled || !text.trim());
+
 	function tooltipMotion(node: HTMLElement, currentSide: Side) {
 		const offset = {
 			top: { x: 0, y: 4 },
@@ -44,7 +46,7 @@
 	}
 </script>
 
-<BitsTooltip.Root {disabled}>
+<BitsTooltip.Root disabled={isDisabled}>
 	{#if trigger}
 		<BitsTooltip.Trigger>
 			{#snippet child({ props })}

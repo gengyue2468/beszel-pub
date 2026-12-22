@@ -440,7 +440,7 @@
 													</div>
 
 													<!-- Language selector -->
-													<div class="mb-2">
+													<div>
 														<p
 															class="mb-1.5 px-1 text-[10px] font-medium tracking-wide text-ink-muted uppercase"
 														>

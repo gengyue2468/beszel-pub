@@ -2,8 +2,10 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { SkeletonBox } from 'skullet/svelte';
 	import SystemList from '#lib/components/SystemList.svelte';
 	import CpuDetailsSection from '#lib/components/system/CpuDetailsSection.svelte';
+	import GpuSection from '#lib/components/system/GpuSection.svelte';
 	import MemorySection from '#lib/components/system/MemorySection.svelte';
 	import MetricChartPanel from '#lib/components/system/MetricChartPanel.svelte';
 	import MonitorsSection from '#lib/components/system/MonitorsSection.svelte';
@@ -40,6 +42,7 @@
 		type CoreHistorySample,
 		type YScaleMode
 	} from '#lib/utils/system-detail.js';
+	import { fadeTransition } from '#lib/utils/ui.js';
 
 	const MAX_LIVE_POINTS = 120;
 
@@ -235,6 +238,9 @@
 	const chartConfig = $derived(buildChartConfig(effectiveMetric, node, history));
 	const monitorChart = $derived(buildMonitorChart(node, monitorStatsResponse));
 	const showStatSkeleton = $derived(beszelStore.loading && !node);
+	const chartInitialLoading = $derived(
+		showStatSkeleton || (!isLiveRange && statsLoading && !statsResponse)
+	);
 
 	function updateRange(next: string) {
 		if (VALID_RANGES.has(next)) {
@@ -267,66 +273,106 @@
 </svelte:head>
 
 {#if systemId}
-	<div class="space-y-5 pb-10">
-		<SystemDetailHeader {systemId} {displayName} {node} />
+	{#key systemId}
+		<div in:fadeTransition={{ duration: 140 }} class="space-y-5 pb-10">
+			<SystemDetailHeader {systemId} {displayName} {node} loading={showStatSkeleton} />
 
-		{#if !beszelStore.loading && !node}
-			<div
-				class="rounded-md border border-line-subtle bg-surface-secondary/40 px-4 py-8 text-center"
-			>
-				<p class="text-sm text-ink-secondary">
-					{t('system.notFound')} <span class="font-mono">{systemId}</span>
-				</p>
-				<a href="/" class="mt-2 inline-block text-xs text-accent hover:text-accent-hover">
-					{t('system.backOverview')}
-				</a>
-			</div>
-		{:else}
-			<SystemStatsStrip {node} loading={showStatSkeleton} />
+			{#if !beszelStore.loading && !node}
+				<div
+					class="rounded-md border border-line-subtle bg-surface-secondary/40 px-4 py-8 text-center"
+				>
+					<p class="text-sm text-ink-secondary">
+						{t('system.notFound')} <span class="font-mono">{systemId}</span>
+					</p>
+					<a href="/" class="mt-2 inline-block text-xs text-accent hover:text-accent-hover">
+						{t('system.backOverview')}
+					</a>
+				</div>
+			{:else}
+				<SystemStatsStrip {node} loading={showStatSkeleton} />
 
-			<MetricChartPanel
-				{metricTabs}
-				activeMetric={effectiveMetric}
-				onMetricChange={selectMetric}
-				{rangeTabs}
-				{selectedRange}
-				onRangeChange={updateRange}
-				{chartConfig}
-				{timestamps}
-				sampleCount={points.length}
-				loading={!isLiveRange && statsLoading}
-				initialLoading={!isLiveRange && statsLoading && !statsResponse}
-				error={isLiveRange || statsResponse ? null : statsError}
-				onRetry={() => reloadTick++}
-				height={chartHeight}
-				{yScale}
-				onYScaleChange={setYScale}
-				liveWindowSeconds={isLiveRange ? 120 : null}
-				{coreSamples}
-				{coreCount}
-			/>
-
-			<CpuDetailsSection {node} />
-			<MemorySection {node} />
-			<StorageSection {node} />
-			<NetworkInterfacesSection {node} />
-			<TemperatureSection {node} />
-
-			{#if node && node.monitors.length > 0}
-				<MonitorsSection
-					{node}
-					chart={monitorChart}
-					rangeTabs={MONITOR_RANGE_TABS}
-					selectedRange={monitorRange}
-					onRangeChange={updateMonitorRange}
-					loading={monitorStatsLoading}
-					error={monitorStatsError}
+				<MetricChartPanel
+					{metricTabs}
+					activeMetric={effectiveMetric}
+					onMetricChange={selectMetric}
+					{rangeTabs}
+					{selectedRange}
+					onRangeChange={updateRange}
+					{chartConfig}
+					{timestamps}
+					sampleCount={points.length}
+					loading={!isLiveRange && statsLoading}
+					initialLoading={chartInitialLoading}
+					error={isLiveRange || statsResponse ? null : statsError}
 					onRetry={() => reloadTick++}
+					height={chartHeight}
 					{yScale}
+					onYScaleChange={setYScale}
+					liveWindowSeconds={isLiveRange ? 120 : null}
+					{coreSamples}
+					{coreCount}
 				/>
+
+				{#if showStatSkeleton}
+					<div class="space-y-5">
+						<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+							{#each [0, 1] as cardIdx (cardIdx)}
+								<div class="rounded-md border border-line-subtle bg-surface-secondary/35 p-3.5">
+									<SkeletonBox width="96px" height="12px" radius="3px" />
+									<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+										{#each [0, 1, 2, 3] as cellIdx (cellIdx)}
+											<SkeletonBox width="100%" height="26px" radius="4px" />
+										{/each}
+									</div>
+								</div>
+							{/each}
+						</div>
+
+						<div
+							class="overflow-hidden rounded-md border border-line-subtle bg-surface-secondary/25"
+						>
+							<div class="border-b border-line-subtle px-3.5 py-2">
+								<SkeletonBox width="112px" height="12px" radius="3px" />
+							</div>
+							<div class="divide-y divide-line-subtle">
+								{#each [0, 1, 2] as rowIdx (rowIdx)}
+									<div class="flex items-center justify-between gap-4 px-3.5 py-2.5">
+										<SkeletonBox width="96px" height="12px" radius="3px" />
+										<div class="flex items-center gap-4">
+											<SkeletonBox width="56px" height="12px" radius="3px" />
+											<SkeletonBox width="56px" height="12px" radius="3px" />
+											<SkeletonBox width="44px" height="16px" radius="3px" />
+										</div>
+									</div>
+								{/each}
+							</div>
+						</div>
+					</div>
+				{:else}
+					<CpuDetailsSection {node} />
+					<GpuSection {node} />
+					<MemorySection {node} />
+					<StorageSection {node} />
+					<NetworkInterfacesSection {node} />
+					<TemperatureSection {node} />
+
+					{#if node && node.monitors.length > 0}
+						<MonitorsSection
+							{node}
+							chart={monitorChart}
+							rangeTabs={MONITOR_RANGE_TABS}
+							selectedRange={monitorRange}
+							onRangeChange={updateMonitorRange}
+							loading={monitorStatsLoading}
+							error={monitorStatsError}
+							onRetry={() => reloadTick++}
+							{yScale}
+						/>
+					{/if}
+				{/if}
 			{/if}
-		{/if}
-	</div>
+		</div>
+	{/key}
 {:else}
 	<SystemList nodes={beszelStore.nodes} title={t('nav.systems')} />
 {/if}

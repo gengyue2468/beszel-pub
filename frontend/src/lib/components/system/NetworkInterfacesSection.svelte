@@ -12,6 +12,41 @@
 	const interfaces = $derived(
 		node ? Object.entries(node.network.interfaces).sort(([a], [b]) => a.localeCompare(b)) : []
 	);
+
+	const totals = $derived.by(() => {
+		let txRate = 0;
+		let rxRate = 0;
+		let txBytes = 0;
+		let rxBytes = 0;
+		let hasTxRate = false;
+		let hasRxRate = false;
+		let hasTxTotal = false;
+		let hasRxTotal = false;
+		for (const [, iface] of interfaces) {
+			if (iface.txBytesPerSecond !== null) {
+				txRate += iface.txBytesPerSecond;
+				hasTxRate = true;
+			}
+			if (iface.rxBytesPerSecond !== null) {
+				rxRate += iface.rxBytesPerSecond;
+				hasRxRate = true;
+			}
+			if (iface.txBytesTotal !== null) {
+				txBytes += iface.txBytesTotal;
+				hasTxTotal = true;
+			}
+			if (iface.rxBytesTotal !== null) {
+				rxBytes += iface.rxBytesTotal;
+				hasRxTotal = true;
+			}
+		}
+		return {
+			txRate: hasTxRate ? txRate : null,
+			rxRate: hasRxRate ? rxRate : null,
+			txBytes: hasTxTotal ? txBytes : null,
+			rxBytes: hasRxTotal ? rxBytes : null
+		};
+	});
 </script>
 
 {#if interfaces.length > 0}
@@ -67,6 +102,27 @@
 							</tr>
 						{/each}
 					</tbody>
+					{#if interfaces.length > 1}
+						<tfoot>
+							<tr class="border-t border-line-subtle bg-surface-secondary/50 font-medium text-ink">
+								<td class="px-3.5 py-1.5 text-[11px] whitespace-nowrap text-ink-muted uppercase">
+									{t('common.total')}
+								</td>
+								<td class="px-2.5 py-1.5 text-right font-num whitespace-nowrap tabular-nums">
+									{formatRate(totals.txRate)}
+								</td>
+								<td class="px-2.5 py-1.5 text-right font-num whitespace-nowrap tabular-nums">
+									{formatRate(totals.rxRate)}
+								</td>
+								<td class="px-2.5 py-1.5 text-right font-num whitespace-nowrap tabular-nums">
+									{formatBytes(totals.txBytes)}
+								</td>
+								<td class="px-3.5 py-1.5 text-right font-num whitespace-nowrap tabular-nums">
+									{formatBytes(totals.rxBytes)}
+								</td>
+							</tr>
+						</tfoot>
+					{/if}
 				</table>
 			</div>
 		</div>

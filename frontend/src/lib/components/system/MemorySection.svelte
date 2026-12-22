@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SystemSection from './SystemSection.svelte';
+	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import { t, type BeszelNode } from '#lib';
 	import { formatBytes, formatPercent, usageBadgeClass } from '#lib/utils/format.js';
 	import { swapPercent } from '#lib/utils/system-detail.js';
@@ -54,6 +55,31 @@
 		return list;
 	});
 
+	const ramBreakdown = $derived.by(() => {
+		if (
+			!node ||
+			node.memoryTotalBytes === null ||
+			node.memoryTotalBytes <= 0 ||
+			node.memoryUsedBytes === null ||
+			node.memoryBuffCacheBytes === null ||
+			node.memoryBuffCacheBytes === undefined
+		) {
+			return null;
+		}
+		const total = node.memoryTotalBytes;
+		const used = Math.max(0, Math.min(total, node.memoryUsedBytes));
+		const cache = Math.max(0, Math.min(total - used, node.memoryBuffCacheBytes));
+		const free = Math.max(0, total - used - cache);
+		return {
+			used,
+			cache,
+			free,
+			usedPct: (used / total) * 100,
+			cachePct: (cache / total) * 100,
+			freePct: (free / total) * 100
+		};
+	});
+
 	function barColor(pct: number | null): string {
 		if (pct === null) return 'var(--color-line-subtle)';
 		if (pct >= 85) return '#ff7369';
@@ -64,6 +90,69 @@
 
 {#if rows.length > 0}
 	<SystemSection title={t('system.memorySwap')} ariaLabel={t('system.memorySwap')}>
+		{#if ramBreakdown}
+			<div class="rounded-md border border-line-subtle bg-surface-secondary/35 p-3.5">
+				<div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+					<span class="font-medium text-ink">{t('system.ram')}</span>
+					<div class="flex flex-wrap items-center gap-3 font-num text-ink-muted tabular-nums">
+						<span class="inline-flex items-center gap-1.5">
+							<span class="inline-block h-2 w-0.5 rounded-full bg-[#4dab9a]"></span>
+							{t('common.used')}
+							<span class="text-ink">{formatBytes(ramBreakdown.used)}</span>
+						</span>
+						<span class="inline-flex items-center gap-1.5">
+							<span class="inline-block h-2 w-0.5 rounded-full bg-[#529cca]"></span>
+							{t('system.buffCache')}
+							<span class="text-ink">{formatBytes(ramBreakdown.cache)}</span>
+						</span>
+						<span class="inline-flex items-center gap-1.5">
+							<span class="inline-block h-2 w-0.5 rounded-full bg-line"></span>
+							{t('system.free')}
+							<span class="text-ink">{formatBytes(ramBreakdown.free)}</span>
+						</span>
+					</div>
+				</div>
+				<div
+					class="flex h-2.5 w-full overflow-hidden rounded-xs bg-surface-hover"
+					role="img"
+					aria-label={t('system.ram')}
+				>
+					{#if ramBreakdown.usedPct > 0}
+						<Tooltip
+							text="{t('common.used')}: {formatBytes(ramBreakdown.used)} ({formatPercent(
+								ramBreakdown.usedPct
+							)})"
+							side="top"
+						>
+							{#snippet trigger({ props })}
+								<div
+									{...props}
+									class="h-full bg-[#4dab9a] transition-[width] duration-300"
+									style="width: {ramBreakdown.usedPct.toFixed(2)}%;"
+								></div>
+							{/snippet}
+						</Tooltip>
+					{/if}
+					{#if ramBreakdown.cachePct > 0}
+						<Tooltip
+							text="{t('system.buffCache')}: {formatBytes(ramBreakdown.cache)} ({formatPercent(
+								ramBreakdown.cachePct
+							)})"
+							side="top"
+						>
+							{#snippet trigger({ props })}
+								<div
+									{...props}
+									class="h-full bg-[#529cca]/75 transition-[width] duration-300"
+									style="width: {ramBreakdown.cachePct.toFixed(2)}%;"
+								></div>
+							{/snippet}
+						</Tooltip>
+					{/if}
+				</div>
+			</div>
+		{/if}
+
 		<div class="overflow-hidden rounded-md border border-line-subtle">
 			<div class="sidebar-scroll overflow-x-auto overscroll-x-contain">
 				<table class="w-full border-collapse text-xs">
