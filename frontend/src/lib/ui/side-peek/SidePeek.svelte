@@ -69,14 +69,15 @@
 	<!-- Mobile backdrop; desktop stays interactive so another row can be opened -->
 	<button
 		type="button"
-		transition:fadeBackdrop
+		in:fadeBackdrop|global
+		out:fadeBackdrop
 		onclick={() => (open = false)}
 		aria-label={labels?.close ?? 'Close side peek'}
 		class="fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] md:hidden"
 	></button>
 
 	<aside
-		in:slideRight={{ duration: 220 }}
+		in:slideRight|global={{ duration: 220 }}
 		out:slideRight={{ duration: 170 }}
 		aria-label={labels?.title ?? 'Side peek'}
 		class="fixed top-0 right-0 bottom-0 z-50 flex w-full flex-col border-l border-line bg-surface text-ink"

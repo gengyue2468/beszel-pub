@@ -9,6 +9,8 @@
 		appStore,
 		beszelStore,
 		fetchBeszelSystemStats,
+		formatError,
+		isCancelError,
 		t,
 		type BeszelStatsType,
 		type BeszelSystemStatsResponse
@@ -84,8 +86,8 @@
 				loading = false;
 			})
 			.catch((err: unknown) => {
-				if (controller.signal.aborted) return;
-				error = err instanceof Error ? err.message : t('preview.loadFailed');
+				if (controller.signal.aborted || isCancelError(err)) return;
+				error = formatError(err, t('preview.loadFailed'));
 				loading = false;
 			});
 

@@ -12,6 +12,7 @@
 
 <ErrorView
 	status={page.status}
+	code={page.error?.code}
 	pathname={page.url.pathname}
 	message={page.error?.message}
 	labels={{

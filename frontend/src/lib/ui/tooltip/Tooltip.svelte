@@ -8,6 +8,7 @@
 
 	interface Props {
 		text: string;
+		shortcut?: string;
 		side?: Side;
 		sideOffset?: number;
 		disabled?: boolean;
@@ -15,7 +16,15 @@
 		children?: Snippet;
 	}
 
-	let { text, side = 'top', sideOffset = 6, disabled = false, trigger, children }: Props = $props();
+	let {
+		text,
+		shortcut,
+		side = 'top',
+		sideOffset = 6,
+		disabled = false,
+		trigger,
+		children
+	}: Props = $props();
 
 	const isDisabled = $derived(disabled || !text.trim());
 
@@ -63,9 +72,16 @@
 		<BitsTooltip.Content {side} {sideOffset} class="z-[80]">
 			<div
 				use:tooltipMotion={side}
-				class="rounded border border-line bg-surface-elevated px-2 py-1 text-xs text-ink shadow-sm"
+				class="rounded border border-line bg-surface-elevated px-2 py-1 text-xs text-ink shadow-sm {shortcut
+					? 'flex flex-col items-center gap-0.5 text-center'
+					: ''}"
 			>
-				{text}
+				<span class="whitespace-pre-line">{text}</span>
+				{#if shortcut}
+					<span class="font-sans leading-tight text-ink-muted">
+						{shortcut}
+					</span>
+				{/if}
 			</div>
 		</BitsTooltip.Content>
 	</BitsTooltip.Portal>

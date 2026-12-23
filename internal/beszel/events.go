@@ -31,6 +31,7 @@ var nestedDiffFields = map[string]struct{}{
 	"cpuBreakdown":        {},
 	"temperaturesCelsius": {},
 	"gpus":                {},
+	"battery":             {},
 }
 
 // SnapshotLoader loads the latest Beszel snapshot.
@@ -328,7 +329,7 @@ func (h *EventHub) refresh(ctx context.Context, gen uint64) {
 	}
 
 	if err != nil {
-		h.broadcastLocked("event: unavailable\ndata: {\"message\":\"Beszel data is unavailable\"}\n\n")
+		h.broadcastLocked("event: unavailable\ndata: {\"status\":502,\"code\":\"UPSTREAM_UNAVAILABLE\",\"message\":\"Beszel data is unavailable\"}\n\n")
 		for sub := range h.subscribers {
 			h.closeSubscriberLocked(sub)
 		}

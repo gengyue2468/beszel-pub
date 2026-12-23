@@ -68,7 +68,7 @@ func handleSystemStats(svc Service) http.HandlerFunc {
 		if rawLimit := strings.TrimSpace(q.Get("limit")); rawLimit != "" {
 			parsed, err := strconv.Atoi(rawLimit)
 			if err != nil || parsed <= 0 {
-				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid limit parameter"})
+				writeErrorJSON(w, http.StatusBadRequest, "BAD_REQUEST", "invalid limit parameter")
 				return
 			}
 			limit = parsed
@@ -93,7 +93,7 @@ func handleMonitorStats(svc Service) http.HandlerFunc {
 		if rawLimit := strings.TrimSpace(q.Get("limit")); rawLimit != "" {
 			parsed, err := strconv.Atoi(rawLimit)
 			if err != nil || parsed <= 0 {
-				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid limit parameter"})
+				writeErrorJSON(w, http.StatusBadRequest, "BAD_REQUEST", "invalid limit parameter")
 				return
 			}
 			limit = parsed
@@ -172,17 +172,25 @@ func handleEvents(hub *beszel.EventHub) http.HandlerFunc {
 func writeServiceError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, beszel.ErrInvalidParam):
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request parameters"})
+		writeErrorJSON(w, http.StatusBadRequest, "BAD_REQUEST", "invalid request parameters")
 	case errors.Is(err, beszel.ErrConfig):
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Beszel configuration is missing or invalid"})
+		writeErrorJSON(w, http.StatusServiceUnavailable, "CONFIG_ERROR", "Beszel configuration is missing or invalid")
 	case errors.Is(err, beszel.ErrTooManySubscribers):
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "too many event subscribers"})
+		writeErrorJSON(w, http.StatusServiceUnavailable, "TOO_MANY_SUBSCRIBERS", "too many event subscribers")
 	case errors.Is(err, beszel.ErrTooManyStatsRequests):
 		w.Header().Set("Retry-After", "1")
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "too many statistics requests"})
+		writeErrorJSON(w, http.StatusServiceUnavailable, "RATE_LIMITED", "too many statistics requests")
 	default:
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Beszel data is unavailable"})
+		writeErrorJSON(w, http.StatusBadGateway, "UPSTREAM_UNAVAILABLE", "Beszel data is unavailable")
 	}
+}
+
+func writeErrorJSON(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, map[string]any{
+		"error":  message,
+		"code":   code,
+		"status": status,
+	})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

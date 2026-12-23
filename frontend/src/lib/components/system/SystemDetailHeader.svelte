@@ -5,7 +5,7 @@
 	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import { systemHref, t, type BeszelNode } from '#lib';
 	import { CopyState } from '#lib/utils/clipboard.svelte.js';
-	import { statusBadgeClass, statusLabel } from '#lib/utils/format.js';
+	import { formatPercent, statusBadgeClass, statusLabel } from '#lib/utils/format.js';
 	import { summarizeCpu } from '#lib/utils/system-detail.js';
 	import { formatLastSeen } from '#lib/utils/time.js';
 
@@ -57,6 +57,7 @@
 					{displayName}
 				</h1>
 				{#if node}
+					{@const batteryPct = node.battery?.percent ?? null}
 					<span
 						class="inline-flex shrink-0 items-center rounded-sm px-1.5 py-0.5 text-[11px] font-medium {statusBadgeClass(
 							node.status
@@ -64,6 +65,19 @@
 					>
 						{statusLabel(node.status)}
 					</span>
+					{#if batteryPct !== null}
+						<Tooltip text="{t('system.battery')}: {formatPercent(batteryPct)}" side="bottom">
+							{#snippet trigger({ props })}
+								<span
+									{...props}
+									class="inline-flex shrink-0 items-center rounded-sm bg-surface-hover px-1.5 py-0.5 font-num text-[11px] font-medium text-ink-secondary tabular-nums"
+								>
+									{t('system.battery')}
+									{Math.round(batteryPct)}%
+								</span>
+							{/snippet}
+						</Tooltip>
+					{/if}
 					{#if node.status !== 'up' && node.updatedAt}
 						<Tooltip text={formatLastSeen(node.updatedAt, { seconds: true })} side="bottom">
 							{#snippet trigger({ props })}

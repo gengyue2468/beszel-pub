@@ -1,4 +1,4 @@
-import { apiBase, isHttpError } from '#lib/api/http.js';
+import { apiBase, extractErrorCode, isCancelError, isHttpError } from '#lib/api/http.js';
 import {
 	applyBeszelPatch,
 	fetchBeszelSnapshot,
@@ -9,8 +9,47 @@ import {
 } from '#lib/api/beszel.js';
 
 const isBrowser = typeof window !== 'undefined';
+const HIDDEN_PAUSE_DELAY_MS = 30_000;
+const ERROR_PROBE_COOLDOWN_MS = 5_000;
+const SNAPSHOT_CACHE_KEY = 'beszel:snapshot';
+const SNAPSHOT_CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const SNAPSHOT_CACHE_WRITE_INTERVAL_MS = 10_000;
 
-function formatApiError(err: unknown): string {
+interface EarlyStream {
+	url: string;
+	es: EventSource;
+	buffer: Array<{ type: string; data: string }>;
+	buffering: boolean;
+}
+
+function takeEarlyStream(url: string): EarlyStream | null {
+	const w = window as unknown as { __beszelEarly?: EarlyStream };
+	const early = w.__beszelEarly;
+	w.__beszelEarly = undefined;
+	if (!early) return null;
+	if (early.url !== url || early.es.readyState === EventSource.CLOSED) {
+		early.buffering = false;
+		early.es.close();
+		return null;
+	}
+	return early;
+}
+
+function readCachedSnapshot(): BeszelSnapshot | null {
+	try {
+		const raw = localStorage.getItem(SNAPSHOT_CACHE_KEY);
+		if (!raw) return null;
+		const snap = JSON.parse(raw) as BeszelSnapshot;
+		if (!snap || !Array.isArray(snap.nodes) || snap.nodes.length === 0) return null;
+		const age = Date.now() - new Date(snap.generatedAt).getTime();
+		if (!Number.isFinite(age) || age > SNAPSHOT_CACHE_MAX_AGE_MS) return null;
+		return snap;
+	} catch {
+		return null;
+	}
+}
+
+function formatApiMessage(err: unknown): string {
 	if (isHttpError(err)) {
 		const data = err.data as { error?: string; message?: string } | undefined;
 		if (typeof data?.error === 'string' && data.error) return data.error;
@@ -26,9 +65,18 @@ function formatApiError(err: unknown): string {
 class BeszelStore {
 	snapshot = $state<BeszelSnapshot | null>(null);
 	loading = $state(true);
-	error = $state<string | null>(null);
+	errorMessage = $state<string | null>(null);
+	errorCode = $state<string | null>(null);
 	connected = $state(false);
 	lastUpdatedAt = $state<string | null>(null);
+
+	error = $derived<string | null>(
+		this.errorMessage
+			? this.errorCode
+				? `[${this.errorCode}] ${this.errorMessage}`
+				: this.errorMessage
+			: null
+	);
 
 	nodes = $derived<BeszelNode[]>(this.snapshot?.nodes ?? []);
 	nodeById = $derived.by(() => new Map<string, BeszelNode>(this.nodes.map((n) => [n.id, n])));
@@ -37,11 +85,65 @@ class BeszelStore {
 	private eventSource: EventSource | null = null;
 	private fallback: AbortController | null = null;
 	private resyncAt = 0;
+	private lastProbeAt = 0;
+	private hiddenTimer: ReturnType<typeof setTimeout> | null = null;
+	private lastCacheWriteAt = 0;
+
+	constructor() {
+		if (!isBrowser) return;
+		// Paint last-known data immediately; the live stream replaces it within a
+		// round trip, so the layout matches and nothing shifts.
+		const cached = readCachedSnapshot();
+		if (cached) {
+			this.snapshot = cached;
+			this.lastUpdatedAt = cached.generatedAt;
+			this.loading = false;
+		}
+	}
+
+	private cacheSnapshot() {
+		const now = Date.now();
+		if (!this.snapshot || now - this.lastCacheWriteAt < SNAPSHOT_CACHE_WRITE_INTERVAL_MS) return;
+		this.lastCacheWriteAt = now;
+		try {
+			localStorage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify(this.snapshot));
+		} catch {
+			// Quota or privacy mode: caching is best-effort.
+		}
+	}
 
 	init() {
 		if (!isBrowser) return () => {};
 		this.connect();
+
+		const onVisibilityChange = () => {
+			if (document.hidden) {
+				if (this.hiddenTimer === null) {
+					this.hiddenTimer = setTimeout(() => {
+						this.hiddenTimer = null;
+						if (document.hidden) {
+							this.disconnect();
+						}
+					}, HIDDEN_PAUSE_DELAY_MS);
+				}
+			} else {
+				if (this.hiddenTimer !== null) {
+					clearTimeout(this.hiddenTimer);
+					this.hiddenTimer = null;
+				}
+				if (!this.eventSource) {
+					this.connect();
+				}
+			}
+		};
+
+		document.addEventListener('visibilitychange', onVisibilityChange);
 		return () => {
+			document.removeEventListener('visibilitychange', onVisibilityChange);
+			if (this.hiddenTimer !== null) {
+				clearTimeout(this.hiddenTimer);
+				this.hiddenTimer = null;
+			}
 			this.disconnect();
 		};
 	}
@@ -49,8 +151,13 @@ class BeszelStore {
 	retry() {
 		this.disconnect();
 		this.loading = this.snapshot === null;
-		this.error = null;
+		this.clearError();
 		this.connect();
+	}
+
+	private clearError() {
+		this.errorMessage = null;
+		this.errorCode = null;
 	}
 
 	private async refreshSnapshot(controller: AbortController) {
@@ -59,20 +166,16 @@ class BeszelStore {
 			if (controller.signal.aborted || this.fallback !== controller) return;
 			this.snapshot = snap;
 			this.lastUpdatedAt = snap.generatedAt;
-			this.error = null;
+			this.clearError();
 			this.loading = false;
 		} catch (err) {
-			if (controller.signal.aborted || this.fallback !== controller) return;
-			this.error = formatApiError(err);
+			if (controller.signal.aborted || this.fallback !== controller || isCancelError(err)) return;
+			this.errorCode = extractErrorCode(err) ?? 'ERR_UPSTREAM';
+			this.errorMessage = formatApiMessage(err);
 			this.loading = false;
 		}
 	}
 
-	/**
-	 * The REST snapshot endpoint doesn't expose a version, so a version-mismatched
-	 * patch can never be reconciled by refreshing it. Reconnect the stream instead
-	 * (throttled, to avoid a reconnect storm while patches keep arriving).
-	 */
 	private resync() {
 		const now = Date.now();
 		if (now - this.resyncAt < 3000) return;
@@ -83,12 +186,14 @@ class BeszelStore {
 	private connect() {
 		if (!isBrowser || this.eventSource) return;
 
-		const es = new EventSource(`${apiBase}/events`);
+		const streamUrl = `${apiBase}/events`;
+		const early = takeEarlyStream(streamUrl);
+		const es = early?.es ?? new EventSource(streamUrl);
 		this.eventSource = es;
 
-		es.addEventListener('snapshot', (event) => {
+		const onSnapshot = (data: string) => {
 			try {
-				const payload = JSON.parse((event as MessageEvent<string>).data) as BeszelSnapshotEvent;
+				const payload = JSON.parse(data) as BeszelSnapshotEvent;
 				this.cancelFallback();
 				this.version = payload.version;
 				this.snapshot = {
@@ -97,17 +202,19 @@ class BeszelStore {
 				};
 				this.lastUpdatedAt = payload.generatedAt;
 				this.loading = false;
-				this.error = null;
+				this.clearError();
 				this.connected = true;
+				this.cacheSnapshot();
 			} catch {
-				this.error = 'Invalid Beszel snapshot payload';
+				this.errorCode = 'ERR_INVALID_PAYLOAD';
+				this.errorMessage = 'Invalid Beszel snapshot payload';
 				this.loading = false;
 			}
-		});
+		};
 
-		es.addEventListener('patch', (event) => {
+		const onPatch = (data: string) => {
 			try {
-				const patch = JSON.parse((event as MessageEvent<string>).data) as BeszelPatchEvent;
+				const patch = JSON.parse(data) as BeszelPatchEvent;
 				if (!this.snapshot || this.version === null || patch.baseVersion !== this.version) {
 					this.resync();
 					return;
@@ -115,27 +222,53 @@ class BeszelStore {
 				this.snapshot = applyBeszelPatch(this.snapshot, patch);
 				this.version = patch.version;
 				this.lastUpdatedAt = patch.generatedAt;
-				this.error = null;
+				this.clearError();
 				this.connected = true;
+				this.cacheSnapshot();
 			} catch {
 				this.resync();
 			}
-		});
+		};
 
-		es.addEventListener('unavailable', (event) => {
+		const onUnavailable = (data: string) => {
 			this.connected = false;
 			this.loading = false;
 			try {
-				const payload = JSON.parse((event as MessageEvent<string>).data) as { message?: string };
-				this.error = payload.message || 'Beszel data is unavailable';
+				const payload = JSON.parse(data) as {
+					status?: number;
+					code?: string;
+					message?: string;
+				};
+				this.errorCode = extractErrorCode(payload) ?? '502 / UPSTREAM_UNAVAILABLE';
+				this.errorMessage = payload.message || 'Beszel data is unavailable';
 			} catch {
-				this.error = 'Beszel data is unavailable';
+				this.errorCode = '502 / UPSTREAM_UNAVAILABLE';
+				this.errorMessage = 'Beszel data is unavailable';
 			}
-		});
+		};
+
+		const handlers: Record<string, (data: string) => void> = {
+			snapshot: onSnapshot,
+			patch: onPatch,
+			unavailable: onUnavailable
+		};
+		for (const [type, handler] of Object.entries(handlers)) {
+			es.addEventListener(type, (event) => handler((event as MessageEvent<string>).data));
+		}
+		if (early) {
+			for (const item of early.buffer) handlers[item.type]?.(item.data);
+			early.buffer.length = 0;
+			early.buffering = false;
+		}
 
 		es.onerror = () => {
 			this.connected = false;
-			if (this.snapshot === null && !this.fallback) {
+			const now = Date.now();
+			if (
+				!this.fallback &&
+				(this.snapshot === null || now - this.lastProbeAt >= ERROR_PROBE_COOLDOWN_MS)
+			) {
+				this.lastProbeAt = now;
 				const controller = new AbortController();
 				this.fallback = controller;
 				void this.refreshSnapshot(controller).finally(() => {

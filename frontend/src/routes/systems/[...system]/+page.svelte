@@ -20,6 +20,8 @@
 		beszelStore,
 		fetchBeszelMonitorStats,
 		fetchBeszelSystemStats,
+		formatError,
+		isCancelError,
 		siteConfig,
 		t,
 		type BeszelMonitorStatsResponse,
@@ -161,8 +163,8 @@
 				statsLoading = false;
 			})
 			.catch((err: unknown) => {
-				if (controller.signal.aborted) return;
-				statsError = err instanceof Error ? err.message : t('system.systemHistoryFailed');
+				if (controller.signal.aborted || isCancelError(err)) return;
+				statsError = formatError(err, t('system.systemHistoryFailed'));
 				statsLoading = false;
 			});
 
@@ -199,8 +201,8 @@
 				monitorStatsLoading = false;
 			})
 			.catch((err: unknown) => {
-				if (controller.signal.aborted) return;
-				monitorStatsError = err instanceof Error ? err.message : t('system.monitorHistoryFailed');
+				if (controller.signal.aborted || isCancelError(err)) return;
+				monitorStatsError = formatError(err, t('system.monitorHistoryFailed'));
 				monitorStatsLoading = false;
 			});
 
@@ -349,17 +351,20 @@
 						</div>
 					</div>
 				{:else}
-					<CpuDetailsSection {node} />
-					<GpuSection {node} />
-					<MemorySection {node} />
-					<StorageSection {node} />
-					<NetworkInterfacesSection {node} />
-					<TemperatureSection {node} />
+					<div class={node && node.status !== 'up' ? 'space-y-5 opacity-70' : 'space-y-5'}>
+						<CpuDetailsSection {node} />
+						<GpuSection {node} />
+						<MemorySection {node} />
+						<StorageSection {node} />
+						<NetworkInterfacesSection {node} />
+						<TemperatureSection {node} />
+					</div>
 
 					{#if node && node.monitors.length > 0}
 						<MonitorsSection
 							{node}
 							chart={monitorChart}
+							statsPoints={monitorStatsResponse?.points ?? []}
 							rangeTabs={MONITOR_RANGE_TABS}
 							selectedRange={monitorRange}
 							onRangeChange={updateMonitorRange}

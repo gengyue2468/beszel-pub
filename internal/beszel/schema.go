@@ -204,6 +204,7 @@ type normalizedSystemMetrics struct {
 	Filesystems         []Filesystem
 	TemperaturesCelsius map[string]*float64
 	GPUs                map[string]GPUData
+	Battery             *BatteryData
 }
 
 func normalizeSystemMetrics(statsVal, infoVal any) normalizedSystemMetrics {
@@ -365,6 +366,18 @@ func normalizeSystemMetrics(statsVal, infoVal any) normalizedSystemMetrics {
 		}
 	}
 
+	var batteryPtr *BatteryData
+	if rawBat := asSlice(stats["bat"]); len(rawBat) > 0 {
+		pct := parsePercent(sliceAt(rawBat, 0))
+		st := parseInteger(sliceAt(rawBat, 1), 0, 32)
+		if pct != nil || st != nil {
+			batteryPtr = &BatteryData{
+				Percent: pct,
+				State:   st,
+			}
+		}
+	}
+
 	return normalizedSystemMetrics{
 		SwapUsedBytes:       firstNonNil(parseNonNegInt(sliceAt(swap, 1)), gibibytesToBytes(stats["su"])),
 		SwapTotalBytes:      firstNonNil(parseNonNegInt(sliceAt(swap, 0)), gibibytesToBytes(stats["s"])),
@@ -374,6 +387,7 @@ func normalizeSystemMetrics(statsVal, infoVal any) normalizedSystemMetrics {
 		Filesystems:         filesystems,
 		TemperaturesCelsius: temps,
 		GPUs:                gpus,
+		Battery:             batteryPtr,
 	}
 }
 

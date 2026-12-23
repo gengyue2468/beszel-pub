@@ -11,11 +11,10 @@
 
 	interface Props {
 		pageTitle: string;
+		open?: boolean;
 	}
 
-	let { pageTitle }: Props = $props();
-
-	let open = $state(false);
+	let { pageTitle, open = $bindable(false) }: Props = $props();
 	const clipboard = new CopyState();
 	const copied = $derived(clipboard.copied);
 
@@ -57,7 +56,7 @@
 </script>
 
 <Popover.Root bind:open>
-	<Tooltip text={t('share.share')} side="bottom">
+	<Tooltip text={t('share.share')} shortcut="S" side="bottom">
 		{#snippet trigger({ props: tipProps })}
 			<Popover.Trigger
 				{...tipProps}

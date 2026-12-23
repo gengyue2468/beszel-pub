@@ -79,6 +79,8 @@ export const zhTW: Record<MessageKey, string> = {
 	'sort.asc': '遞增',
 	'sort.desc': '遞減',
 	'sort.tooltip': '排序：{label}（{dir}）',
+	'sort.itemTooltip': '依{label}排序（{dir}）',
+	'sort.itemTooltipToggle': '再次點擊切換順序',
 
 	// Status labels
 	'status.up': '上線',
@@ -148,6 +150,7 @@ export const zhTW: Record<MessageKey, string> = {
 	'system.temp': '溫度',
 	'system.gpu': 'GPU',
 	'system.vram': '顯存',
+	'system.battery': '電量',
 	'system.buffCache': '快取',
 	'system.statMin': '最低',
 	'system.statAvg': '平均',
@@ -234,6 +237,10 @@ export const zhTW: Record<MessageKey, string> = {
 	'monitors.loadingTargets': '正在載入目標…',
 	'monitors.noTargetsMatch': '沒有符合「{query}」的目標',
 	'monitors.noMonitors': '暫無網路監控',
+	'monitors.intervalTooltip': '探測間隔：{seconds}s',
+	'monitors.rangeAvg': '{range} 平均',
+	'monitors.rangeMinMax': '{range} 最小 / 最大',
+	'monitors.rangeLoss': '{range} 遺失',
 
 	// Operating systems page
 	'os.title': '作業系統',

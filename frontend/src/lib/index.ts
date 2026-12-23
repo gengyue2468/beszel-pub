@@ -1,4 +1,6 @@
 export {
+	extractErrorCode,
+	formatError,
 	http,
 	HttpError,
 	isCancelError,
@@ -11,6 +13,7 @@ export {
 	fetchBeszelMonitorStats,
 	fetchBeszelSnapshot,
 	fetchBeszelSystemStats,
+	type BeszelBatteryData,
 	type BeszelCpuBreakdown,
 	type BeszelDiskIo,
 	type BeszelFilesystem,

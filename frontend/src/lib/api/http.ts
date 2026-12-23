@@ -59,6 +59,48 @@ function extractErrorMessage(data: unknown, fallback: string): string {
 	return fallback;
 }
 
+function extractPayloadCode(data: unknown): string | undefined {
+	if (data && typeof data === 'object') {
+		const raw = (data as Record<string, unknown>).code;
+		if (typeof raw === 'string' && raw.trim()) return raw.trim();
+	}
+	return undefined;
+}
+
+export function extractErrorCode(error: unknown): string | null {
+	if (isHttpError(error)) {
+		const statusPart = typeof error.status === 'number' ? String(error.status) : null;
+		const codePart =
+			error.code && (!statusPart || error.code !== `HTTP_${statusPart}`) ? error.code : null;
+		if (statusPart && codePart) return `${statusPart} / ${codePart}`;
+		if (statusPart) return `HTTP ${statusPart}`;
+		if (codePart) return codePart;
+	}
+	if (error && typeof error === 'object') {
+		const rec = error as Record<string, unknown>;
+		if (typeof rec.status === 'number' && typeof rec.code === 'string' && rec.code) {
+			return `${rec.status} / ${rec.code}`;
+		}
+		if (typeof rec.status === 'number') return `HTTP ${rec.status}`;
+		if (typeof rec.code === 'string' && rec.code.trim()) return rec.code.trim();
+	}
+	return null;
+}
+
+export function formatError(error: unknown, fallback = 'Request failed'): string {
+	const code = extractErrorCode(error);
+	let msg = fallback;
+	if (isHttpError(error) && error.message.trim()) {
+		msg = error.message.trim();
+	} else if (error instanceof Error && error.message.trim()) {
+		msg = error.message.trim();
+	}
+	if (code && !msg.includes(code)) {
+		return `[${code}] ${msg}`;
+	}
+	return msg;
+}
+
 function buildUrl(path: string, params?: HttpRequestConfig['params']): string {
 	const normalizedPath = path.startsWith('/') ? path : `/${path}`;
 	let full = `${apiBase}${normalizedPath}`;
@@ -128,6 +170,7 @@ async function getJson<T>(url: string, config: HttpRequestConfig = {}): Promise<
 			throw new HttpError({
 				message: extractErrorMessage(data, fallback),
 				status: response.status,
+				code: extractPayloadCode(data) ?? `HTTP_${response.status}`,
 				data
 			});
 		}
@@ -153,6 +196,7 @@ async function getJson<T>(url: string, config: HttpRequestConfig = {}): Promise<
 		}
 		throw new HttpError({
 			message: error instanceof Error ? error.message : 'Network error',
+			code: 'ERR_NETWORK',
 			cause: error
 		});
 	} finally {

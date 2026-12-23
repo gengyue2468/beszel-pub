@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
 	import MetricChart from '#lib/components/MetricChart.svelte';
 	import type { MetricChartSeries } from '#lib/components/metric-chart.js';
 	import { formatPercent } from '#lib/utils/format.js';
@@ -19,6 +20,47 @@
 		yScale = 'zero',
 		liveWindowSeconds = null
 	}: Props = $props();
+
+	let gridEl = $state<HTMLDivElement | null>(null);
+	const visibleCores = new SvelteSet<number>();
+	const virtualize = $derived(coreCount > 16);
+
+	$effect(() => {
+		const root = gridEl;
+		const enabled = virtualize;
+		void coreCount;
+		if (!enabled || !root || typeof IntersectionObserver === 'undefined') {
+			visibleCores.clear();
+			return;
+		}
+
+		// Seed the first 16 cores immediately so the initial viewport paints without flash.
+		for (let i = 0; i < Math.min(16, coreCount); i++) {
+			visibleCores.add(i);
+		}
+
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					const attr = (entry.target as HTMLElement).dataset.coreIdx;
+					if (attr === undefined) continue;
+					const idx = Number(attr);
+					if (!Number.isInteger(idx)) continue;
+					if (entry.isIntersecting) {
+						visibleCores.add(idx);
+					} else {
+						visibleCores.delete(idx);
+					}
+				}
+			},
+			{ root, rootMargin: '120px 0px' }
+		);
+
+		const tiles = root.querySelectorAll<HTMLElement>('[data-core-idx]');
+		for (const tile of tiles) io.observe(tile);
+
+		return () => io.disconnect();
+	});
 
 	const gridColsClass = $derived.by(() => {
 		if (coreCount <= 1) return 'grid-cols-1';
@@ -41,23 +83,28 @@
 	>(() => {
 		const result: Array<{ idx: number; latest: number | null; series: MetricChartSeries[] }> = [];
 		for (let idx = 0; idx < coreCount; idx++) {
+			const isActive = !virtualize || visibleCores.has(idx);
 			let latest: number | null = null;
-			const values = samples.map((s) => {
-				const v = s.cores[idx] ?? null;
-				if (v !== null && !Number.isNaN(v)) latest = v;
-				return v;
-			});
+			for (let sIdx = samples.length - 1; sIdx >= 0; sIdx--) {
+				const v = samples[sIdx].cores[idx] ?? null;
+				if (v !== null && !Number.isNaN(v)) {
+					latest = v;
+					break;
+				}
+			}
 			result.push({
 				idx,
 				latest,
-				series: [
-					{
-						label: `C${idx}`,
-						color: '#529cca',
-						fill: 'rgba(82, 156, 202, 0.14)',
-						values
-					}
-				]
+				series: isActive
+					? [
+							{
+								label: `C${idx}`,
+								color: '#529cca',
+								fill: 'rgba(82, 156, 202, 0.14)',
+								values: samples.map((s) => s.cores[idx] ?? null)
+							}
+						]
+					: []
 			});
 		}
 		return result;
@@ -65,12 +112,17 @@
 </script>
 
 <div
-	class="grid {gridColsClass} gap-2 {coreCount > 16
+	bind:this={gridEl}
+	class="grid {gridColsClass} gap-2 {virtualize
 		? 'sidebar-scroll max-h-[540px] overflow-y-auto pr-0.5'
 		: ''}"
 >
 	{#each coreCharts as core (core.idx)}
-		<div class="min-w-0 overflow-hidden rounded border border-line-subtle bg-surface/80">
+		{@const isVisible = !virtualize || visibleCores.has(core.idx)}
+		<div
+			data-core-idx={core.idx}
+			class="min-w-0 overflow-hidden rounded border border-line-subtle bg-surface/80"
+		>
 			<div class="flex items-center justify-between px-2.5 pt-1.5 pb-0.5 text-[11px] leading-none">
 				<span class="font-num text-ink-muted">C{core.idx}</span>
 				<span class="font-num font-medium text-ink tabular-nums">
@@ -78,15 +130,19 @@
 				</span>
 			</div>
 			<div class="px-1 pb-1">
-				<MetricChart
-					{timestamps}
-					series={core.series}
-					format="percent"
-					height={tileChartHeight}
-					{yScale}
-					{liveWindowSeconds}
-					{compact}
-				/>
+				{#if isVisible && core.series.length > 0}
+					<MetricChart
+						{timestamps}
+						series={core.series}
+						format="percent"
+						height={tileChartHeight}
+						{yScale}
+						{liveWindowSeconds}
+						{compact}
+					/>
+				{:else}
+					<div style="height: {tileChartHeight}px;"></div>
+				{/if}
 			</div>
 		</div>
 	{/each}

@@ -43,6 +43,7 @@
 		usageBadgeClass
 	} from '#lib/utils/format.js';
 	import { formatLastSeen } from '#lib/utils/time.js';
+	import { fadeTransition } from '#lib/utils/ui.js';
 	import {
 		SAMPLE_HOME_KPI,
 		SAMPLE_HOME_NODES,
@@ -184,6 +185,26 @@
 		return `${formatBytes(used)} / ${formatBytes(total)}`;
 	}
 
+	function networkTotalTooltip(node: BeszelNode): string {
+		const ifaces = Object.values(node.network?.interfaces ?? {});
+		if (ifaces.length === 0) return '';
+		let tx = 0;
+		let rx = 0;
+		let hasAny = false;
+		for (const iface of ifaces) {
+			if (iface.txBytesTotal !== null) {
+				tx += iface.txBytesTotal;
+				hasAny = true;
+			}
+			if (iface.rxBytesTotal !== null) {
+				rx += iface.rxBytesTotal;
+				hasAny = true;
+			}
+		}
+		if (!hasAny) return '';
+		return `${t('common.total')}: ↑ ${formatBytes(tx)} / ↓ ${formatBytes(rx)}`;
+	}
+
 	function splitValueUnit(formatted: string): { num: string; unit: string } {
 		const idx = formatted.indexOf(' ');
 		if (idx === -1) return { num: formatted, unit: '' };
@@ -209,39 +230,53 @@
 			? 'text-right'
 			: 'text-left'}"
 	>
-		<button
-			type="button"
-			onclick={() => toggleSort(field)}
-			title={t('common.sortBy')}
-			class="inline-flex items-center gap-1 rounded transition-colors hover:text-ink {tableSortField ===
-			field
-				? 'text-ink'
-				: 'text-ink-muted'}"
-		>
-			<span>{label}</span>
-			{#if tableSortField === field}
-				{#if tableSortDir === 'asc'}
-					<ArrowUp class="size-3" />
-				{:else}
-					<ArrowDown class="size-3" />
-				{/if}
-			{:else}
-				<CaretSort class="size-3 opacity-0 transition-opacity group-hover/th:opacity-60" />
-			{/if}
-		</button>
+		<Tooltip text={t('common.sortBy')} side="top">
+			{#snippet trigger({ props })}
+				<button
+					{...props}
+					type="button"
+					onclick={() => toggleSort(field)}
+					class="inline-flex items-center gap-1 rounded transition-colors hover:text-ink {tableSortField ===
+					field
+						? 'text-ink'
+						: 'text-ink-muted'}"
+				>
+					<span>{label}</span>
+					{#if tableSortField === field}
+						{#if tableSortDir === 'asc'}
+							<ArrowUp class="size-3" />
+						{:else}
+							<ArrowDown class="size-3" />
+						{/if}
+					{:else}
+						<CaretSort class="size-3 opacity-0 transition-opacity group-hover/th:opacity-60" />
+					{/if}
+				</button>
+			{/snippet}
+		</Tooltip>
 	</th>
 {/snippet}
 
-<div class="space-y-7 pb-10">
+<div in:fadeTransition={{ duration: 140 }} class="space-y-7 pb-10">
 	{#if loadError && !isReady}
 		<div
-			class="flex items-center justify-between rounded-md border border-line bg-status-error-bg/40 px-4 py-3 text-[13px]"
+			role="alert"
+			class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-status-error-bg/40 px-4 py-3 text-[13px]"
 		>
-			<span class="text-status-error">{loadError}</span>
+			<div class="flex min-w-0 items-center gap-2">
+				{#if beszelStore.errorCode}
+					<code
+						class="shrink-0 rounded bg-status-error-bg px-1.5 py-0.5 font-mono text-[11px] font-medium text-status-error"
+					>
+						{beszelStore.errorCode}
+					</code>
+				{/if}
+				<span class="text-status-error">{beszelStore.errorMessage ?? loadError}</span>
+			</div>
 			<button
 				type="button"
 				onclick={() => beszelStore.retry()}
-				class="inline-flex items-center gap-1.5 rounded border border-line bg-surface px-2.5 py-1 text-xs text-ink hover:bg-surface-hover"
+				class="inline-flex shrink-0 items-center gap-1.5 rounded border border-line bg-surface px-2.5 py-1 text-xs text-ink hover:bg-surface-hover"
 			>
 				<Reload class="size-3" />
 				{t('common.retry')}
@@ -816,9 +851,15 @@
 												class="px-2.5 py-1.5 text-right font-num text-[11px] whitespace-nowrap text-ink-secondary tabular-nums"
 											>
 												{#if node.network.txBytesPerSecond !== null || node.network.rxBytesPerSecond !== null}
-													<span>↑ {formatRate(node.network.txBytesPerSecond)}</span>
-													<span class="mx-1 text-ink-muted">/</span>
-													<span>↓ {formatRate(node.network.rxBytesPerSecond)}</span>
+													<Tooltip text={networkTotalTooltip(node)} side="top">
+														{#snippet trigger({ props })}
+															<span {...props}>
+																<span>↑ {formatRate(node.network.txBytesPerSecond)}</span>
+																<span class="mx-1 text-ink-muted">/</span>
+																<span>↓ {formatRate(node.network.rxBytesPerSecond)}</span>
+															</span>
+														{/snippet}
+													</Tooltip>
 												{:else}
 													<span class="text-ink-muted">—</span>
 												{/if}

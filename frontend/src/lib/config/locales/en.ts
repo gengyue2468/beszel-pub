@@ -77,6 +77,8 @@ export const en = {
 	'sort.asc': 'Asc',
 	'sort.desc': 'Desc',
 	'sort.tooltip': 'Sort: {label} ({dir})',
+	'sort.itemTooltip': 'Sort by {label} ({dir})',
+	'sort.itemTooltipToggle': 'Click again to reverse',
 
 	// Status labels
 	'status.up': 'Up',
@@ -146,6 +148,7 @@ export const en = {
 	'system.temp': 'Temp',
 	'system.gpu': 'GPU',
 	'system.vram': 'VRAM',
+	'system.battery': 'Battery',
 	'system.buffCache': 'Buff / Cache',
 	'system.statMin': 'Min',
 	'system.statAvg': 'Avg',
@@ -232,6 +235,10 @@ export const en = {
 	'monitors.loadingTargets': 'Loading targets…',
 	'monitors.noTargetsMatch': 'No targets match "{query}"',
 	'monitors.noMonitors': 'No network monitors available',
+	'monitors.intervalTooltip': 'Probe interval: {seconds}s',
+	'monitors.rangeAvg': '{range} Avg',
+	'monitors.rangeMinMax': '{range} Min / Max',
+	'monitors.rangeLoss': '{range} Loss',
 
 	// Operating systems page
 	'os.title': 'Operating systems',

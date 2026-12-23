@@ -79,6 +79,8 @@ export const zhCN: Record<MessageKey, string> = {
 	'sort.asc': '升序',
 	'sort.desc': '降序',
 	'sort.tooltip': '排序：{label}（{dir}）',
+	'sort.itemTooltip': '按{label}排序（{dir}）',
+	'sort.itemTooltipToggle': '再次点击切换顺序',
 
 	// Status labels
 	'status.up': '在线',
@@ -148,6 +150,7 @@ export const zhCN: Record<MessageKey, string> = {
 	'system.temp': '温度',
 	'system.gpu': 'GPU',
 	'system.vram': '显存',
+	'system.battery': '电量',
 	'system.buffCache': '缓存',
 	'system.statMin': '最低',
 	'system.statAvg': '平均',
@@ -234,6 +237,10 @@ export const zhCN: Record<MessageKey, string> = {
 	'monitors.loadingTargets': '正在加载目标…',
 	'monitors.noTargetsMatch': '没有匹配“{query}”的目标',
 	'monitors.noMonitors': '暂无网络监控',
+	'monitors.intervalTooltip': '探测间隔：{seconds}s',
+	'monitors.rangeAvg': '{range} 平均',
+	'monitors.rangeMinMax': '{range} 最小 / 最大',
+	'monitors.rangeLoss': '{range} 丢包',
 
 	// Operating systems page
 	'os.title': '操作系统',

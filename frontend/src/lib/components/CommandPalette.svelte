@@ -24,6 +24,7 @@
 	import {
 		collapseHeight as collapseY,
 		fadeTransition as overlayTransition,
+		modShortcut,
 		scaleFadeTransition as panelTransition,
 		slideFadeX as previewPaneTransition
 	} from '#lib/utils/ui.js';
@@ -325,7 +326,11 @@
 															{/snippet}
 														</Tooltip>
 														<span class="h-3.5 w-px bg-line-subtle" aria-hidden="true"></span>
-														<Tooltip text={t('common.openInNewTab')} side="bottom">
+														<Tooltip
+															text={t('common.openInNewTab')}
+															shortcut={modShortcut('Enter')}
+															side="bottom"
+														>
 															{#snippet trigger({ props: tipProps })}
 																<a
 																	{...tipProps}

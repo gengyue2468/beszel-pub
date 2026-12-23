@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui';
+	import { SkeletonBox } from 'skullet/svelte';
 	import { ArrowDown, ArrowUp, CaretSort, MagnifyingGlass } from 'svelte-radix';
 	import SidePeekButton from '#lib/components/SidePeekButton.svelte';
 	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
@@ -19,7 +20,7 @@
 	} from '#lib';
 	import { formatPercent, statusBadgeClass, statusLabel } from '#lib/utils/format.js';
 	import { formatLastSeen } from '#lib/utils/time.js';
-	import { scaleFadeTransition } from '#lib/utils/ui.js';
+	import { fadeTransition, scaleFadeTransition } from '#lib/utils/ui.js';
 
 	interface Props {
 		title: string;
@@ -75,7 +76,7 @@
 	}
 </script>
 
-<div class="space-y-5 pb-10">
+<div in:fadeTransition={{ duration: 140 }} class="space-y-5 pb-10">
 	<section class="space-y-2.5">
 		<div class="flex min-w-0 items-center justify-between gap-2">
 			<h1 class="min-w-0 truncate text-lg font-semibold tracking-tight text-ink">{title}</h1>
@@ -182,7 +183,26 @@
 			</div>
 		</div>
 
-		{#if visibleNodes.length === 0}
+		{#if beszelStore.loading && nodes.length === 0}
+			<div class="divide-y divide-line-subtle">
+				{#each [0, 1, 2, 3, 4] as rowIdx (rowIdx)}
+					<div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+						<div class="flex items-center gap-2">
+							<SkeletonBox
+								width={rowIdx % 2 === 0 ? '132px' : '108px'}
+								height="13px"
+								radius="3px"
+							/>
+							<SkeletonBox width="48px" height="16px" radius="3px" />
+						</div>
+						<div class="flex items-center gap-3">
+							<SkeletonBox width="38px" height="18px" radius="3px" />
+							<SkeletonBox width="56px" height="12px" radius="3px" />
+						</div>
+					</div>
+				{/each}
+			</div>
+		{:else if visibleNodes.length === 0}
 			<div class="flex flex-col items-center gap-2 px-3.5 py-8 text-center text-xs text-ink-muted">
 				{#if query.trim()}
 					<p>{t('home.noServersMatch', { query: query.trim() })}</p>

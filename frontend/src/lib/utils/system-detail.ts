@@ -56,7 +56,8 @@ export function nodeToStatsPoint(node: BeszelNode, createdAt: string): BeszelSta
 		network: node.network,
 		diskIo: node.diskIo,
 		temperaturesCelsius: node.temperaturesCelsius,
-		gpus: node.gpus ?? null
+		gpus: node.gpus ?? null,
+		battery: node.battery ?? null
 	};
 }
 
@@ -96,7 +97,14 @@ export function buildChartHistory(
 		}
 		if (point.gpus) {
 			for (const [key, gpu] of Object.entries(point.gpus)) {
-				if (gpu.usagePercent !== null) gpuKeys.add(key);
+				if (
+					gpu.usagePercent !== null ||
+					(gpu.memoryUsedBytes !== null &&
+						gpu.memoryTotalBytes !== null &&
+						gpu.memoryTotalBytes > 0)
+				) {
+					gpuKeys.add(key);
+				}
 			}
 		}
 	}
@@ -309,21 +317,47 @@ export function buildChartConfig(
 			};
 		}
 		case 'gpu': {
-			const palette = ['#9a6dd7', '#529cca', '#4dab9a', '#ffa344', '#ff7369'];
+			const utilPalette = ['#9a6dd7', '#529cca', '#4dab9a', '#ffa344', '#ff7369'];
+			const vramPalette = ['#4dab9a', '#ffa344', '#e255a1', '#529cca', '#cb912f'];
+			const series: MetricChartSeries[] = [];
+			gpuKeys.slice(0, 4).forEach((key, idx) => {
+				const name =
+					node?.gpus?.[key]?.name ??
+					points.find((p) => p.gpus?.[key]?.name)?.gpus?.[key]?.name ??
+					`GPU ${key}`;
+				const utilValues = points.map((point) => point.gpus?.[key]?.usagePercent ?? null);
+				if (utilValues.some((v) => v !== null)) {
+					series.push({
+						label: name,
+						color: utilPalette[idx % utilPalette.length],
+						fill: gpuKeys.length === 1 ? 'rgba(154, 109, 215, 0.14)' : undefined,
+						values: utilValues
+					});
+				}
+				const vramValues = points.map((point) => {
+					const g = point.gpus?.[key];
+					if (!g || g.memoryUsedBytes === null || !g.memoryTotalBytes || g.memoryTotalBytes <= 0) {
+						return null;
+					}
+					return Math.max(0, Math.min(100, (g.memoryUsedBytes / g.memoryTotalBytes) * 100));
+				});
+				if (vramValues.some((v) => v !== null)) {
+					series.push({
+						label: `${name} / ${t('system.vram')}`,
+						color: vramPalette[idx % vramPalette.length],
+						values: vramValues,
+						formatPoint: (pIdx) => {
+							const g = points[pIdx]?.gpus?.[key];
+							const pct = vramValues[pIdx];
+							if (pct === null || !g) return '—';
+							return `${formatBytes(g.memoryUsedBytes)} / ${formatBytes(g.memoryTotalBytes)} (${formatPercent(pct)})`;
+						}
+					});
+				}
+			});
 			return {
 				format: 'percent',
-				series: gpuKeys.slice(0, 5).map((key, idx) => {
-					const name =
-						node?.gpus?.[key]?.name ??
-						points.find((p) => p.gpus?.[key]?.name)?.gpus?.[key]?.name ??
-						`GPU ${key}`;
-					return {
-						label: name,
-						color: palette[idx % palette.length],
-						fill: gpuKeys.length === 1 ? 'rgba(154, 109, 215, 0.14)' : undefined,
-						values: points.map((point) => point.gpus?.[key]?.usagePercent ?? null)
-					};
-				})
+				series
 			};
 		}
 		default:

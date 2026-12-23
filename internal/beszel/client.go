@@ -33,7 +33,28 @@ const (
 	maxMonitorStatsFetch = 4000
 	statsFetchTimeout    = 30 * time.Second
 	maxStatsFetches      = 16
+	statsSlotWait        = 8 * time.Second
 )
+
+// acquireStatsSlot queues briefly for an upstream fetch slot instead of failing
+// immediately, so bursts (e.g. a page loading many series) are smoothed out.
+func (c *Client) acquireStatsSlot(ctx context.Context) bool {
+	select {
+	case c.statsSlots <- struct{}{}:
+		return true
+	default:
+	}
+	timer := time.NewTimer(statsSlotWait)
+	defer timer.Stop()
+	select {
+	case c.statsSlots <- struct{}{}:
+		return true
+	case <-timer.C:
+		return false
+	case <-ctx.Done():
+		return false
+	}
+}
 
 var allowedStatsTypes = map[string]struct{}{
 	"1m":   {},
@@ -214,6 +235,7 @@ func (c *Client) Snapshot(ctx context.Context) (Snapshot, error) {
 			n.Filesystems = metrics.Filesystems
 			n.TemperaturesCelsius = metrics.TemperaturesCelsius
 			n.GPUs = metrics.GPUs
+			n.Battery = metrics.Battery
 		}
 		result.GeneratedAt = c.now().UTC().Format("2006-01-02T15:04:05.000Z")
 	}
@@ -256,13 +278,11 @@ func (c *Client) SystemStats(ctx context.Context, systemID, statsType string, li
 	if !leader {
 		return awaitStatsCall(ctx, call)
 	}
-	select {
-	case c.statsSlots <- struct{}{}:
-		defer func() { <-c.statsSlots }()
-	default:
+	if !c.acquireStatsSlot(ctx) {
 		c.finishStatsCall(cacheKey, call, SystemStatsResponse{}, ErrTooManyStatsRequests)
 		return SystemStatsResponse{}, ErrTooManyStatsRequests
 	}
+	defer func() { <-c.statsSlots }()
 
 	// The shared upstream request must outlive the caller that happened to start
 	// it: a canceled leader would otherwise fail every concurrent waiter.
@@ -314,6 +334,7 @@ func (c *Client) SystemStats(ctx context.Context, systemID, statsType string, li
 			DiskIO:               metrics.DiskIO,
 			TemperaturesCelsius:  metrics.TemperaturesCelsius,
 			GPUs:                 metrics.GPUs,
+			Battery:              metrics.Battery,
 		})
 	}
 
@@ -374,13 +395,11 @@ func (c *Client) MonitorStats(ctx context.Context, systemID, statsType string, l
 	if !leader {
 		return awaitStatsCall(ctx, call)
 	}
-	select {
-	case c.statsSlots <- struct{}{}:
-		defer func() { <-c.statsSlots }()
-	default:
+	if !c.acquireStatsSlot(ctx) {
 		c.finishMonitorStatsCall(cacheKey, call, MonitorStatsResponse{}, ErrTooManyStatsRequests)
 		return MonitorStatsResponse{}, ErrTooManyStatsRequests
 	}
+	defer func() { <-c.statsSlots }()
 
 	fetchCtx, cancelFetch := context.WithTimeout(context.Background(), statsFetchTimeout)
 	defer cancelFetch()
@@ -995,6 +1014,16 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 
 	nodes := make([]Node, len(systems))
 	if len(systems) > 0 {
+		var prevByID map[string]Node
+		c.cacheMu.Lock()
+		if c.cachedSnapshot != nil {
+			prevByID = make(map[string]Node, len(c.cachedSnapshot.Nodes))
+			for _, prevNode := range c.cachedSnapshot.Nodes {
+				prevByID[prevNode.ID] = prevNode
+			}
+		}
+		c.cacheMu.Unlock()
+
 		workers := min(4, len(systems))
 		var (
 			nextIdx   int
@@ -1023,12 +1052,49 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 					idxMu.Unlock()
 
 					sys := systems[i]
+					info := asObject(sys.record["info"])
+					detail := detailsBySys[sys.id]
+
+					status := "unknown"
+					if rawStatus := parseText(sys.record["status"]); rawStatus != nil {
+						switch strings.ToLower(*rawStatus) {
+						case "up", "down", "paused", "pending":
+							status = strings.ToLower(*rawStatus)
+						}
+					}
+					updatedAt := parseTimestamp(sys.record["updated"])
+
+					nodeMonitors := monitorsBySys[sys.id]
+					if nodeMonitors == nil {
+						nodeMonitors = []NetworkMonitor{}
+					}
+
+					if status != "up" && prevByID != nil {
+						if prev, ok := prevByID[sys.id]; ok &&
+							updatedAt != nil && prev.UpdatedAt != nil && *updatedAt == *prev.UpdatedAt {
+							reused := cloneNode(prev)
+							reused.Name = parseText(sys.record["name"])
+							reused.Status = status
+							reused.UpdatedAt = updatedAt
+							reused.OS = firstNonNil(parseText(detail["os_name"]), parseText(info["o"]))
+							reused.Kernel = firstNonNil(parseText(detail["kernel"]), parseText(info["k"]))
+							reused.Arch = parseText(detail["arch"])
+							reused.CPUModel = firstNonNil(parseText(detail["cpu"]), parseText(info["m"]))
+							reused.Cores = firstNonNil(parseInteger(detail["cores"], 1, maxSafeInteger), parseInteger(info["c"], 1, maxSafeInteger))
+							reused.Threads = firstNonNil(parseInteger(detail["threads"], 1, maxSafeInteger), parseInteger(info["t"], 1, maxSafeInteger))
+							reused.Sockets = parseInteger(detail["sockets"], 1, maxSafeInteger)
+							reused.Monitors = nodeMonitors
+							nodes[i] = reused
+							continue
+						}
+					}
+
 					params := url.Values{
 						"page":    {"1"},
 						"perPage": {"1"},
 						"sort":    {"-created,-id"},
 						"filter":  {fmt.Sprintf(`system="%s" && type="1m"`, sys.id)},
-						"fields":  {"created,stats.b,stats.ns,stats.nr,stats.ni,stats.mem,stats.m,stats.mu,stats.mb,stats.d,stats.du,stats.swap,stats.s,stats.su,stats.cpus,stats.cpub,stats.dio,stats.diot,stats.dios,stats.efs,stats.t,stats.g"},
+						"fields":  {"created,stats.b,stats.ns,stats.nr,stats.ni,stats.mem,stats.m,stats.mu,stats.mb,stats.d,stats.du,stats.swap,stats.s,stats.su,stats.cpus,stats.cpub,stats.dio,stats.diot,stats.dios,stats.efs,stats.t,stats.g,stats.bat"},
 					}
 					res, err := c.getPage(workerCtx, "system_stats", params)
 					if err != nil {
@@ -1045,16 +1111,6 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 					if len(res.Items) > 0 {
 						sample = res.Items[0]
 					}
-					info := asObject(sys.record["info"])
-					detail := detailsBySys[sys.id]
-
-					status := "unknown"
-					if rawStatus := parseText(sys.record["status"]); rawStatus != nil {
-						switch strings.ToLower(*rawStatus) {
-						case "up", "down", "paused", "pending":
-							status = strings.ToLower(*rawStatus)
-						}
-					}
 
 					var sampleStats any
 					var sampleCreated *string
@@ -1066,16 +1122,11 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 					caps := normalizeCapacities(sampleStats)
 					metrics := normalizeSystemMetrics(sampleStats, info)
 
-					nodeMonitors := monitorsBySys[sys.id]
-					if nodeMonitors == nil {
-						nodeMonitors = []NetworkMonitor{}
-					}
-
 					nodes[i] = Node{
 						ID:                   sys.id,
 						Name:                 parseText(sys.record["name"]),
 						Status:               status,
-						UpdatedAt:            parseTimestamp(sys.record["updated"]),
+						UpdatedAt:            updatedAt,
 						OS:                   firstNonNil(parseText(detail["os_name"]), parseText(info["o"])),
 						Kernel:               firstNonNil(parseText(detail["kernel"]), parseText(info["k"])),
 						Arch:                 parseText(detail["arch"]),
@@ -1099,6 +1150,7 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 						Filesystems:          metrics.Filesystems,
 						TemperaturesCelsius:  metrics.TemperaturesCelsius,
 						GPUs:                 metrics.GPUs,
+						Battery:              metrics.Battery,
 						UptimeSeconds:        parseNonNegInt(info["u"]),
 						LoadAverage:          parseLoadAverage(info["la"]),
 						AgentVersion:         parseText(info["v"]),

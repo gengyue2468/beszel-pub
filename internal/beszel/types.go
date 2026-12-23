@@ -102,6 +102,12 @@ type GPUData struct {
 	TemperatureCelsius *float64 `json:"temperatureCelsius"`
 }
 
+// BatteryData holds battery charge percentage and state code reported by Beszel.
+type BatteryData struct {
+	Percent *float64 `json:"percent"`
+	State   *int64   `json:"state"`
+}
+
 // Node represents a single monitored system in Beszel.
 type Node struct {
 	ID                   string              `json:"id"`
@@ -131,6 +137,7 @@ type Node struct {
 	Filesystems          []Filesystem        `json:"filesystems"`
 	TemperaturesCelsius  map[string]*float64 `json:"temperaturesCelsius"`
 	GPUs                 map[string]GPUData  `json:"gpus"`
+	Battery              *BatteryData        `json:"battery,omitempty"`
 	UptimeSeconds        *int64              `json:"uptimeSeconds"`
 	LoadAverage          *[3]float64         `json:"loadAverage"`
 	AgentVersion         *string             `json:"agentVersion"`
@@ -163,6 +170,7 @@ type StatsPoint struct {
 	DiskIO               *DiskIO             `json:"diskIo"`
 	TemperaturesCelsius  map[string]*float64 `json:"temperaturesCelsius"`
 	GPUs                 map[string]GPUData  `json:"gpus"`
+	Battery              *BatteryData        `json:"battery,omitempty"`
 }
 
 // SystemStatsResponse is returned by the historical system stats endpoint.
@@ -294,6 +302,12 @@ func cloneNode(n Node) Node {
 				PowerWatts:         clonePtr(g.PowerWatts),
 				TemperatureCelsius: clonePtr(g.TemperatureCelsius),
 			}
+		}
+	}
+	if n.Battery != nil {
+		out.Battery = &BatteryData{
+			Percent: clonePtr(n.Battery.Percent),
+			State:   clonePtr(n.Battery.State),
 		}
 	}
 

@@ -36,6 +36,7 @@
 		EASE_OUT_EXPO,
 		SIDEBAR_WIDTH,
 		collapseHeight,
+		modShortcut,
 		scaleFadeTransition,
 		slideFadeX
 	} from '#lib/utils/ui.js';
@@ -142,6 +143,21 @@
 		appStore.getState().toggleGroupCollapsed(groupId);
 	}
 
+	function sortItemTooltip(opt: SidebarSortOption): string {
+		const active = sortField === opt.id;
+		const dir = active ? (sortDir === 'asc' ? 'desc' : 'asc') : opt.defaultDir;
+		const dirLabel =
+			opt.id === 'name'
+				? dir === 'asc'
+					? 'A–Z'
+					: 'Z–A'
+				: dir === 'asc'
+					? t('sort.asc')
+					: t('sort.desc');
+		const base = t('sort.itemTooltip', { label: t(`sort.${opt.id}`), dir: dirLabel });
+		return active ? `${base}\n${t('sort.itemTooltipToggle')}` : base;
+	}
+
 	function selectSortOption(opt: SidebarSortOption) {
 		const nextDir = sortField === opt.id ? (sortDir === 'asc' ? 'desc' : 'asc') : opt.defaultDir;
 		appStore.getState().setSidebarSort(opt.id, nextDir);
@@ -220,10 +236,30 @@
 		() => updateNavScrollButtons()
 	);
 
+	function isEditableTarget(target: EventTarget | null): boolean {
+		if (!(target instanceof HTMLElement)) return false;
+		const tag = target.tagName;
+		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+	}
+
 	function handleWindowKeydown(event: KeyboardEvent) {
-		if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+		const key = event.key.toLowerCase();
+		if ((event.ctrlKey || event.metaKey) && key === 'k') {
 			event.preventDefault();
 			onOpenSearch?.();
+			return;
+		}
+		if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && key === 'b') {
+			if (isEditableTarget(event.target)) return;
+			event.preventDefault();
+			onToggle();
+			return;
+		}
+		if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key === '[') {
+			if (isEditableTarget(event.target)) return;
+			if (document.querySelector('[role="dialog"]')) return;
+			event.preventDefault();
+			onToggle();
 		}
 	}
 </script>
@@ -363,7 +399,7 @@
 	{#if !isFloating}
 		<div class="flex h-9 shrink-0 items-center px-2.5">
 			<Skeleton id="sidebar-toggle" loading={isInitialLoading} label={t('sidebar.loadingSidebar')}>
-				<Tooltip text={t('layout.closeSidebar')} side="right">
+				<Tooltip text={t('layout.closeSidebar')} shortcut="{modShortcut('B')} / [" side="right">
 					{#snippet trigger({ props })}
 						<button
 							{...props}
@@ -383,19 +419,26 @@
 	<!-- Command palette search trigger -->
 	<div class="px-2.5 pb-2.5 {isFloating ? 'pt-2.5' : ''}">
 		<Skeleton id="sidebar-search" loading={isInitialLoading}>
-			<button
-				type="button"
-				onclick={() => onOpenSearch?.()}
-				aria-label={t('sidebar.openQuickSearch')}
-				class="skullet-block flex w-full items-center justify-between gap-2 rounded-md border border-line bg-surface-hover/60 px-2.5 py-1 text-left transition-colors hover:border-line-strong hover:bg-surface"
-			>
-				<span class="truncate text-[13px] text-ink-muted">{t('sidebar.searchPlaceholder')}</span>
-				<kbd
-					class="shrink-0 rounded-sm bg-surface-hover px-1.5 py-0.5 font-mono text-[11px] leading-none text-ink-muted"
-				>
-					Ctrl+K
-				</kbd>
-			</button>
+			<Tooltip text={t('sidebar.openQuickSearch')} shortcut={modShortcut('K')} side="right">
+				{#snippet trigger({ props })}
+					<button
+						{...props}
+						type="button"
+						onclick={() => onOpenSearch?.()}
+						aria-label={t('sidebar.openQuickSearch')}
+						class="skullet-block flex w-full items-center justify-between gap-2 rounded-md border border-line bg-surface-hover/60 px-2.5 py-1 text-left transition-colors hover:border-line-strong hover:bg-surface"
+					>
+						<span class="truncate text-[13px] text-ink-muted">
+							{t('sidebar.searchPlaceholder')}
+						</span>
+						<kbd
+							class="shrink-0 rounded-sm bg-surface-hover px-1.5 py-0.5 font-mono text-[11px] leading-none text-ink-muted"
+						>
+							{modShortcut('K')}
+						</kbd>
+					</button>
+				{/snippet}
+			</Tooltip>
 		</Skeleton>
 	</div>
 
@@ -530,23 +573,28 @@
 										</p>
 										{#each SIDEBAR_SORT_OPTIONS as opt (opt.id)}
 											{@const active = sortField === opt.id}
-											<DropdownMenu.Item
-												onSelect={() => selectSortOption(opt)}
-												class="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1 transition-colors outline-none data-highlighted:bg-surface-hover {active
-													? 'font-medium text-ink'
-													: 'text-ink-secondary data-highlighted:text-ink'}"
-											>
-												<span>{t(`sort.${opt.id}`)}</span>
-												{#if active}
-													<span class="inline-flex items-center text-accent">
-														{#if sortDir === 'asc'}
-															<ArrowUp class="size-3" />
-														{:else}
-															<ArrowDown class="size-3" />
+											<Tooltip text={sortItemTooltip(opt)} side="right">
+												{#snippet trigger({ props: itemTipProps })}
+													<DropdownMenu.Item
+														{...itemTipProps}
+														onSelect={() => selectSortOption(opt)}
+														class="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1 transition-colors outline-none data-highlighted:bg-surface-hover {active
+															? 'font-medium text-ink'
+															: 'text-ink-secondary data-highlighted:text-ink'}"
+													>
+														<span>{t(`sort.${opt.id}`)}</span>
+														{#if active}
+															<span class="inline-flex items-center text-accent">
+																{#if sortDir === 'asc'}
+																	<ArrowUp class="size-3" />
+																{:else}
+																	<ArrowDown class="size-3" />
+																{/if}
+															</span>
 														{/if}
-													</span>
-												{/if}
-											</DropdownMenu.Item>
+													</DropdownMenu.Item>
+												{/snippet}
+											</Tooltip>
 										{/each}
 									</div>
 								</div>

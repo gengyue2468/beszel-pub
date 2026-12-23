@@ -52,49 +52,62 @@
 		const refSec = Math.floor((Number.isFinite(refMs) ? refMs : Date.now()) / 1000);
 		return `${t('system.bootTime')}: ${formatHktDateTime(refSec - node.uptimeSeconds)}`;
 	});
+	const isOffline = $derived(node !== null && node.status !== 'up');
 </script>
 
 <section
 	aria-label={t('system.liveMetrics')}
 	class="grid grid-cols-2 divide-x divide-y divide-line-subtle overflow-hidden rounded-md border border-line-subtle bg-surface-secondary/35 sm:grid-cols-4 lg:grid-cols-7 lg:divide-y-0"
 >
-	<StatCard label={t('system.cpu')} {loading}>{formatPercent(node?.cpuPercent)}</StatCard>
+	<div class={isOffline ? 'opacity-60' : ''}>
+		<StatCard label={t('system.cpu')} {loading}>{formatPercent(node?.cpuPercent)}</StatCard>
+	</div>
 
-	<StatCard label={t('system.memory')} title={memoryTitle} {loading}>
-		{formatPercent(node?.memoryPercent)}
-	</StatCard>
+	<div class={isOffline ? 'opacity-60' : ''}>
+		<StatCard label={t('system.memory')} title={memoryTitle} {loading}>
+			{formatPercent(node?.memoryPercent)}
+		</StatCard>
+	</div>
 
-	<StatCard label={t('system.disk')} title={diskTitle} {loading}>
-		{formatPercent(node?.diskPercent)}
-	</StatCard>
+	<div class={isOffline ? 'opacity-60' : ''}>
+		<StatCard label={t('system.disk')} title={diskTitle} {loading}>
+			{formatPercent(node?.diskPercent)}
+		</StatCard>
+	</div>
 
-	<StatCard label={t('system.swap')} title={swapTitle} {loading}>
-		{swapPct !== null ? formatPercent(swapPct) : '—'}
-	</StatCard>
+	<div class={isOffline ? 'opacity-60' : ''}>
+		<StatCard label={t('system.swap')} title={swapTitle} {loading}>
+			{swapPct !== null ? formatPercent(swapPct) : '—'}
+		</StatCard>
+	</div>
 
-	<StatCard label={t('system.network')} title={networkTitle} skeletonWidth="64px" {loading}>
-		{hasNetworkRate && node
-			? formatRate((node.network.txBytesPerSecond ?? 0) + (node.network.rxBytesPerSecond ?? 0))
-			: '—'}
-	</StatCard>
+	<div class={isOffline ? 'opacity-60' : ''}>
+		<StatCard label={t('system.network')} title={networkTitle} skeletonWidth="64px" {loading}>
+			{hasNetworkRate && node
+				? formatRate((node.network.txBytesPerSecond ?? 0) + (node.network.rxBytesPerSecond ?? 0))
+				: '—'}
+		</StatCard>
+	</div>
 
-	<StatCard
-		label={t('system.load')}
-		title={formatLoadTooltip(node?.loadAverage)}
-		skeletonWidth="72px"
-		{loading}
-	>
-		{#if node?.loadAverage}
-			<span class="inline-flex items-baseline gap-1 truncate">
-				<span>{formatLoad(node.loadAverage)}</span>
-				<span class="text-[11px] font-normal text-ink-muted">
-					/ {node.loadAverage[1].toFixed(2)} / {node.loadAverage[2].toFixed(2)}
+	<div class={isOffline ? 'opacity-60' : ''}>
+		<StatCard
+			label={t('system.load')}
+			title={formatLoadTooltip(node?.loadAverage)}
+			skeletonWidth="72px"
+			{loading}
+		>
+			{#if node?.loadAverage}
+				<span class="inline-flex items-baseline gap-1 truncate">
+					<span>{formatLoad(node.loadAverage)}</span>
+					<span class="text-[11px] font-normal text-ink-muted">
+						/ {node.loadAverage[1].toFixed(2)} / {node.loadAverage[2].toFixed(2)}
+					</span>
 				</span>
-			</span>
-		{:else}
-			—
-		{/if}
-	</StatCard>
+			{:else}
+				—
+			{/if}
+		</StatCard>
+	</div>
 
 	{#if node && node.status !== 'up' && node.updatedAt}
 		<StatCard

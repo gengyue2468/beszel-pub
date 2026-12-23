@@ -14,13 +14,13 @@
 		HamburgerMenu,
 		MagnifyingGlass,
 		Moon,
+		Reload,
 		Sun
 	} from 'svelte-radix';
 	import faviconLight from '#lib/assets/favicon.ico';
 	import faviconDark from '#lib/assets/favicon-dark.ico';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import BreadcrumbNav from '#lib/components/BreadcrumbNav.svelte';
-	import SharePopover from '#lib/components/SharePopover.svelte';
 	import Toaster from '#lib/ui/toaster/Toaster.svelte';
 	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import {
@@ -44,12 +44,15 @@
 		toast,
 		type MessageKey,
 		type NavId,
+		type NavItem,
+		type SidebarGroup,
 		type ThemeMode
 	} from '#lib';
 	import {
 		EASE_OUT_EXPO,
 		SKULLET_THEME,
 		fadeTransition,
+		modShortcut,
 		scaleFadeTransition
 	} from '#lib/utils/ui.js';
 
@@ -67,12 +70,46 @@
 	let sidebarPeeking = $state(false);
 	let activeNav = $state<NavId>('home');
 	let commandOpen = $state(false);
+	let shareOpen = $state(false);
+	let moreOpen = $state(false);
+
+	function handleShellKeydown(event: KeyboardEvent) {
+		if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+		const key = event.key.toLowerCase();
+		if (key !== 's' && key !== 'm') return;
+		const el = event.target as HTMLElement | null;
+		if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+		if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+		event.preventDefault();
+		if (key === 's') openLazyShare();
+		else moreOpen = !moreOpen;
+	}
 	let CommandPaletteComp = $state<Component<{ open: boolean }> | null>(null);
 	let SidePeekComp = $state<Component | null>(null);
+	let SharePopoverComp = $state<Component<{ pageTitle: string; open?: boolean }> | null>(null);
 	let mainEl = $state<HTMLElement | null>(null);
 	let peekCloseTimer: ReturnType<typeof setTimeout> | null = null;
 	let bannerVisible = $state(true);
 	let lastScrollTop = 0;
+
+	function preloadSharePopover() {
+		if (!SharePopoverComp) {
+			void import('#lib/components/SharePopover.svelte').then((m) => {
+				SharePopoverComp = m.default;
+			});
+		}
+	}
+
+	function openLazyShare() {
+		if (SharePopoverComp) {
+			shareOpen = !shareOpen;
+			return;
+		}
+		void import('#lib/components/SharePopover.svelte').then((m) => {
+			SharePopoverComp = m.default;
+			shareOpen = true;
+		});
+	}
 
 	$effect(() => {
 		if (commandOpen && !CommandPaletteComp) {
@@ -93,14 +130,40 @@
 	const sidebarOpen = $derived(isMobile ? mobileDrawerOpen : appState.state.sidebarOpen);
 	const fullWidth = $derived(appState.state.fullWidth);
 
-	const navItems = $derived(buildNavItems(beszelStore.nodes));
-	const sidebarGroups = $derived(
-		buildSidebarGroups(
-			beszelStore.nodes,
-			appState.state.sidebarSortField,
-			appState.state.sidebarSortDir
-		)
-	);
+	let cachedNavKey = '';
+	let cachedNavItems: NavItem[] = [];
+	const navItems = $derived.by<NavItem[]>(() => {
+		const nodes = beszelStore.nodes;
+		const key = `${i18n.locale}|${nodes.length}|${nodes.some((n) => n.monitors.length > 0) ? 1 : 0}`;
+		if (key === cachedNavKey) return cachedNavItems;
+		cachedNavKey = key;
+		cachedNavItems = buildNavItems(nodes);
+		return cachedNavItems;
+	});
+
+	let cachedSidebarKey = '';
+	let cachedSidebarGroups: SidebarGroup[] = [];
+	const sidebarGroups = $derived.by<SidebarGroup[]>(() => {
+		const nodes = beszelStore.nodes;
+		const sortField = appState.state.sidebarSortField;
+		const sortDir = appState.state.sidebarSortDir;
+		if (sortField === 'name') {
+			const sig =
+				`${i18n.locale}|${sortDir}|` +
+				nodes
+					.map(
+						(n) =>
+							`${n.id}:${n.name ?? ''}:${n.os ?? ''}:${n.monitors.map((m) => m.target ?? m.id).join(',')}`
+					)
+					.join(';');
+			if (sig === cachedSidebarKey) return cachedSidebarGroups;
+			cachedSidebarKey = sig;
+			cachedSidebarGroups = buildSidebarGroups(nodes, sortField, sortDir);
+			return cachedSidebarGroups;
+		}
+		cachedSidebarKey = '';
+		return buildSidebarGroups(nodes, sortField, sortDir);
+	});
 	const activeItemId = $derived(activeItemIdFromPathname(page.url.pathname));
 
 	const breadcrumbRoot = $derived(
@@ -263,6 +326,7 @@
 	}
 </script>
 
+<svelte:window onkeydown={handleShellKeydown} />
 <SkulletProvider theme={SKULLET_THEME} mode={theme.resolved} reveal="together">
 	<BitsTooltip.Provider delayDuration={300}>
 		<div class="flex h-svh overflow-hidden overscroll-none bg-surface text-ink">
@@ -323,7 +387,11 @@
 				>
 					<div class="flex min-w-0 flex-1 items-center gap-1 text-[13px]">
 						{#if !sidebarOpen || isMobile}
-							<Tooltip text={t('layout.openSidebar')} side="bottom">
+							<Tooltip
+								text={t('layout.openSidebar')}
+								shortcut="{modShortcut('B')} / ["
+								side="bottom"
+							>
 								{#snippet trigger({ props })}
 									<button
 										{...props}
@@ -362,9 +430,42 @@
 							</Tooltip>
 						{/if}
 
-						<SharePopover pageTitle={shareTitle} />
+						{#if SharePopoverComp}
+							<SharePopoverComp pageTitle={shareTitle} bind:open={shareOpen} />
+						{:else}
+							<Tooltip text={t('share.share')} shortcut="S" side="bottom">
+								{#snippet trigger({ props })}
+									<button
+										{...props}
+										type="button"
+										onmouseenter={preloadSharePopover}
+										onfocus={preloadSharePopover}
+										onclick={openLazyShare}
+										aria-label={t('share.share')}
+										class="flex size-6 items-center justify-center rounded text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
+									>
+										<svg
+											viewBox="0 0 16 16"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="1.4"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											class="size-3.5"
+											aria-hidden="true"
+										>
+											<path d="M8 2.25v7.25" />
+											<path d="M5.25 4.75 8 2l2.75 2.75" />
+											<path
+												d="M3.25 8.5v4a1.25 1.25 0 0 0 1.25 1.25h7a1.25 1.25 0 0 0 1.25-1.25v-4"
+											/>
+										</svg>
+									</button>
+								{/snippet}
+							</Tooltip>
+						{/if}
 
-						<Tooltip text={t('common.search')} side="bottom">
+						<Tooltip text={t('common.search')} shortcut={modShortcut('K')} side="bottom">
 							{#snippet trigger({ props })}
 								<button
 									{...props}
@@ -378,8 +479,8 @@
 							{/snippet}
 						</Tooltip>
 
-						<DropdownMenu.Root>
-							<Tooltip text={t('layout.pageOptions')} side="bottom">
+						<DropdownMenu.Root bind:open={moreOpen}>
+							<Tooltip text={t('layout.pageOptions')} shortcut="M" side="bottom">
 								{#snippet trigger({ props: tipProps })}
 									<DropdownMenu.Trigger
 										{...tipProps}
@@ -547,6 +648,33 @@
 						: 'pt-4 sm:pt-6'}"
 				>
 					<div class={fullWidth ? 'w-full' : 'mx-auto w-full max-w-5xl'}>
+						{#if beszelStore.errorMessage && (beszelStore.snapshot !== null || page.url.pathname !== '/')}
+							<div
+								role="alert"
+								class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-status-error-bg/40 px-3.5 py-2.5 text-xs"
+							>
+								<div class="flex min-w-0 items-center gap-2">
+									{#if beszelStore.errorCode}
+										<code
+											class="shrink-0 rounded bg-status-error-bg px-1.5 py-0.5 font-mono text-[11px] font-medium text-status-error"
+										>
+											{beszelStore.errorCode}
+										</code>
+									{/if}
+									<span class="min-w-0 truncate text-status-error">
+										{beszelStore.errorMessage}
+									</span>
+								</div>
+								<button
+									type="button"
+									onclick={() => beszelStore.retry()}
+									class="inline-flex shrink-0 items-center gap-1.5 rounded border border-line bg-surface px-2 py-0.5 text-xs text-ink transition-colors hover:bg-surface-hover"
+								>
+									<Reload class="size-3" />
+									{t('common.retry')}
+								</button>
+							</div>
+						{/if}
 						{@render children()}
 					</div>
 				</main>

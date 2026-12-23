@@ -70,6 +70,11 @@ export interface BeszelGpuData {
 	temperatureCelsius: number | null;
 }
 
+export interface BeszelBatteryData {
+	percent: number | null;
+	state: number | null;
+}
+
 export interface BeszelNode {
 	id: string;
 	name: string | null;
@@ -98,6 +103,7 @@ export interface BeszelNode {
 	filesystems: BeszelFilesystem[] | null;
 	temperaturesCelsius: Record<string, number | null> | null;
 	gpus?: Record<string, BeszelGpuData> | null;
+	battery?: BeszelBatteryData | null;
 	uptimeSeconds: number | null;
 	loadAverage: [number, number, number] | null;
 	agentVersion: string | null;
@@ -152,6 +158,7 @@ export interface BeszelStatsPoint {
 	diskIo: BeszelDiskIo | null;
 	temperaturesCelsius: Record<string, number | null> | null;
 	gpus?: Record<string, BeszelGpuData> | null;
+	battery?: BeszelBatteryData | null;
 }
 
 export interface BeszelSystemStatsResponse {

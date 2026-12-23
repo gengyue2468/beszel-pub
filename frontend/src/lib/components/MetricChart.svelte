@@ -169,7 +169,15 @@
 				y: false
 			},
 			scales: {
-				x: { time: true },
+				x: {
+					time: true,
+					range: (_u, min, max) => {
+						if (liveWindowSeconds && liveWindowSeconds > 0 && Number.isFinite(max)) {
+							return [max - liveWindowSeconds, max];
+						}
+						return [min, max];
+					}
+				},
 				y: {
 					auto: true,
 					range: (_u, min, max) => {

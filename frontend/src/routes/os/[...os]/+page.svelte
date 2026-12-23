@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { SkeletonBox } from 'skullet/svelte';
 	import SystemList from '#lib/components/SystemList.svelte';
 	import { beszelStore, extractOsFamily, siteConfig, t } from '#lib';
+	import { fadeTransition } from '#lib/utils/ui.js';
 
 	const osId = $derived((page.params.os ?? '').split('/')[0]?.trim().toLowerCase() ?? '');
 
@@ -36,9 +38,11 @@
 </svelte:head>
 
 {#if osId}
-	<SystemList {nodes} title={familyLabel} />
+	{#key osId}
+		<SystemList {nodes} title={familyLabel} />
+	{/key}
 {:else}
-	<div class="space-y-5 pb-10">
+	<div in:fadeTransition={{ duration: 140 }} class="space-y-5 pb-10">
 		<section class="space-y-2.5">
 			<h1 class="min-w-0 truncate text-lg font-semibold tracking-tight text-ink">
 				{t('os.title')}
@@ -55,7 +59,16 @@
 				</span>
 			</div>
 
-			{#if families.length === 0}
+			{#if beszelStore.loading && families.length === 0}
+				<div class="divide-y divide-line-subtle">
+					{#each [0, 1, 2] as rowIdx (rowIdx)}
+						<div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+							<SkeletonBox width={rowIdx === 0 ? '96px' : '76px'} height="13px" radius="3px" />
+							<SkeletonBox width="24px" height="12px" radius="3px" />
+						</div>
+					{/each}
+				</div>
+			{:else if families.length === 0}
 				<div class="px-3.5 py-8 text-center text-xs text-ink-muted">
 					{beszelStore.loading ? t('os.loadingSystems') : t('os.noSystems')}
 				</div>

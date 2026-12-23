@@ -3,6 +3,12 @@ import type { TransitionConfig } from 'svelte/transition';
 export const SIDEBAR_WIDTH = 268;
 export const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
+
+export function modShortcut(key: string): string {
+	return IS_MAC ? `⌘${key}` : `Ctrl+${key}`;
+}
+
 export const SKULLET_THEME = {
 	light: {
 		base: 'rgba(55, 53, 47, 0.08)',
