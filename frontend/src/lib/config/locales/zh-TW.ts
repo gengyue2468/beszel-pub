@@ -234,7 +234,6 @@ export const zhTW: Record<MessageKey, string> = {
 
 	// Network monitors page
 	'monitors.title': '網路監控',
-	'monitors.loadingTargets': '正在載入目標…',
 	'monitors.noTargetsMatch': '沒有符合「{query}」的目標',
 	'monitors.noMonitors': '暫無網路監控',
 	'monitors.intervalTooltip': '探測間隔：{seconds}s',

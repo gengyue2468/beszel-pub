@@ -232,7 +232,6 @@ export const en = {
 
 	// Network monitors page
 	'monitors.title': 'Network Monitors',
-	'monitors.loadingTargets': 'Loading targets…',
 	'monitors.noTargetsMatch': 'No targets match "{query}"',
 	'monitors.noMonitors': 'No network monitors available',
 	'monitors.intervalTooltip': 'Probe interval: {seconds}s',

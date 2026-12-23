@@ -234,7 +234,6 @@ export const zhCN: Record<MessageKey, string> = {
 
 	// Network monitors page
 	'monitors.title': '网络监控',
-	'monitors.loadingTargets': '正在加载目标…',
 	'monitors.noTargetsMatch': '没有匹配“{query}”的目标',
 	'monitors.noMonitors': '暂无网络监控',
 	'monitors.intervalTooltip': '探测间隔：{seconds}s',
