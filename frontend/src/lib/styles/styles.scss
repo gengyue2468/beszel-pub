@@ -821,12 +821,12 @@ button.sidebar-group {
 	.sidebar.l-navigation.is-collapsed:focus-within {
 		bottom: 0;
 		left: 0;
-		max-width: 17rem;
+		max-width: none;
 		position: fixed;
 		top: 0;
 		transform: translateX(-100%);
 		visibility: hidden;
-		width: min(17rem, 100vw);
+		width: 100%;
 		z-index: 104;
 	}
 
@@ -2112,15 +2112,28 @@ input.filter-input {
 }
 
 .system-storage-grid .info-grid {
+	gap: 1.25rem 1.5rem;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.system-storage-grid .info-item {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
 }
 
 .system-storage-grid .info-item__label,
 .system-storage-grid .info-item__value {
+	line-height: 1.5;
 	overflow: visible;
 	overflow-wrap: anywhere;
+	padding: 0;
 	text-overflow: clip;
 	white-space: normal;
+}
+
+.system-storage-grid .info-item__value {
+	margin: 0;
 }
 
 .system-chart-card,
