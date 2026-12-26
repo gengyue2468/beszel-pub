@@ -704,6 +704,29 @@ button.sidebar-group {
 	margin-left: auto;
 }
 
+.sidebar-mobile-bar .sidebar-mobile-button {
+	-webkit-tap-highlight-color: transparent;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	color: #c1c1c1;
+
+	&:hover,
+	&:focus,
+	&:active,
+	&[aria-expanded='true'] {
+		background: rgba(255, 255, 255, 0.08);
+		border: 0;
+		box-shadow: none;
+		color: #fff;
+	}
+
+	&:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: -2px;
+	}
+}
+
 .sidebar .sidebar-collapse,
 .sidebar .sidebar-collapse[aria-expanded='true'],
 .sidebar .sidebar-collapse[aria-expanded='false'] {
