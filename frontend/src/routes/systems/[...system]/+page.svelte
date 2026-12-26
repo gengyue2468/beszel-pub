@@ -301,7 +301,6 @@
 					onRangeChange={updateRange}
 					{chartConfig}
 					{timestamps}
-					sampleCount={points.length}
 					loading={!isLiveRange && statsLoading}
 					initialLoading={chartInitialLoading}
 					error={isLiveRange || statsResponse ? null : statsError}

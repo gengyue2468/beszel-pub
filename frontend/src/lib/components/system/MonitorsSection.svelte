@@ -157,8 +157,6 @@
 			<ChartLegend series={chart.series} hidden={hiddenSeries} onToggle={toggleSeries}>
 				{#if loading}
 					<LoadingIndicator label={t('system.loadingChart')} />
-				{:else}
-					<span class="chart-meta">{t('common.samples', { count: chart.timestamps.length })}</span>
 				{/if}
 				<div class="segmented" role="group" aria-label={t('system.chartStyle')}>
 					<button
@@ -187,11 +185,7 @@
 							{#if summaries.length > 1}
 								<span class="chart-summary__name">
 									<span class="chart-legend__swatch" style="background-color: {item.color};"></span>
-									<span
-										style="max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
-									>
-										{item.label}
-									</span>
+									<span>{item.label}</span>
 								</span>
 							{/if}
 							<span class="chart-summary__stats">

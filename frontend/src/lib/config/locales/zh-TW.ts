@@ -21,7 +21,6 @@ export const zhTW: Record<MessageKey, string> = {
 	'common.filterServers': '篩選伺服器',
 	'common.filterTargets': '篩選目標',
 	'common.sortBy': '排序方式',
-	'common.samples': '{count} 個取樣',
 	'common.noServers': '暫無伺服器',
 	'common.server': '伺服器',
 	'common.servers': '伺服器',

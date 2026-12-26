@@ -5,6 +5,7 @@ import type {
 	BeszelStatsPoint,
 	BeszelStatsType
 } from '#lib/api/beszel.js';
+import { chartColors, chartFill } from '#lib/components/chart-colors.js';
 import type { MetricChartFormat, MetricChartSeries } from '#lib/components/metric-chart.js';
 import type { TabItem } from '#lib/ui/tabs/tabs.js';
 import { t } from '#lib/stores/i18n.svelte.js';
@@ -168,8 +169,8 @@ export function buildChartConfig(
 			const series: MetricChartSeries[] = [
 				{
 					label: memLegend,
-					color: '#4dab9a',
-					fill: 'rgba(77, 171, 154, 0.14)',
+					color: chartColors.sage,
+					fill: chartFill(chartColors.sage, 0.14),
 					values: points.map((point) => point.memoryPercent),
 					formatPoint: (idx) => {
 						const point = points[idx];
@@ -192,8 +193,8 @@ export function buildChartConfig(
 						: t('system.swap');
 				series.push({
 					label: swapLegend,
-					color: '#ffa344',
-					fill: 'rgba(255, 163, 68, 0.08)',
+					color: chartColors.ochre,
+					fill: chartFill(chartColors.ochre, 0.08),
 					values: points.map((point) => {
 						const total =
 							point.swapTotalBytes && point.swapTotalBytes > 0
@@ -233,8 +234,8 @@ export function buildChartConfig(
 				series: [
 					{
 						label: diskLegend,
-						color: '#ffa344',
-						fill: 'rgba(255, 163, 68, 0.14)',
+						color: chartColors.ochre,
+						fill: chartFill(chartColors.ochre, 0.14),
 						values: points.map((point) => point.diskPercent),
 						formatPoint: (idx) => {
 							const point = points[idx];
@@ -254,14 +255,14 @@ export function buildChartConfig(
 				series: [
 					{
 						label: t('system.seriesRxDown'),
-						color: '#529cca',
-						fill: 'rgba(82, 156, 202, 0.12)',
+						color: chartColors.rust,
+						fill: chartFill(chartColors.rust, 0.12),
 						values: points.map((point) => point.network.rxBytesPerSecond)
 					},
 					{
 						label: t('system.seriesTxUp'),
-						color: '#4dab9a',
-						fill: 'rgba(77, 171, 154, 0.10)',
+						color: chartColors.sage,
+						fill: chartFill(chartColors.sage, 0.1),
 						values: points.map((point) => point.network.txBytesPerSecond)
 					}
 				]
@@ -272,14 +273,14 @@ export function buildChartConfig(
 				series: [
 					{
 						label: t('system.seriesRead'),
-						color: '#529cca',
-						fill: 'rgba(82, 156, 202, 0.12)',
+						color: chartColors.rust,
+						fill: chartFill(chartColors.rust, 0.12),
 						values: points.map((point) => point.diskIo?.readBytesPerSecond ?? null)
 					},
 					{
 						label: t('system.seriesWrite'),
-						color: '#ffa344',
-						fill: 'rgba(255, 163, 68, 0.10)',
+						color: chartColors.ochre,
+						fill: chartFill(chartColors.ochre, 0.1),
 						values: points.map((point) => point.diskIo?.writeBytesPerSecond ?? null)
 					}
 				]
@@ -290,23 +291,29 @@ export function buildChartConfig(
 				series: [
 					{
 						label: '1m',
-						color: '#529cca',
+						color: chartColors.rust,
 						values: points.map((point) => point.loadAverage?.[0] ?? null)
 					},
 					{
 						label: '5m',
-						color: '#4dab9a',
+						color: chartColors.sage,
 						values: points.map((point) => point.loadAverage?.[1] ?? null)
 					},
 					{
 						label: '15m',
-						color: '#ffa344',
+						color: chartColors.ochre,
 						values: points.map((point) => point.loadAverage?.[2] ?? null)
 					}
 				]
 			};
 		case 'temp': {
-			const palette = ['#ff7369', '#ffa344', '#529cca', '#4dab9a', '#b084eb'];
+			const palette = [
+				chartColors.brick,
+				chartColors.ochre,
+				chartColors.rust,
+				chartColors.sage,
+				chartColors.plum
+			];
 			return {
 				format: 'temp',
 				series: tempKeys.slice(0, 5).map((key, idx) => ({
@@ -317,8 +324,20 @@ export function buildChartConfig(
 			};
 		}
 		case 'gpu': {
-			const utilPalette = ['#9a6dd7', '#529cca', '#4dab9a', '#ffa344', '#ff7369'];
-			const vramPalette = ['#4dab9a', '#ffa344', '#e255a1', '#529cca', '#cb912f'];
+			const utilPalette = [
+				chartColors.plum,
+				chartColors.rust,
+				chartColors.sage,
+				chartColors.ochre,
+				chartColors.brick
+			];
+			const vramPalette = [
+				chartColors.sage,
+				chartColors.ochre,
+				chartColors.clay,
+				chartColors.rust,
+				chartColors.olive
+			];
 			const series: MetricChartSeries[] = [];
 			gpuKeys.slice(0, 4).forEach((key, idx) => {
 				const name =
@@ -330,7 +349,7 @@ export function buildChartConfig(
 					series.push({
 						label: name,
 						color: utilPalette[idx % utilPalette.length],
-						fill: gpuKeys.length === 1 ? 'rgba(154, 109, 215, 0.14)' : undefined,
+						fill: gpuKeys.length === 1 ? chartFill(chartColors.plum, 0.14) : undefined,
 						values: utilValues
 					});
 				}
@@ -366,8 +385,8 @@ export function buildChartConfig(
 				series: [
 					{
 						label: t('system.cpu'),
-						color: '#529cca',
-						fill: 'rgba(82, 156, 202, 0.14)',
+						color: chartColors.rust,
+						fill: chartFill(chartColors.rust, 0.14),
 						values: points.map((point) => point.cpuPercent)
 					}
 				]
@@ -399,7 +418,14 @@ export function buildMonitorChart(
 	}
 
 	const timestampList = [...timestamps].sort((a, b) => a - b);
-	const palette = ['#529cca', '#4dab9a', '#ffa344', '#ff7369', '#b084eb', '#6cb0d6'];
+	const palette = [
+		chartColors.rust,
+		chartColors.sage,
+		chartColors.ochre,
+		chartColors.brick,
+		chartColors.plum,
+		chartColors.slate
+	];
 	const series: MetricChartSeries[] = [];
 
 	node.monitors.forEach((monitor, idx) => {

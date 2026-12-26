@@ -19,7 +19,6 @@ export const en = {
 	'common.filterServers': 'Filter servers',
 	'common.filterTargets': 'Filter targets',
 	'common.sortBy': 'Sort by',
-	'common.samples': '{count} samples',
 	'common.noServers': 'No servers',
 	'common.server': 'Server',
 	'common.servers': 'Servers',

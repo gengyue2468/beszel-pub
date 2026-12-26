@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chartColors, chartFill } from '#lib/components/chart-colors.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import MetricChart from '#lib/components/MetricChart.svelte';
 	import type { MetricChartSeries } from '#lib/components/metric-chart.js';
@@ -95,8 +96,8 @@
 					? [
 							{
 								label: `C${idx}`,
-								color: '#529cca',
-								fill: 'rgba(82, 156, 202, 0.14)',
+								color: chartColors.rust,
+								fill: chartFill(chartColors.rust, 0.14),
 								values: samples.map((s) => s.cores[idx] ?? null)
 							}
 						]

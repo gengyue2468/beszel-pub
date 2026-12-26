@@ -21,7 +21,6 @@ export const zhCN: Record<MessageKey, string> = {
 	'common.filterServers': '筛选服务器',
 	'common.filterTargets': '筛选目标',
 	'common.sortBy': '排序方式',
-	'common.samples': '{count} 个采样',
 	'common.noServers': '暂无服务器',
 	'common.server': '服务器',
 	'common.servers': '服务器',
