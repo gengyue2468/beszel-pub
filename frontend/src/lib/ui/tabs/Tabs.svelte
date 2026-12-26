@@ -23,7 +23,7 @@
 		labels
 	}: Props = $props();
 
-	let scrollEl = $state<HTMLDivElement | null>(null);
+	let scrollEl = $state<HTMLElement | null>(null);
 	let canScrollLeft = $state(false);
 	let canScrollRight = $state(false);
 
@@ -47,7 +47,6 @@
 
 	$effect(() => {
 		void value;
-		void items.length;
 		updateScrollButtons();
 		const el = scrollEl;
 		if (el) {
@@ -63,9 +62,26 @@
 			}
 		}
 	});
+
+	$effect(() => {
+		const el = scrollEl;
+		if (!el) return;
+
+		const resizeObserver = new ResizeObserver(updateScrollButtons);
+		resizeObserver.observe(el);
+		const mutationObserver = new MutationObserver(updateScrollButtons);
+		mutationObserver.observe(el, { childList: true, subtree: true, characterData: true });
+		window.addEventListener('resize', updateScrollButtons);
+
+		return () => {
+			resizeObserver.disconnect();
+			mutationObserver.disconnect();
+			window.removeEventListener('resize', updateScrollButtons);
+		};
+	});
 </script>
 
-<div class="tabs-wrap">
+<div class="tabs-wrap {bordered ? '' : 'tabs-wrap--borderless'}">
 	{#if canScrollLeft}
 		<div class="tabs-edge is-left">
 			<button
@@ -79,13 +95,13 @@
 		</div>
 	{/if}
 
-	<div class="tabs-scroll" bind:this={scrollEl} onscroll={updateScrollButtons}>
+	<div class="tabs-scroll">
 		<div
 			class="p-tabs {bordered ? '' : 'is-borderless'} {compact ? 'is-compact' : ''}"
 			role="tablist"
 			aria-label={ariaLabel}
 		>
-			<ul class="p-tabs__list">
+			<ul class="p-tabs__list" bind:this={scrollEl} onscroll={updateScrollButtons}>
 				{#each items as item (item.id)}
 					{@const active = value === item.id}
 					<li class="p-tabs__item">

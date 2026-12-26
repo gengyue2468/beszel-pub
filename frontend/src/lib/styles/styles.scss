@@ -260,11 +260,11 @@ html.is-dark body {
 }
 
 .tabs-edge {
-	align-items: flex-start;
+	align-items: center;
 	display: flex;
 	position: absolute;
 	top: 0;
-	bottom: 0;
+	bottom: calc(0.75rem + 1px);
 	z-index: 2;
 	pointer-events: none;
 
@@ -284,6 +284,10 @@ html.is-dark body {
 		pointer-events: auto;
 		margin: 0;
 	}
+}
+
+.tabs-wrap--borderless .tabs-edge {
+	bottom: 0;
 }
 
 // ---------------------------------------------------------------------------
