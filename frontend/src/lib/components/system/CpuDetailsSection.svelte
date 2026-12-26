@@ -1,6 +1,5 @@
 <script lang="ts">
 	import SystemSection from './SystemSection.svelte';
-	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
 	import { t, type BeszelNode } from '#lib';
 	import { formatPercent, usageBadgeClass } from '#lib/utils/format.js';
 
@@ -31,7 +30,7 @@
 			{
 				label: t('system.idle'),
 				val: b.idlePercent,
-				color: 'var(--color-line)',
+				color: 'var(--vf-color-border-low-contrast)',
 				neutral: true
 			}
 		];
@@ -40,9 +39,19 @@
 	const breakdownTotal = $derived(
 		breakdownItems.reduce((sum, item) => sum + Math.max(0, item.val ?? 0), 0)
 	);
+	const breakdownGradient = $derived.by(() => {
+		if (breakdownTotal <= 0) return 'var(--vf-color-border-low-contrast)';
+		let offset = 0;
+		const stops = breakdownItems.map((item) => {
+			const start = offset;
+			offset += (Math.max(0, item.val ?? 0) / breakdownTotal) * 100;
+			return `${item.color} ${start}% ${offset}%`;
+		});
+		return `conic-gradient(${stops.join(', ')})`;
+	});
 
 	function coreBarColor(pct: number | null): string {
-		if (pct === null) return 'var(--color-line-subtle)';
+		if (pct === null) return 'var(--vf-color-border-low-contrast)';
 		if (pct >= 85) return '#ff7369';
 		if (pct >= 65) return '#ffa344';
 		return '#529cca';
@@ -51,92 +60,60 @@
 
 {#if node && (node.cpuBreakdown || (node.cpuCorePercents && node.cpuCorePercents.length > 0))}
 	<SystemSection title={t('system.cpuDetailsTitle')} ariaLabel={t('system.cpuDetails')}>
-		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+		<div class="system-grid system-grid--auto system-cpu-grid">
 			{#if node.cpuBreakdown}
-				<div class="rounded-md border border-line-subtle bg-surface-secondary/35 p-3.5">
-					<h3 class="mb-2.5 text-xs font-medium text-ink">
-						{t('system.timeBreakdown')}
-					</h3>
-					{#if breakdownTotal > 0}
+				<div class="panel">
+					<h3 class="panel__title">{t('system.timeBreakdown')}</h3>
+					<div class="system-cpu-summary">
 						<div
-							class="mb-3 flex h-2.5 w-full overflow-hidden rounded-xs bg-surface-hover"
+							class="overview-gauge"
+							style:background={breakdownGradient}
 							role="img"
 							aria-label={t('system.timeBreakdown')}
 						>
+							<span>{formatPercent(node.cpuPercent)}</span>
+						</div>
+						<div class="breakdown-grid">
 							{#each breakdownItems as item (item.label)}
-								{@const widthPct = ((Math.max(0, item.val ?? 0) / breakdownTotal) * 100).toFixed(2)}
-								{#if !item.neutral && (item.val ?? 0) > 0}
-									<Tooltip text="{item.label}: {formatPercent(item.val)}" side="top">
-										{#snippet trigger({ props })}
-											<div
-												{...props}
-												class="h-full transition-[width] duration-300"
-												style="width: {widthPct}%; background-color: {item.color};"
-											></div>
-										{/snippet}
-									</Tooltip>
-								{/if}
+								<div class="breakdown-item">
+									<span class="breakdown-item__label">
+										<i class="dashboard-dot" style:background-color={item.color}></i>
+										<span>{item.label}</span>
+									</span>
+									<span
+										class="font-num {item.neutral
+											? 'p-badge tone-default'
+											: usageBadgeClass(item.val)}"
+									>
+										{formatPercent(item.val)}
+									</span>
+								</div>
 							{/each}
 						</div>
-					{/if}
-					<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-						{#each breakdownItems as item (item.label)}
-							<div
-								class="flex items-center justify-between gap-1.5 rounded bg-surface px-2 py-1 text-xs"
-							>
-								<span class="inline-flex min-w-0 items-center gap-1.5 text-[11px] text-ink-muted">
-									{#if !item.neutral}
-										<span
-											class="inline-block h-2 w-0.5 shrink-0 rounded-full"
-											style="background-color: {item.color};"
-										></span>
-									{/if}
-									<span class="truncate">{item.label}</span>
-								</span>
-								<span
-									class="shrink-0 rounded-sm px-1 font-num text-[11px] font-medium tabular-nums {item.neutral
-										? 'bg-surface-hover text-ink'
-										: usageBadgeClass(item.val)}"
-								>
-									{formatPercent(item.val)}
-								</span>
-							</div>
-						{/each}
 					</div>
 				</div>
 			{/if}
 
 			{#if node.cpuCorePercents && node.cpuCorePercents.length > 0}
-				<div class="rounded-md border border-line-subtle bg-surface-secondary/35 p-3.5">
-					<h3 class="mb-2.5 text-xs font-medium text-ink">
+				<div class="panel system-cpu-cores">
+					<h3 class="panel__title">
 						{t('system.perCore', { count: node.cpuCorePercents.length })}
 					</h3>
-					<div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
+					<div class="core-grid">
 						{#each node.cpuCorePercents as pct, idx (idx)}
 							{@const clamped = Math.max(0, Math.min(100, pct ?? 0))}
-							<Tooltip text="C{idx}: {formatPercent(pct)}" side="top">
-								{#snippet trigger({ props })}
-									<div
-										{...props}
-										class="flex flex-col items-center gap-1 rounded bg-surface px-1.5 py-1.5 text-xs"
-									>
-										<div
-											class="flex h-12 w-full items-end overflow-hidden rounded-xs bg-surface-hover"
-										>
-											<div
-												class="w-full rounded-xs transition-[height,background-color] duration-300"
-												style="height: {clamped}%; background-color: {coreBarColor(pct)};"
-											></div>
-										</div>
-										<span class="font-num text-[10px] leading-none text-ink-muted">C{idx}</span>
-										<span
-											class="font-num text-[10px] leading-none font-medium text-ink tabular-nums"
-										>
-											{pct !== null ? `${Math.round(pct)}%` : '—'}
-										</span>
-									</div>
-								{/snippet}
-							</Tooltip>
+							<div class="core-tile" title="C{idx}: {formatPercent(pct)}">
+								<div
+									class="core-tile__donut"
+									style:--core-value="{clamped}%"
+									style:--core-color={coreBarColor(pct)}
+									role="img"
+									aria-label="C{idx}: {formatPercent(pct)}"
+								>
+									<span>{pct !== null ? `${Math.round(pct)}%` : '—'}</span>
+								</div>
+								<span class="core-tile__label">C{idx}</span>
+							</div>
 						{/each}
 					</div>
 				</div>

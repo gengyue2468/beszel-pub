@@ -2,23 +2,22 @@ import type { LocalizedText } from './locales/index.js';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-export type BannerLinkIcon = 'globe' | 'github';
+export type FooterLinkIcon = 'globe' | 'github';
 
-export interface BannerLink {
+export interface FooterLink {
 	id: string;
-	icon: BannerLinkIcon;
+	icon: FooterLinkIcon;
 	href: string;
 	label: LocalizedText;
 }
 
-export interface SiteBannerConfig {
-	enabled: boolean;
+export interface SiteFooterConfig {
 	text: LocalizedText;
-	links: BannerLink[];
+	links: FooterLink[];
 }
 
 export interface SiteConfig {
-	/** Site title shown in the top bar, browser <title>, search palette, and share popover. */
+	/** Site title shown in the browser <title> and document metadata. */
 	title: string;
 	/** Meta description used for the document head. */
 	description: string;
@@ -26,8 +25,8 @@ export interface SiteConfig {
 	timezone: string;
 	/** Short timezone suffix displayed next to formatted timestamps and charts. */
 	timezoneLabel: string;
-	/** Optional top announcement / attribution banner. Set `enabled: false` to hide. */
-	banner: SiteBannerConfig;
+	/** Attribution shown in the footer. */
+	footer: SiteFooterConfig;
 	/** Default persisted user preferences for first-time visitors. */
 	defaults: {
 		theme: ThemeMode;
@@ -39,8 +38,7 @@ export const siteConfig: SiteConfig = {
 	description: 'Public server monitoring dashboard powered by Beszel.',
 	timezone: 'Asia/Hong_Kong',
 	timezoneLabel: 'HKT',
-	banner: {
-		enabled: true,
+	footer: {
 		text: {
 			en: 'Created and maintained by gengyue.',
 			'zh-CN': '此页面由 gengyue 创建和维护。',

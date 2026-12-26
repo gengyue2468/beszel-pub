@@ -62,7 +62,7 @@ export const zhCN: Record<MessageKey, string> = {
 	'tabs.scrollRight': '向右滚动标签',
 
 	// Navigation sections
-	'nav.home': '首页',
+	'nav.home': '总览',
 	'nav.systems': '系统',
 	'nav.os': '操作系统',
 	'nav.monitors': '监控',
@@ -132,6 +132,19 @@ export const zhCN: Record<MessageKey, string> = {
 	'home.noServers': '暂无可用服务器',
 	'home.expandMonitors': '展开网络监控表格',
 	'home.openMonitorsNewTab': '在新标签页打开网络监控',
+
+	// Overview page
+	'overview.allOnline': '所有系统在线',
+	'overview.someOffline': '{count} 台系统未在线',
+	'overview.onlineOf': '{total} 台系统中有 {online} 台在线',
+	'overview.ofTotal': '共 {total}',
+	'overview.fleetStatus': '系统状态',
+	'overview.resources': '资源使用',
+	'overview.resourcesIntro': '在线服务器的平均使用率',
+	'overview.serversIntro': '{servers} 台服务器，涵盖 {families} 个系统分类',
+	'overview.monitorsIntro': '{monitors} 个监控，覆盖 {targets} 个目标',
+	'overview.systemsList': '系统列表',
+	'overview.monitorsList': '监控列表',
 
 	// System detail
 	'system.notFound': '未找到服务器：',

@@ -62,7 +62,7 @@ export const zhTW: Record<MessageKey, string> = {
 	'tabs.scrollRight': '向右捲動分頁',
 
 	// Navigation sections
-	'nav.home': '首頁',
+	'nav.home': '總覽',
 	'nav.systems': '系統',
 	'nav.os': '作業系統',
 	'nav.monitors': '監控',
@@ -132,6 +132,19 @@ export const zhTW: Record<MessageKey, string> = {
 	'home.noServers': '暫無可用伺服器',
 	'home.expandMonitors': '展開網路監控表格',
 	'home.openMonitorsNewTab': '在新分頁開啟網路監控',
+
+	// Overview page
+	'overview.allOnline': '所有系統上線',
+	'overview.someOffline': '{count} 台系統未上線',
+	'overview.onlineOf': '{total} 台系統中有 {online} 台上線',
+	'overview.ofTotal': '共 {total}',
+	'overview.fleetStatus': '系統狀態',
+	'overview.resources': '資源使用',
+	'overview.resourcesIntro': '線上伺服器的平均使用率',
+	'overview.serversIntro': '{servers} 台伺服器，涵蓋 {families} 個系統分類',
+	'overview.monitorsIntro': '{monitors} 個監控，涵蓋 {targets} 個目標',
+	'overview.systemsList': '系統列表',
+	'overview.monitorsList': '監控列表',
 
 	// System detail
 	'system.notFound': '找不到伺服器：',

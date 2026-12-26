@@ -17,7 +17,7 @@
 	});
 
 	function barColor(pct: number | null): string {
-		if (pct === null) return 'var(--color-line-subtle)';
+		if (pct === null) return 'var(--vf-color-border-low-contrast)';
 		if (pct >= 85) return '#ff7369';
 		if (pct >= 65) return '#ffa344';
 		return '#9a6dd7';
@@ -33,17 +33,13 @@
 
 {#if gpus.length > 0}
 	<SystemSection title={t('system.gpu')}>
-		<div class="grid grid-cols-1 gap-3 {gpus.length > 1 ? 'md:grid-cols-2' : ''}">
+		<div class="system-grid {gpus.length > 1 ? 'system-grid--auto' : ''}">
 			{#each gpus as { id, data } (id)}
 				{@const vramPct = vramPercent(data)}
-				<div class="rounded-md border border-line-subtle bg-surface-secondary/35 p-3.5 text-xs">
-					<div class="mb-2.5 flex items-center justify-between gap-2">
-						<h3 class="truncate font-medium text-ink">
-							{data.name || `GPU ${id}`}
-						</h3>
-						<div
-							class="flex shrink-0 items-center gap-2 font-num text-[11px] text-ink-muted tabular-nums"
-						>
+				<div class="panel">
+					<div class="gpu-card__header">
+						<h3 class="gpu-card__name">{data.name || `GPU ${id}`}</h3>
+						<div class="gpu-card__meta">
 							{#if data.powerWatts !== null}
 								<span>{data.powerWatts.toFixed(1)} W</span>
 							{/if}
@@ -53,44 +49,40 @@
 						</div>
 					</div>
 
-					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+					<div class="gpu-metrics">
 						{#if data.usagePercent !== null}
 							<div>
-								<div class="flex items-center justify-between gap-2 text-[11px]">
-									<span class="text-ink-muted">{t('system.utilization')}</span>
-									<span
-										class="rounded-sm px-1.5 py-0.5 font-num font-medium tabular-nums {usageBadgeClass(
-											data.usagePercent
-										)}"
-									>
+								<div class="gpu-metric__row">
+									<span class="u-muted">{t('system.utilization')}</span>
+									<span class="p-badge font-num {usageBadgeClass(data.usagePercent)}">
 										{formatPercent(data.usagePercent)}
 									</span>
 								</div>
-								<div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
-									<div
-										class="h-full rounded-full transition-[width,background-color] duration-300"
+								<div class="bar bar--thin">
+									<span
+										class="bar__fill"
 										style="width: {Math.max(
 											0,
 											Math.min(100, data.usagePercent)
 										)}%; background-color: {barColor(data.usagePercent)};"
-									></div>
+									></span>
 								</div>
 							</div>
 						{/if}
 
 						{#if vramPct !== null}
 							<div>
-								<div class="flex items-center justify-between gap-2 text-[11px]">
-									<span class="text-ink-muted">{t('system.vram')}</span>
-									<span class="font-num text-ink-secondary tabular-nums">
+								<div class="gpu-metric__row">
+									<span class="u-muted">{t('system.vram')}</span>
+									<span class="font-num u-muted">
 										{formatBytes(data.memoryUsedBytes)} / {formatBytes(data.memoryTotalBytes)}
 									</span>
 								</div>
-								<div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
-									<div
-										class="h-full rounded-full transition-[width,background-color] duration-300"
+								<div class="bar bar--thin">
+									<span
+										class="bar__fill"
 										style="width: {vramPct.toFixed(1)}%; background-color: {barColor(vramPct)};"
-									></div>
+									></span>
 								</div>
 							</div>
 						{/if}

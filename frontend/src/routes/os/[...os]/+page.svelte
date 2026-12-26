@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { SkeletonBox } from 'skullet/svelte';
 	import SystemList from '#lib/components/SystemList.svelte';
+	import UpdatedAt from '#lib/components/UpdatedAt.svelte';
+	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import { beszelStore, extractOsFamily, siteConfig, t } from '#lib';
-	import { fadeTransition } from '#lib/utils/ui.js';
 
 	const osId = $derived((page.params.os ?? '').split('/')[0]?.trim().toLowerCase() ?? '');
 
@@ -42,52 +42,31 @@
 		<SystemList {nodes} title={familyLabel} />
 	{/key}
 {:else}
-	<div in:fadeTransition={{ duration: 140 }} class="space-y-5 pb-10">
-		<section class="space-y-2.5">
-			<h1 class="min-w-0 truncate text-lg font-semibold tracking-tight text-ink">
-				{t('os.title')}
-			</h1>
-		</section>
+	<div class="page">
+		<div class="page-heading">
+			<h1 class="page-title">{t('os.title')}</h1>
+			<UpdatedAt />
+		</div>
 
-		<div class="overflow-hidden rounded-md border border-line-subtle">
-			<div
-				class="flex items-center justify-between gap-2 border-b border-line-subtle bg-surface-secondary/70 px-3.5 py-1.5"
-			>
-				<h2 class="min-w-0 truncate text-xs font-medium text-ink">{t('os.families')}</h2>
-				<span class="font-num text-[11px] text-ink-muted tabular-nums">
-					{families.length}
-				</span>
+		<div class="card card--flush">
+			<div class="card__header">
+				<h2 class="card__title">{t('os.families')}</h2>
+				<span class="count-label">{families.length}</span>
 			</div>
 
 			{#if beszelStore.loading && families.length === 0}
-				<div class="divide-y divide-line-subtle">
-					{#each [0, 1, 2] as rowIdx (rowIdx)}
-						<div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
-							<SkeletonBox width={rowIdx === 0 ? '96px' : '76px'} height="13px" radius="3px" />
-							<SkeletonBox width="24px" height="12px" radius="3px" />
-						</div>
-					{/each}
-				</div>
+				<div class="empty-state"><LoadingIndicator label={t('os.loadingSystems')} /></div>
 			{:else if families.length === 0}
-				<div class="px-3.5 py-8 text-center text-xs text-ink-muted">
+				<div class="empty-state">
 					{beszelStore.loading ? t('os.loadingSystems') : t('os.noSystems')}
 				</div>
 			{:else}
-				<ul class="divide-y divide-line-subtle">
+				<ul class="os-list">
 					{#each families as item (item.id)}
 						<li>
-							<a
-								href="/os/{encodeURIComponent(item.id)}"
-								class="group/row flex items-center justify-between gap-3 px-3.5 py-2 text-xs transition-colors hover:bg-surface-secondary"
-							>
-								<span
-									class="min-w-0 flex-1 truncate font-medium text-ink group-hover/row:underline"
-								>
-									{item.label}
-								</span>
-								<span class="shrink-0 font-num text-[11px] text-ink-secondary tabular-nums">
-									{item.count}
-								</span>
+							<a href="/os/{encodeURIComponent(item.id)}" class="os-list__row">
+								<span class="os-list__name">{item.label}</span>
+								<span class="count-label">{item.count}</span>
 							</a>
 						</li>
 					{/each}

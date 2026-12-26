@@ -1,16 +1,14 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
-	import { Reload } from 'svelte-radix';
-	import { Skeleton, SkeletonBox } from 'skullet/svelte';
 	import Tabs from '#lib/ui/tabs/Tabs.svelte';
 	import MetricChart from '#lib/components/MetricChart.svelte';
+	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import type { MetricChartType } from '#lib/components/metric-chart.js';
-	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
+	import type { TabItem } from '#lib/ui/tabs/tabs.js';
 	import ChartLegend from './ChartLegend.svelte';
 	import CpuCoreGrid from './CpuCoreGrid.svelte';
 	import { appState, appStore, t } from '#lib';
 	import { formatBytes, formatMs, formatPercent, formatRate } from '#lib/utils/format.js';
-	import { fadeTransition } from '#lib/utils/ui.js';
 	import {
 		computeSeriesSummaries,
 		type ChartConfig,
@@ -103,10 +101,11 @@
 	}
 </script>
 
-<section class="space-y-3" aria-label={t('system.historicalCharts')}>
-	<div
-		class="flex flex-col gap-1.5 border-b border-line-subtle sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-	>
+<section
+	class="system-section dashboard-card system-chart-card"
+	aria-label={t('system.historicalCharts')}
+>
+	<div class="chart-tabs">
 		<Tabs
 			items={metricTabs}
 			value={activeMetric}
@@ -125,197 +124,136 @@
 		/>
 	</div>
 
-	<div class="rounded-md border border-line-subtle bg-surface-secondary/25 px-3 pt-3 pb-2.5">
+	<div class="chart-panel">
 		{#if error}
-			<div class="flex h-72 flex-col items-center justify-center gap-2.5 text-center">
-				<p class="text-xs text-status-error">{error}</p>
-				<button
-					type="button"
-					onclick={onRetry}
-					class="inline-flex items-center gap-1.5 rounded border border-line px-2.5 py-1 text-xs text-ink-secondary hover:bg-surface-hover hover:text-ink"
-				>
-					<Reload class="size-3" />
+			<div class="chart-error">
+				<p>{error}</p>
+				<button type="button" class="p-button is-small" onclick={onRetry}>
 					{t('common.retry')}
 				</button>
 			</div>
+		{:else if showingCoreGrid}
+			<CpuCoreGrid samples={coreSamples} {coreCount} {height} {yScale} {liveWindowSeconds} />
 		{:else}
-			<Skeleton id="system-chart" loading={initialLoading} label={t('system.loadingChart')}>
-				{#if showingCoreGrid}
-					<div in:fadeTransition={{ duration: 140 }}>
-						<CpuCoreGrid samples={coreSamples} {coreCount} {height} {yScale} {liveWindowSeconds} />
-					</div>
+			<div class="chart-body {loading ? 'is-loading' : ''}" style="height: {height}px;">
+				{#if timestamps.length > 0}
+					<MetricChart
+						{timestamps}
+						series={chartConfig.series}
+						format={chartConfig.format}
+						{chartType}
+						{height}
+						{yScale}
+						yMax={chartConfig.yMax ?? null}
+						{liveWindowSeconds}
+						{hiddenSeries}
+					/>
+				{:else if initialLoading}
+					<div class="chart-empty"><LoadingIndicator label={t('system.loadingChart')} /></div>
 				{:else}
-					<div
-						in:fadeTransition={{ duration: 140 }}
-						class="relative w-full overflow-hidden transition-opacity duration-150 {loading
-							? 'opacity-60'
-							: 'opacity-100'}"
-						style="height: {height}px;"
-					>
-						{#if timestamps.length > 0}
-							<MetricChart
-								{timestamps}
-								series={chartConfig.series}
-								format={chartConfig.format}
-								{chartType}
-								{height}
-								{yScale}
-								yMax={chartConfig.yMax ?? null}
-								{liveWindowSeconds}
-								{hiddenSeries}
-							/>
-						{:else if !initialLoading}
-							<div class="flex h-full items-center justify-center text-xs text-ink-muted">
-								{t('system.noHistory')}
-							</div>
-						{:else}
-							<div class="skullet-block h-full w-full rounded"></div>
-						{/if}
+					<div class="chart-empty">{t('system.noHistory')}</div>
+				{/if}
+			</div>
+		{/if}
+
+		{#if !initialLoading && !error}
+			<ChartLegend series={chartConfig.series} hidden={hiddenSeries} onToggle={toggleSeries}>
+				{#if loading}
+					<LoadingIndicator label={t('system.loadingChart')} />
+				{:else}
+					<span class="chart-meta">{t('common.samples', { count: sampleCount })}</span>
+				{/if}
+				{#if canShowCoreGrid}
+					<div class="segmented" role="group" aria-label={t('system.cpuDetails')}>
+						<button
+							type="button"
+							class="segmented__btn"
+							aria-pressed={cpuViewMode === 'overall'}
+							onclick={() => appStore.getState().setCpuViewMode('overall')}
+						>
+							{t('system.cpuOverall')}
+						</button>
+						<button
+							type="button"
+							class="segmented__btn"
+							aria-pressed={cpuViewMode === 'cores'}
+							onclick={() => appStore.getState().setCpuViewMode('cores')}
+						>
+							{t('system.cpuPerCore')}
+						</button>
 					</div>
 				{/if}
-			</Skeleton>
-
-			{#if initialLoading}
-				<div
-					class="mt-2.5 flex items-center justify-between gap-2 border-t border-line-subtle px-1 pt-2"
-				>
-					<div class="flex items-center gap-3">
-						<SkeletonBox width="56px" height="12px" radius="3px" />
-						<SkeletonBox width="64px" height="12px" radius="3px" />
+				{#if !showingCoreGrid}
+					<div class="segmented" role="group" aria-label={t('system.chartStyle')}>
+						<button
+							type="button"
+							class="segmented__btn"
+							aria-pressed={chartType === 'line'}
+							onclick={() => (chartType = 'line')}
+						>
+							{t('system.chartLine')}
+						</button>
+						<button
+							type="button"
+							class="segmented__btn"
+							aria-pressed={chartType === 'bar'}
+							onclick={() => (chartType = 'bar')}
+						>
+							{t('system.chartBar')}
+						</button>
 					</div>
-					<div class="flex items-center gap-2">
-						<SkeletonBox width="60px" height="18px" radius="4px" />
-						<SkeletonBox width="82px" height="18px" radius="4px" />
-					</div>
+				{/if}
+				<div class="segmented" role="group" aria-label={t('system.yAxisScale')}>
+					<button
+						type="button"
+						class="segmented__btn"
+						aria-pressed={yScale === 'zero'}
+						onclick={() => onYScaleChange('zero')}
+					>
+						{t('system.zeroBased')}
+					</button>
+					<button
+						type="button"
+						class="segmented__btn"
+						aria-pressed={yScale === 'auto'}
+						onclick={() => onYScaleChange('auto')}
+					>
+						{t('system.auto')}
+					</button>
 				</div>
-			{:else}
-				<ChartLegend series={chartConfig.series} hidden={hiddenSeries} onToggle={toggleSeries}>
-					<span class="shrink-0 font-num whitespace-nowrap tabular-nums">
-						{t('common.samples', { count: sampleCount })}
-					</span>
-					{#if canShowCoreGrid}
-						<div
-							role="group"
-							aria-label={t('system.cpuDetails')}
-							class="inline-flex shrink-0 items-center rounded border border-line-subtle bg-surface p-0.5"
-						>
-							<button
-								type="button"
-								onclick={() => appStore.getState().setCpuViewMode('overall')}
-								aria-pressed={cpuViewMode === 'overall'}
-								class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {cpuViewMode ===
-								'overall'
-									? 'bg-accent-soft font-medium text-accent'
-									: 'text-ink-muted hover:text-ink'}"
-							>
-								{t('system.cpuOverall')}
-							</button>
-							<button
-								type="button"
-								onclick={() => appStore.getState().setCpuViewMode('cores')}
-								aria-pressed={cpuViewMode === 'cores'}
-								class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {cpuViewMode ===
-								'cores'
-									? 'bg-accent-soft font-medium text-accent'
-									: 'text-ink-muted hover:text-ink'}"
-							>
-								{t('system.cpuPerCore')}
-							</button>
-						</div>
-					{/if}
-					{#if !showingCoreGrid}
-						<div
-							role="group"
-							aria-label={t('system.chartStyle')}
-							class="inline-flex shrink-0 items-center rounded border border-line-subtle bg-surface p-0.5"
-						>
-							<button
-								type="button"
-								onclick={() => (chartType = 'line')}
-								aria-pressed={chartType === 'line'}
-								class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {chartType ===
-								'line'
-									? 'bg-accent-soft font-medium text-accent'
-									: 'text-ink-muted hover:text-ink'}"
-							>
-								{t('system.chartLine')}
-							</button>
-							<button
-								type="button"
-								onclick={() => (chartType = 'bar')}
-								aria-pressed={chartType === 'bar'}
-								class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {chartType ===
-								'bar'
-									? 'bg-accent-soft font-medium text-accent'
-									: 'text-ink-muted hover:text-ink'}"
-							>
-								{t('system.chartBar')}
-							</button>
-						</div>
-					{/if}
-					<div
-						role="group"
-						aria-label={t('system.yAxisScale')}
-						class="inline-flex shrink-0 items-center rounded border border-line-subtle bg-surface p-0.5"
-					>
-						<button
-							type="button"
-							onclick={() => onYScaleChange('zero')}
-							aria-pressed={yScale === 'zero'}
-							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {yScale ===
-							'zero'
-								? 'bg-accent-soft font-medium text-accent'
-								: 'text-ink-muted hover:text-ink'}"
-						>
-							{t('system.zeroBased')}
-						</button>
-						<button
-							type="button"
-							onclick={() => onYScaleChange('auto')}
-							aria-pressed={yScale === 'auto'}
-							class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {yScale ===
-							'auto'
-								? 'bg-accent-soft font-medium text-accent'
-								: 'text-ink-muted hover:text-ink'}"
-						>
-							{t('system.auto')}
-						</button>
-					</div>
-				</ChartLegend>
+			</ChartLegend>
 
-				{#if summaries.length > 0}
-					<div
-						class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-line-subtle px-1 pt-2 text-[11px]"
-					>
-						{#each summaries as item (item.label)}
-							<div class="inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-								{#if summaries.length > 1}
-									<span class="inline-flex items-center gap-1.5 text-ink-muted">
-										<span
-											class="inline-block h-2 w-0.5 shrink-0 rounded-full"
-											style="background-color: {item.color};"
-										></span>
-										<span class="max-w-36 truncate">{item.label}</span>
-									</span>
-								{/if}
-								<span class="inline-flex items-center gap-2.5 font-num tabular-nums">
-									<span class="text-ink-muted">
-										{t('system.statMin')}
-										<span class="font-medium text-ink">{formatSummaryVal(item.min)}</span>
-									</span>
-									<span class="text-ink-muted">
-										{t('system.statAvg')}
-										<span class="font-medium text-ink">{formatSummaryVal(item.avg)}</span>
-									</span>
-									<span class="text-ink-muted">
-										{t('system.statMax')}
-										<span class="font-medium text-ink">{formatSummaryVal(item.max)}</span>
+			{#if summaries.length > 0 && !showingCoreGrid}
+				<div class="chart-summaries">
+					{#each summaries as item (item.label)}
+						<div class="chart-summary">
+							{#if summaries.length > 1}
+								<span class="chart-summary__name">
+									<span class="chart-legend__swatch" style="background-color: {item.color};"></span>
+									<span
+										style="max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+									>
+										{item.label}
 									</span>
 								</span>
-							</div>
-						{/each}
-					</div>
-				{/if}
+							{/if}
+							<span class="chart-summary__stats">
+								<span class="chart-summary__stat">
+									{t('system.statMin')}
+									<span class="chart-summary__value">{formatSummaryVal(item.min)}</span>
+								</span>
+								<span class="chart-summary__stat">
+									{t('system.statAvg')}
+									<span class="chart-summary__value">{formatSummaryVal(item.avg)}</span>
+								</span>
+								<span class="chart-summary__stat">
+									{t('system.statMax')}
+									<span class="chart-summary__value">{formatSummaryVal(item.max)}</span>
+								</span>
+							</span>
+						</div>
+					{/each}
+				</div>
 			{/if}
 		{/if}
 	</div>

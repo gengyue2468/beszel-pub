@@ -36,9 +36,9 @@ export {
 } from './api/beszel.js';
 export {
 	siteConfig,
-	type BannerLink,
-	type BannerLinkIcon,
-	type SiteBannerConfig,
+	type FooterLink,
+	type FooterLinkIcon,
+	type SiteFooterConfig,
 	type SiteConfig,
 	type ThemeMode
 } from './config/site.js';
@@ -52,10 +52,8 @@ export {
 export { beszelStore } from './stores/beszel.svelte.js';
 export { i18n, t, type MessageKey } from './stores/i18n.svelte.js';
 export { appState, appStore } from './stores/store.svelte.js';
-export { sidePeek } from './stores/peek.svelte.js';
 export { theme, type ResolvedTheme } from './stores/theme.svelte.js';
 export { toast, type ToastItem, type ToastTone } from './stores/toast.svelte.js';
-export { buildBreadcrumbRoot, buildBreadcrumbs } from './utils/breadcrumbs.js';
 export {
 	HKT_TIMEZONE,
 	formatHktAxisTicks,
@@ -63,20 +61,14 @@ export {
 	formatHktTime
 } from './utils/time.js';
 export {
-	SAMPLE_SIDEBAR_GROUPS,
 	SIDEBAR_SORT_OPTIONS,
-	activeItemIdFromPathname,
 	buildNavItems,
-	buildSidebarGroups,
 	extractOsFamily,
-	groupIntoMajorSections,
 	sortNodes,
 	systemHref,
-	type MajorSection,
+	type NavChild,
 	type NavId,
 	type NavItem,
-	type SidebarGroup,
-	type SidebarItem,
 	type SidebarSortDir,
 	type SidebarSortField,
 	type SidebarSortOption

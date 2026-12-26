@@ -62,11 +62,7 @@
 		return () => io.disconnect();
 	});
 
-	const gridColsClass = $derived.by(() => {
-		if (coreCount <= 1) return 'grid-cols-1';
-		if (coreCount <= 4) return 'grid-cols-1 sm:grid-cols-2';
-		return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
-	});
+	const dataCols = $derived(coreCount <= 1 ? '1' : coreCount <= 4 ? '2' : '4');
 
 	const tileChartHeight = $derived.by(() => {
 		if (coreCount <= 2) return Math.max(180, height - 30);
@@ -111,25 +107,15 @@
 	});
 </script>
 
-<div
-	bind:this={gridEl}
-	class="grid {gridColsClass} gap-2 {virtualize
-		? 'sidebar-scroll max-h-[540px] overflow-y-auto pr-0.5'
-		: ''}"
->
+<div bind:this={gridEl} class="core-chart-grid" class:is-virtual={virtualize} data-cols={dataCols}>
 	{#each coreCharts as core (core.idx)}
 		{@const isVisible = !virtualize || visibleCores.has(core.idx)}
-		<div
-			data-core-idx={core.idx}
-			class="min-w-0 overflow-hidden rounded border border-line-subtle bg-surface/80"
-		>
-			<div class="flex items-center justify-between px-2.5 pt-1.5 pb-0.5 text-[11px] leading-none">
-				<span class="font-num text-ink-muted">C{core.idx}</span>
-				<span class="font-num font-medium text-ink tabular-nums">
-					{formatPercent(core.latest)}
-				</span>
+		<div data-core-idx={core.idx} class="core-chart-tile">
+			<div class="core-chart-tile__header">
+				<span class="core-chart-tile__label">C{core.idx}</span>
+				<span class="core-chart-tile__value">{formatPercent(core.latest)}</span>
 			</div>
-			<div class="px-1 pb-1">
+			<div class="core-chart-tile__body">
 				{#if isVisible && core.series.length > 0}
 					<MetricChart
 						{timestamps}

@@ -109,9 +109,7 @@
 		const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(55, 53, 47, 0.07)';
 		const textColor = isDark ? 'rgba(255, 255, 255, 0.54)' : 'rgba(55, 53, 47, 0.58)';
 		const cursorColor = isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(55, 53, 47, 0.22)';
-		const axisFont = compact
-			? "10px 'Barlow', 'Schibsted Grotesk', sans-serif"
-			: "11px 'Barlow', 'Schibsted Grotesk', sans-serif";
+		const axisFont = compact ? "11px 'Ubuntu Sans', sans-serif" : "13px 'Ubuntu Sans', sans-serif";
 
 		const width = Math.max(120, Math.floor(el.clientWidth));
 		containerWidth = width;
@@ -209,7 +207,7 @@
 				{
 					font: axisFont,
 					stroke: textColor,
-					size: compact ? 36 : format === 'rate' || format === 'bytes' || format === 'ms' ? 68 : 48,
+					size: compact ? 40 : format === 'rate' || format === 'bytes' || format === 'ms' ? 80 : 56,
 					grid: { show: true, stroke: gridColor, width: 1 },
 					ticks: { show: false },
 					values: (_u, ticks) => ticks.map((v) => formatAxisTick(v))
@@ -310,39 +308,30 @@
 	const tooltipAlignRight = $derived(hoverLeft > containerWidth * 0.62);
 </script>
 
-<div class="relative w-full select-none" style="height: {height}px;">
-	<div bind:this={containerEl} class="h-full w-full"></div>
+<div class="chart-canvas" style="height: {height}px;">
+	<div bind:this={containerEl} class="chart-canvas__plot"></div>
 
 	{#if hoverIdx !== null && timestamps[hoverIdx] !== undefined}
 		<div
-			class="pointer-events-none absolute z-20 rounded-md border border-line bg-surface-elevated/95 text-xs text-ink backdrop-blur-xs {compact
-				? 'min-w-32 px-2 py-1.5'
-				: 'min-w-44 px-2.5 py-2'}"
+			class="chart-tooltip {compact ? 'chart-tooltip--compact' : ''}"
 			style="top: {hoverTop}px; {tooltipAlignRight
 				? `right: ${Math.max(8, containerWidth - hoverLeft + 12)}px;`
-				: `left: ${hoverLeft + 12}px;`} box-shadow: var(--shadow-popover);"
+				: `left: ${hoverLeft + 12}px;`}"
 		>
-			<p class="mb-1.5 font-num text-[11px] text-ink-muted tabular-nums">
-				{formatTimestamp(timestamps[hoverIdx])}
-			</p>
-			<div class="space-y-1">
-				{#each series as s, i (i)}
-					{#if !hiddenSeries?.has(s.label)}
-						<div class="flex items-center justify-between gap-3">
-							<span class="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary">
-								<span
-									class="inline-block h-0.5 w-3 shrink-0 rounded-full"
-									style="background-color: {s.color};"
-								></span>
-								<span>{s.label}</span>
-							</span>
-							<span class="font-num text-[11px] font-medium text-ink tabular-nums">
-								{s.formatPoint ? s.formatPoint(hoverIdx) : formatValue(s.values[hoverIdx])}
-							</span>
-						</div>
-					{/if}
-				{/each}
-			</div>
+			<p class="chart-tooltip__time">{formatTimestamp(timestamps[hoverIdx])}</p>
+			{#each series as s, i (i)}
+				{#if !hiddenSeries?.has(s.label)}
+					<div class="chart-tooltip__row">
+						<span class="chart-tooltip__label">
+							<span class="chart-tooltip__dot" style="background-color: {s.color};"></span>
+							<span>{s.label}</span>
+						</span>
+						<span class="chart-tooltip__value">
+							{s.formatPoint ? s.formatPoint(hoverIdx) : formatValue(s.values[hoverIdx])}
+						</span>
+					</div>
+				{/if}
+			{/each}
 		</div>
 	{/if}
 </div>

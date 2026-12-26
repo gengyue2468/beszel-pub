@@ -90,27 +90,41 @@ export function formatMs(ms: number | null | undefined): string {
 	return `${Math.round(ms)} ms`;
 }
 
-export function usageBadgeClass(percent: number | null | undefined): string {
+export type BadgeTone = 'default' | 'accent' | 'ok' | 'warn' | 'error';
+
+export function badgeToneClass(tone: BadgeTone): string {
+	return `p-badge tone-${tone}`;
+}
+
+export function usageBadgeTone(percent: number | null | undefined): BadgeTone {
 	if (percent === null || percent === undefined || Number.isNaN(percent)) {
-		return 'text-ink-muted';
+		return 'default';
 	}
-	if (percent >= 85) return 'bg-status-error-bg text-status-error';
-	if (percent >= 65) return 'bg-status-warn-bg text-status-warn';
-	return 'bg-surface-hover text-ink';
+	if (percent >= 85) return 'error';
+	if (percent >= 65) return 'warn';
+	return 'default';
+}
+
+export function usageBadgeClass(percent: number | null | undefined): string {
+	return badgeToneClass(usageBadgeTone(percent));
+}
+
+export function statusBadgeTone(status: BeszelNodeStatus): BadgeTone {
+	switch (status) {
+		case 'up':
+			return 'ok';
+		case 'down':
+			return 'error';
+		case 'paused':
+		case 'pending':
+			return 'warn';
+		default:
+			return 'default';
+	}
 }
 
 export function statusBadgeClass(status: BeszelNodeStatus): string {
-	switch (status) {
-		case 'up':
-			return 'bg-status-ok-bg text-status-ok';
-		case 'down':
-			return 'bg-status-error-bg text-status-error';
-		case 'paused':
-		case 'pending':
-			return 'bg-status-warn-bg text-status-warn';
-		default:
-			return 'bg-surface-hover text-ink-muted';
-	}
+	return badgeToneClass(statusBadgeTone(status));
 }
 
 export function statusLabel(status: BeszelNodeStatus): string {

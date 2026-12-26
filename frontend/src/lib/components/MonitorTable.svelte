@@ -1,13 +1,6 @@
 <script lang="ts">
-	import { ArrowDown, ArrowUp, CaretSort } from 'svelte-radix';
-	import SidePeekButton from '#lib/components/SidePeekButton.svelte';
-	import Table from '#lib/ui/table/Table.svelte';
-	import TableBody from '#lib/ui/table/TableBody.svelte';
-	import TableCell from '#lib/ui/table/TableCell.svelte';
-	import TableHead from '#lib/ui/table/TableHead.svelte';
-	import TableHeader from '#lib/ui/table/TableHeader.svelte';
-	import TableRow from '#lib/ui/table/TableRow.svelte';
-	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
+	import TableSortHead from '#lib/components/TableSortHead.svelte';
+	import ServerName from '#lib/components/ServerName.svelte';
 	import { systemHref, t } from '#lib';
 	import { formatMs, formatPercent } from '#lib/utils/format.js';
 	import type { MonitorRow } from '#lib/utils/home-data.js';
@@ -88,100 +81,75 @@
 	align: 'left' | 'right' = 'left',
 	defaultDir: 'asc' | 'desc' = 'asc'
 )}
-	<TableHead {align} class="group/mth">
-		<Tooltip text={t('common.sortBy')} side="top">
-			{#snippet trigger({ props })}
-				<button
-					{...props}
-					type="button"
-					onclick={() => toggleSort(field, defaultDir)}
-					class="inline-flex items-center gap-1 rounded transition-colors hover:text-ink {sortField ===
-					field
-						? 'text-ink'
-						: 'text-ink-muted'}"
-				>
-					<span>{label}</span>
-					{#if sortField === field}
-						{#if sortDir === 'asc'}
-							<ArrowUp class="size-3" />
-						{:else}
-							<ArrowDown class="size-3" />
-						{/if}
-					{:else}
-						<CaretSort class="size-3 opacity-0 transition-opacity group-hover/mth:opacity-60" />
-					{/if}
-				</button>
-			{/snippet}
-		</Tooltip>
-	</TableHead>
+	<TableSortHead
+		{label}
+		{align}
+		direction={sortField === field ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+		onclick={() => toggleSort(field, defaultDir)}
+	/>
 {/snippet}
 
-<Table bordered={false}>
-	<TableHeader>
-		{@render sortHead('target', t('common.target'))}
-		{@render sortHead('server', t('common.server'))}
-		{@render sortHead('protocol', t('common.protocol'))}
-		{@render sortHead('latency', t('common.latency'), 'right', 'desc')}
-		{@render sortHead('avg', t('common.oneHourAvg'), 'right', 'desc')}
-		{@render sortHead('minmax', t('common.oneHourMinMax'), 'right', 'desc')}
-		{@render sortHead('loss', t('common.oneHourLoss'), 'right', 'desc')}
-	</TableHeader>
-	<TableBody>
-		{#each sortedRows as row (`${row.nodeId}-${row.monitor.id}`)}
-			<TableRow>
-				<TableCell class="font-medium text-ink">
-					<a
-						href={`/monitors/${encodeURIComponent(row.monitor.target || row.monitor.id)}`}
-						class="whitespace-nowrap hover:underline"
-					>
-						{row.monitor.target || row.monitor.id}
-					</a>
-				</TableCell>
-				<TableCell class="text-ink-secondary">
-					<div class="relative flex items-center">
-						<a
-							href={systemHref(row.nodeId)}
-							class="flex-1 whitespace-nowrap hover:text-ink hover:underline"
+<div class="table-wrap">
+	<table class="data-table">
+		<thead>
+			<tr>
+				{@render sortHead('target', t('common.target'))}
+				{@render sortHead('server', t('common.server'))}
+				{@render sortHead('protocol', t('common.protocol'))}
+				{@render sortHead('latency', t('common.latency'), 'right', 'desc')}
+				{@render sortHead('avg', t('common.oneHourAvg'), 'right', 'desc')}
+				{@render sortHead('minmax', t('common.oneHourMinMax'), 'right', 'desc')}
+				{@render sortHead('loss', t('common.oneHourLoss'), 'right', 'desc')}
+			</tr>
+		</thead>
+		<tbody>
+			{#if sortedRows.length === 0}
+				<tr>
+					<td colspan="7" class="is-right u-muted">{t('monitors.noMonitors')}</td>
+				</tr>
+			{:else}
+				{#each sortedRows as row (`${row.nodeId}-${row.monitor.id}`)}
+					<tr>
+						<td>
+							<a
+								href={`/monitors/${encodeURIComponent(row.monitor.target || row.monitor.id)}`}
+								class="link-strong"
+							>
+								{row.monitor.target || row.monitor.id}
+							</a>
+						</td>
+						<td>
+							<a href={systemHref(row.nodeId)} class="link-subtle">
+								<ServerName name={row.nodeName} />
+							</a>
+						</td>
+						<td
+							class="mono-muted"
+							title={row.monitor.intervalSeconds
+								? t('monitors.intervalTooltip', { seconds: row.monitor.intervalSeconds })
+								: undefined}
 						>
-							{row.nodeName}
-						</a>
-						<SidePeekButton systemId={row.nodeId} />
-					</div>
-				</TableCell>
-				<TableCell class="font-mono text-[11px] text-ink-muted uppercase">
-					<Tooltip
-						text={row.monitor.intervalSeconds
-							? t('monitors.intervalTooltip', { seconds: row.monitor.intervalSeconds })
-							: ''}
-						side="top"
-					>
-						{#snippet trigger({ props })}
-							<span {...props}>
-								{row.monitor.protocol ?? '-'}{#if row.monitor.port}:{row.monitor.port}{/if}
-							</span>
-						{/snippet}
-					</Tooltip>
-				</TableCell>
-				<TableCell align="right" numeric class="text-ink">
-					{formatMs(row.monitor.responseMs)}
-				</TableCell>
-				<TableCell align="right" numeric class="text-ink-secondary">
-					{formatMs(row.monitor.averageResponseMs1h)}
-				</TableCell>
-				<TableCell align="right" numeric class="text-ink-secondary">
-					{formatMs(row.monitor.minimumResponseMs1h)} / {formatMs(row.monitor.maximumResponseMs1h)}
-				</TableCell>
-				<TableCell align="right" numeric>
-					<span
-						class="inline-flex rounded-sm px-1.5 py-0.5 {row.monitor.packetLossPercent1h &&
-						row.monitor.packetLossPercent1h > 0
-							? 'bg-status-warn-bg text-status-warn'
-							: 'text-ink-secondary'}"
-					>
-						{formatPercent(row.monitor.packetLossPercent1h)}
-					</span>
-				</TableCell>
-			</TableRow>
-		{/each}
-	</TableBody>
-</Table>
+							{row.monitor.protocol ?? '-'}{#if row.monitor.port}:{row.monitor.port}{/if}
+						</td>
+						<td class="is-right font-num">{formatMs(row.monitor.responseMs)}</td>
+						<td class="is-right font-num">{formatMs(row.monitor.averageResponseMs1h)}</td>
+						<td class="is-right font-num">
+							{formatMs(row.monitor.minimumResponseMs1h)} / {formatMs(
+								row.monitor.maximumResponseMs1h
+							)}
+						</td>
+						<td class="is-right">
+							{#if row.monitor.packetLossPercent1h && row.monitor.packetLossPercent1h > 0}
+								<span class="p-badge tone-warn font-num">
+									{formatPercent(row.monitor.packetLossPercent1h)}
+								</span>
+							{:else}
+								<span class="font-num">{formatPercent(row.monitor.packetLossPercent1h)}</span>
+							{/if}
+						</td>
+					</tr>
+				{/each}
+			{/if}
+		</tbody>
+	</table>
+</div>

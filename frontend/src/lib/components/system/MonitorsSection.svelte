@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
-	import { Reload } from 'svelte-radix';
-	import { SkeletonBox } from 'skullet/svelte';
 	import MetricChart from '#lib/components/MetricChart.svelte';
+	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import type { MetricChartType } from '#lib/components/metric-chart.js';
 	import Tabs from '#lib/ui/tabs/Tabs.svelte';
-	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
-	import type { TabItem } from '#lib/ui/tabs/tabs-motion.js';
+	import type { TabItem } from '#lib/ui/tabs/tabs.js';
 	import ChartLegend from './ChartLegend.svelte';
 	import SystemSection from './SystemSection.svelte';
 	import { t, type BeszelMonitorStatsPoint, type BeszelNode, type BeszelStatsType } from '#lib';
@@ -123,8 +121,8 @@
 </script>
 
 <SystemSection id="monitors" title={t('monitors.title')}>
-	<div class="rounded-md border border-line-subtle bg-surface-secondary/25 px-3 pt-2 pb-2.5">
-		<div class="mb-2 flex items-center justify-end border-b border-line-subtle">
+	<div class="chart-panel">
+		<div class="monitor-range-row">
 			<Tabs
 				items={rangeTabs}
 				value={selectedRange}
@@ -136,30 +134,16 @@
 		</div>
 
 		{#if error && chart.timestamps.length === 0}
-			<div class="flex h-44 flex-col items-center justify-center gap-2 text-center text-xs">
-				<span class="text-ink-muted">{error}</span>
-				<button
-					type="button"
-					onclick={onRetry}
-					class="inline-flex items-center gap-1.5 rounded border border-line px-2 py-0.5 text-xs text-ink-secondary hover:bg-surface-hover hover:text-ink"
-				>
-					<Reload class="size-3" />
+			<div class="chart-error">
+				<span>{error}</span>
+				<button type="button" class="p-button is-small" onclick={onRetry}>
 					{t('common.retry')}
 				</button>
 			</div>
 		{:else if loading && chart.timestamps.length === 0}
-			<SkeletonBox width="100%" height="240px" radius="4px" />
-			<div
-				class="mt-2.5 flex items-center justify-between gap-2 border-t border-line-subtle px-1 pt-2"
-			>
-				<div class="flex items-center gap-3">
-					<SkeletonBox width="72px" height="12px" radius="3px" />
-					<SkeletonBox width="84px" height="12px" radius="3px" />
-				</div>
-				<SkeletonBox width="60px" height="18px" radius="4px" />
-			</div>
+			<div class="chart-empty"><LoadingIndicator label={t('system.loadingChart')} /></div>
 		{:else if chart.timestamps.length > 0 && chart.series.length > 0}
-			<div class="transition-opacity duration-150 {loading ? 'opacity-60' : 'opacity-100'}">
+			<div class="chart-body {loading ? 'is-loading' : ''}">
 				<MetricChart
 					timestamps={chart.timestamps}
 					series={chart.series}
@@ -171,33 +155,25 @@
 				/>
 			</div>
 			<ChartLegend series={chart.series} hidden={hiddenSeries} onToggle={toggleSeries}>
-				<span class="shrink-0 font-num whitespace-nowrap tabular-nums">
-					{t('common.samples', { count: chart.timestamps.length })}
-				</span>
-				<div
-					role="group"
-					aria-label={t('system.chartStyle')}
-					class="inline-flex shrink-0 items-center rounded border border-line-subtle bg-surface p-0.5"
-				>
+				{#if loading}
+					<LoadingIndicator label={t('system.loadingChart')} />
+				{:else}
+					<span class="chart-meta">{t('common.samples', { count: chart.timestamps.length })}</span>
+				{/if}
+				<div class="segmented" role="group" aria-label={t('system.chartStyle')}>
 					<button
 						type="button"
-						onclick={() => (chartType = 'line')}
+						class="segmented__btn"
 						aria-pressed={chartType === 'line'}
-						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {chartType ===
-						'line'
-							? 'bg-accent-soft font-medium text-accent'
-							: 'text-ink-muted hover:text-ink'}"
+						onclick={() => (chartType = 'line')}
 					>
 						{t('system.chartLine')}
 					</button>
 					<button
 						type="button"
-						onclick={() => (chartType = 'bar')}
+						class="segmented__btn"
 						aria-pressed={chartType === 'bar'}
-						class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors {chartType ===
-						'bar'
-							? 'bg-accent-soft font-medium text-accent'
-							: 'text-ink-muted hover:text-ink'}"
+						onclick={() => (chartType = 'bar')}
 					>
 						{t('system.chartBar')}
 					</button>
@@ -205,32 +181,31 @@
 			</ChartLegend>
 
 			{#if summaries.length > 0}
-				<div
-					class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-line-subtle px-1 pt-2 text-[11px]"
-				>
+				<div class="chart-summaries">
 					{#each summaries as item (item.label)}
-						<div class="inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+						<div class="chart-summary">
 							{#if summaries.length > 1}
-								<span class="inline-flex items-center gap-1.5 text-ink-muted">
+								<span class="chart-summary__name">
+									<span class="chart-legend__swatch" style="background-color: {item.color};"></span>
 									<span
-										class="inline-block h-2 w-0.5 shrink-0 rounded-full"
-										style="background-color: {item.color};"
-									></span>
-									<span class="max-w-36 truncate">{item.label}</span>
+										style="max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+									>
+										{item.label}
+									</span>
 								</span>
 							{/if}
-							<span class="inline-flex items-center gap-2.5 font-num tabular-nums">
-								<span class="text-ink-muted">
+							<span class="chart-summary__stats">
+								<span class="chart-summary__stat">
 									{t('system.statMin')}
-									<span class="font-medium text-ink">{formatMs(item.min)}</span>
+									<span class="chart-summary__value">{formatMs(item.min)}</span>
 								</span>
-								<span class="text-ink-muted">
+								<span class="chart-summary__stat">
 									{t('system.statAvg')}
-									<span class="font-medium text-ink">{formatMs(item.avg)}</span>
+									<span class="chart-summary__value">{formatMs(item.avg)}</span>
 								</span>
-								<span class="text-ink-muted">
+								<span class="chart-summary__stat">
 									{t('system.statMax')}
-									<span class="font-medium text-ink">{formatMs(item.max)}</span>
+									<span class="chart-summary__value">{formatMs(item.max)}</span>
 								</span>
 							</span>
 						</div>
@@ -238,44 +213,36 @@
 				</div>
 			{/if}
 		{:else}
-			<div class="flex h-44 items-center justify-center text-xs text-ink-muted">
-				{t('system.noHistory')}
-			</div>
+			<div class="chart-empty">{t('system.noHistory')}</div>
 		{/if}
 	</div>
 
-	<div class="overflow-hidden rounded-md border border-line-subtle">
-		<div class="sidebar-scroll overflow-x-auto overscroll-x-contain">
-			<table class="w-full border-collapse text-xs">
+	<div class="card card--flush">
+		<div class="table-wrap">
+			<table class="data-table">
 				<thead>
-					<tr class="border-b border-line-subtle text-[11px] text-ink-muted">
-						<th class="px-3.5 py-2 text-left font-medium whitespace-nowrap">
-							{t('common.target')}
-						</th>
-						<th class="px-2.5 py-2 text-left font-medium whitespace-nowrap">
-							{t('common.protocol')}
-						</th>
-						<th class="px-2.5 py-2 text-right font-medium whitespace-nowrap">
-							{t('common.latency')}
-						</th>
-						<th class="px-2.5 py-2 text-right font-medium whitespace-nowrap">
+					<tr>
+						<th scope="col">{t('common.target')}</th>
+						<th scope="col">{t('common.protocol')}</th>
+						<th scope="col" class="is-right">{t('common.latency')}</th>
+						<th scope="col" class="is-right">
 							{selectedRange === '1m'
 								? t('common.oneHourAvg')
 								: t('monitors.rangeAvg', { range: rangeLabel })}
 						</th>
-						<th class="px-2.5 py-2 text-right font-medium whitespace-nowrap">
+						<th scope="col" class="is-right">
 							{selectedRange === '1m'
 								? t('common.oneHourMinMax')
 								: t('monitors.rangeMinMax', { range: rangeLabel })}
 						</th>
-						<th class="px-3.5 py-2 text-right font-medium whitespace-nowrap">
+						<th scope="col" class="is-right">
 							{selectedRange === '1m'
 								? t('common.oneHourLoss')
 								: t('monitors.rangeLoss', { range: rangeLabel })}
 						</th>
 					</tr>
 				</thead>
-				<tbody class="divide-y divide-line-subtle">
+				<tbody>
 					{#each node.monitors as mon (mon.id)}
 						{@const win =
 							selectedRange === '1m' ? null : (windowStatsByMonitor.get(mon.id) ?? null)}
@@ -283,52 +250,34 @@
 						{@const minVal = win ? win.minMs : mon.minimumResponseMs1h}
 						{@const maxVal = win ? win.maxMs : mon.maximumResponseMs1h}
 						{@const lossVal = win ? win.lossPct : mon.packetLossPercent1h}
-						<tr class="hover:bg-surface-secondary">
-							<td class="px-3.5 py-2 font-medium whitespace-nowrap text-ink">
+						<tr>
+							<td>
 								<a
 									href={`/monitors/${encodeURIComponent(mon.target || mon.id)}`}
-									class="whitespace-nowrap hover:underline"
+									class="link-strong"
 								>
 									{mon.target || mon.id}
 								</a>
 							</td>
-							<td
-								class="px-2.5 py-2 font-mono text-[11px] whitespace-nowrap text-ink-muted uppercase"
-							>
-								<Tooltip
-									text={mon.intervalSeconds
-										? t('monitors.intervalTooltip', { seconds: mon.intervalSeconds })
-										: ''}
-									side="top"
-								>
-									{#snippet trigger({ props })}
-										<span {...props}>
-											{mon.protocol ?? '—'}{#if mon.port}:{mon.port}{/if}
-										</span>
-									{/snippet}
-								</Tooltip>
-							</td>
-							<td class="px-2.5 py-2 text-right font-num whitespace-nowrap text-ink tabular-nums">
-								{formatMs(mon.responseMs)}
-							</td>
-							<td
-								class="px-2.5 py-2 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
-							>
-								{formatMs(avgVal)}
-							</td>
-							<td
-								class="px-2.5 py-2 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
-							>
-								{formatMs(minVal)} / {formatMs(maxVal)}
-							</td>
-							<td class="px-3.5 py-2 text-right font-num whitespace-nowrap tabular-nums">
+							<td>
 								<span
-									class="inline-flex rounded-sm px-1.5 py-0.5 {lossVal && lossVal > 0
-										? 'bg-status-warn-bg text-status-warn'
-										: 'text-ink-secondary'}"
+									class="mono-muted"
+									title={mon.intervalSeconds
+										? t('monitors.intervalTooltip', { seconds: mon.intervalSeconds })
+										: undefined}
 								>
-									{formatPercent(lossVal)}
+									{mon.protocol ?? '—'}{#if mon.port}:{mon.port}{/if}
 								</span>
+							</td>
+							<td class="is-right font-num">{formatMs(mon.responseMs)}</td>
+							<td class="is-right font-num u-muted">{formatMs(avgVal)}</td>
+							<td class="is-right font-num u-muted">{formatMs(minVal)} / {formatMs(maxVal)}</td>
+							<td class="is-right font-num">
+								{#if lossVal && lossVal > 0}
+									<span class="p-badge tone-warn">{formatPercent(lossVal)}</span>
+								{:else}
+									<span class="u-muted">{formatPercent(lossVal)}</span>
+								{/if}
 							</td>
 						</tr>
 					{/each}

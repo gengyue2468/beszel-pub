@@ -1,27 +1,19 @@
 <script lang="ts">
-	import type { Component } from 'svelte';
+	import ServerSortHead from '#lib/components/ServerSortHead.svelte';
+	import ServerName from '#lib/components/ServerName.svelte';
+	import UpdatedAt from '#lib/components/UpdatedAt.svelte';
+	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Skeleton } from 'skullet/svelte';
-	import {
-		ArrowDown,
-		ArrowTopRight,
-		ArrowUp,
-		CaretSort,
-		MagnifyingGlass,
-		Reload
-	} from 'svelte-radix';
-	import Icon from '#lib/components/Icon.svelte';
 	import MonitorTable from '#lib/components/MonitorTable.svelte';
-	import SidePeekButton from '#lib/components/SidePeekButton.svelte';
 	import Tabs from '#lib/ui/tabs/Tabs.svelte';
-	import Tooltip from '#lib/ui/tooltip/Tooltip.svelte';
+	import CanonicalIcon from '#lib/ui/icon/CanonicalIcon.svelte';
 	import {
-		SIDEBAR_SORT_OPTIONS,
 		appState,
 		appStore,
 		beszelStore,
 		extractOsFamily,
+		siteConfig,
 		sortNodes,
 		systemHref,
 		t,
@@ -43,42 +35,234 @@
 		usageBadgeClass
 	} from '#lib/utils/format.js';
 	import { formatLastSeen } from '#lib/utils/time.js';
-	import { fadeTransition } from '#lib/utils/ui.js';
 	import {
-		SAMPLE_HOME_KPI,
-		SAMPLE_HOME_NODES,
-		SAMPLE_HOME_RANKINGS,
 		buildOsTabItems,
 		collectMonitorRows,
 		computeHomeKpi,
 		computeHomeRankings,
-		type HomeKpiData,
 		type RankingCardData
 	} from '#lib/utils/home-data.js';
 
-	const selectedOs = $derived(page.url.searchParams.get('os') ?? appState.state.preferredOs);
+	interface OsFamilyRow {
+		id: string;
+		label: string;
+		servers: number;
+		online: number;
+		avgCpu: number | null;
+		avgMemory: number | null;
+	}
 
+	const selectedOs = $derived(page.url.searchParams.get('os') ?? appState.state.preferredOs);
 	const isReady = $derived(beszelStore.snapshot !== null);
 	const isLoading = $derived(beszelStore.loading && !isReady);
 	const loadError = $derived(beszelStore.error);
 
 	const osTabs = $derived(buildOsTabItems(beszelStore.nodes));
 	const activeOsTab = $derived(
-		selectedOs && osTabs.some((t) => t.id === selectedOs) ? selectedOs : '__all__'
+		selectedOs && osTabs.some((tab) => tab.id === selectedOs) ? selectedOs : '__all__'
+	);
+	const activeOsLabel = $derived(
+		activeOsTab === '__all__'
+			? null
+			: (osTabs.find((tab) => tab.id === activeOsTab)?.label ?? activeOsTab)
 	);
 
 	const osFilteredNodes = $derived.by<BeszelNode[]>(() => {
-		const list =
-			activeOsTab === '__all__'
-				? beszelStore.nodes
-				: beszelStore.nodes.filter((n) => extractOsFamily(n.os).toLowerCase() === activeOsTab);
-		return list;
+		if (activeOsTab === '__all__') return beszelStore.nodes;
+		return beszelStore.nodes.filter(
+			(node) => extractOsFamily(node.os).toLowerCase() === activeOsTab
+		);
 	});
 
-	const tableSortField = $derived<SidebarSortField>(appState.state.tableSortField);
-	const tableSortDir = $derived<SidebarSortDir>(appState.state.tableSortDir);
+	function averageOnline(
+		list: BeszelNode[],
+		pick: (node: BeszelNode) => number | null
+	): number | null {
+		let sum = 0;
+		let count = 0;
+		for (const node of list) {
+			if (node.status !== 'up') continue;
+			const value = pick(node);
+			if (value === null || value === undefined) continue;
+			sum += value;
+			count++;
+		}
+		return count > 0 ? sum / count : null;
+	}
 
+	const osRows = $derived.by<OsFamilyRow[]>(() => {
+		const buckets = new Map<string, BeszelNode[]>();
+		for (const node of beszelStore.nodes) {
+			const id = extractOsFamily(node.os).toLowerCase();
+			const list = buckets.get(id);
+			if (list) list.push(node);
+			else buckets.set(id, [node]);
+		}
+		return [...buckets.entries()]
+			.map(([id, list]) => ({
+				id,
+				label: extractOsFamily(list[0].os),
+				servers: list.length,
+				online: list.filter((node) => node.status === 'up').length,
+				avgCpu: averageOnline(list, (node) => node.cpuPercent),
+				avgMemory: averageOnline(list, (node) => node.memoryPercent)
+			}))
+			.sort((a, b) => {
+				if (a.id === 'other') return 1;
+				if (b.id === 'other') return -1;
+				return a.label.localeCompare(b.label);
+			});
+	});
+
+	const statusCounts = $derived.by(() => {
+		const counts = { up: 0, down: 0, paused: 0, pending: 0, unknown: 0 };
+		for (const node of osFilteredNodes) {
+			if (node.status in counts) counts[node.status] += 1;
+			else counts.unknown += 1;
+		}
+		return counts;
+	});
+
+	const totalServers = $derived(osFilteredNodes.length);
+	const onlinePercent = $derived(
+		totalServers > 0 ? Math.round((statusCounts.up / totalServers) * 100) : 0
+	);
+	const donutStyle = $derived.by(() => {
+		if (totalServers === 0) {
+			return '--dashboard-ok-end: 0%; --dashboard-error-end: 0%; --dashboard-pending-end: 0%';
+		}
+		const upEnd = (statusCounts.up / totalServers) * 100;
+		const downEnd = ((statusCounts.up + statusCounts.down) / totalServers) * 100;
+		const pendingEnd =
+			((statusCounts.up + statusCounts.down + statusCounts.paused) / totalServers) * 100;
+		return `--dashboard-ok-end: ${upEnd}%; --dashboard-error-end: ${downEnd}%; --dashboard-pending-end: ${pendingEnd}%`;
+	});
+	const serversIntro = $derived.by(() => {
+		if (!isReady) return isLoading ? t('sidebar.loadingServers') : t('common.noServers');
+		if (beszelStore.nodes.length === 0) return t('common.noServers');
+		return t('overview.serversIntro', {
+			servers: beszelStore.nodes.length,
+			families: osRows.length
+		});
+	});
+
+	const kpi = $derived(isReady ? computeHomeKpi(osFilteredNodes) : null);
+
+	function splitValueUnit(formatted: string): { num: string; unit: string } {
+		const idx = formatted.indexOf(' ');
+		if (idx === -1) return { num: formatted, unit: '' };
+		return { num: formatted.slice(0, idx), unit: formatted.slice(idx + 1) };
+	}
+
+	const kpiView = $derived.by(() => {
+		const k = kpi;
+		if (!k) return null;
+		const mem = splitValueUnit(formatBytes(k.memoryUsedBytes));
+		const disk = splitValueUnit(formatBytes(k.diskUsedBytes));
+		const swap = splitValueUnit(formatBytes(k.swapUsedBytes));
+		const tx = splitValueUnit(formatBytes(k.totalTxBytes));
+		const rx = splitValueUnit(formatBytes(k.totalRxBytes));
+		const memoryTotal = k.memoryTotalBytes > 0 ? formatBytes(k.memoryTotalBytes) : '';
+		const diskTotal = k.diskTotalBytes > 0 ? formatBytes(k.diskTotalBytes) : '';
+		const swapTotal = k.swapTotalBytes > 0 ? formatBytes(k.swapTotalBytes) : '';
+		const network = formatRateParts(k.totalTxBytesPerSec + k.totalRxBytesPerSec);
+		const diskIo = formatRateParts(k.totalDiskReadBytesPerSec + k.totalDiskWriteBytesPerSec);
+		return {
+			serversHint: t('overview.onlineOf', {
+				online: k.onlineServers,
+				total: k.totalServers
+			}),
+			avgCpu: k.avgCpuPercent !== null ? formatPercentNum(k.avgCpuPercent) : null,
+			avgMemory: k.avgMemoryPercent !== null ? formatPercentNum(k.avgMemoryPercent) : null,
+			avgDisk: k.avgDiskPercent !== null ? formatPercentNum(k.avgDiskPercent) : null,
+			totalCpu: k.totalCores > 0 ? `${k.totalCores}C` : null,
+			totalThreads: k.totalThreads > 0 ? ` / ${k.totalThreads}T` : '',
+			memory: k.memoryTotalBytes > 0 ? mem : null,
+			memoryHint:
+				k.memoryTotalBytes > 0
+					? t('overview.ofTotal', { total: formatBytes(k.memoryTotalBytes) })
+					: '',
+			disk: k.diskTotalBytes > 0 ? disk : null,
+			diskHint:
+				k.diskTotalBytes > 0 ? t('overview.ofTotal', { total: formatBytes(k.diskTotalBytes) }) : '',
+			swap: k.swapTotalBytes > 0 ? swap : null,
+			swapHint:
+				k.swapTotalBytes > 0 ? t('overview.ofTotal', { total: formatBytes(k.swapTotalBytes) }) : '',
+			network,
+			networkHint: `↑ ${formatRate(k.totalTxBytesPerSec)} / ↓ ${formatRate(k.totalRxBytesPerSec)}`,
+			diskIo,
+			diskIoHint: `R ${formatRate(k.totalDiskReadBytesPerSec)} / W ${formatRate(k.totalDiskWriteBytesPerSec)}`,
+			tx: k.totalTxBytes > 0 ? tx : null,
+			rx: k.totalRxBytes > 0 ? rx : null,
+			memoryTotal,
+			diskTotal,
+			swapTotal
+		};
+	});
+
+	const combinedMemoryPercent = $derived.by(() => {
+		const k = kpi;
+		if (!k || k.memoryTotalBytes + k.swapTotalBytes <= 0) return null;
+		return ((k.memoryUsedBytes + k.swapUsedBytes) / (k.memoryTotalBytes + k.swapTotalBytes)) * 100;
+	});
+	const combinedMemoryRingStyle = $derived.by(() => {
+		const total = (kpi?.memoryTotalBytes ?? 0) + (kpi?.swapTotalBytes ?? 0);
+		const memoryEnd =
+			total > 0 ? Math.min(100, Math.max(0, ((kpi?.memoryUsedBytes ?? 0) / total) * 100)) : 0;
+		const usedEnd = Math.min(100, Math.max(memoryEnd, combinedMemoryPercent ?? 0));
+		return `--memory-end: ${memoryEnd}%; --memory-used-end: ${usedEnd}%`;
+	});
+	const netTotalPerSec = $derived((kpi?.totalTxBytesPerSec ?? 0) + (kpi?.totalRxBytesPerSec ?? 0));
+	const diskIoTotalPerSec = $derived(
+		(kpi?.totalDiskReadBytesPerSec ?? 0) + (kpi?.totalDiskWriteBytesPerSec ?? 0)
+	);
+	const netRateParts = $derived(formatRateParts(netTotalPerSec));
+	const diskIoRateParts = $derived(formatRateParts(diskIoTotalPerSec));
+	const netRingStyle = $derived(
+		splitRingStyle(kpi?.totalTxBytesPerSec ?? 0, kpi?.totalRxBytesPerSec ?? 0)
+	);
+	const diskIoRingStyle = $derived(
+		splitRingStyle(kpi?.totalDiskReadBytesPerSec ?? 0, kpi?.totalDiskWriteBytesPerSec ?? 0)
+	);
+
+	function usageTone(percent: number | null): string {
+		if (percent === null) return 'var(--vf-color-border-default)';
+		if (percent >= 90) return 'var(--app-error)';
+		if (percent >= 75) return 'var(--app-warn)';
+		return 'var(--app-positive)';
+	}
+
+	function usageRingStyle(percent: number | null): string {
+		const value = percent === null ? 0 : Math.max(0, Math.min(100, percent));
+		return `--gauge-value: ${value}%; --gauge-color: ${usageTone(percent)}`;
+	}
+
+	function splitRingStyle(first: number, second: number): string {
+		const total = first + second;
+		const end = total > 0 ? (first / total) * 100 : 0;
+		return `--split-first-end: ${end}%`;
+	}
+
+	const rankings = $derived<RankingCardData[]>(
+		isReady ? computeHomeRankings(osFilteredNodes, 5) : []
+	);
+	const monitorRows = $derived(collectMonitorRows(osFilteredNodes));
+	const monitorTargets = $derived(
+		new Set(monitorRows.map((row) => (row.monitor.target || row.monitor.id).toLowerCase())).size
+	);
+
+	function setSelectedOs(id: string) {
+		appStore.getState().setPreferredOs(id);
+		const url = new URL(page.url.href);
+		if (id === '__all__') url.searchParams.delete('os');
+		else url.searchParams.set('os', id);
+		void goto(`${url.pathname}${url.search}`, { replace: true });
+	}
+
+	// Live server table
 	let tableQuery = $state('');
+	const sortField = $derived<SidebarSortField>(appState.state.tableSortField);
+	const sortDir = $derived<SidebarSortDir>(appState.state.tableSortDir);
 
 	const visibleNodes = $derived.by<BeszelNode[]>(() => {
 		const q = tableQuery.trim().toLowerCase();
@@ -90,102 +274,19 @@
 						.includes(q)
 				)
 			: osFilteredNodes;
-		return sortNodes(list, tableSortField, tableSortDir);
+		return sortNodes(list, sortField, sortDir);
 	});
-
-	const kpiData = $derived<HomeKpiData | null>(isReady ? computeHomeKpi(osFilteredNodes) : null);
-	const activeOsLabel = $derived(
-		activeOsTab === '__all__'
-			? null
-			: (osTabs.find((tab) => tab.id === activeOsTab)?.label ?? activeOsTab)
-	);
-	const rankingsData = $derived<RankingCardData[] | null>(
-		isReady ? computeHomeRankings(osFilteredNodes, 5) : null
-	);
-	const tableNodes = $derived<BeszelNode[] | null>(isReady ? visibleNodes : null);
-	const monitorRows = $derived(collectMonitorRows(osFilteredNodes));
-
-	let serversDialogOpen = $state(false);
-	let monitorsDialogOpen = $state(false);
-	let rankingDialogOpen = $state(false);
-	let rankingDialogCard = $state<RankingCardData | null>(null);
-	let NodeListDialogComp = $state<Component<{
-		open: boolean;
-		title: string;
-		subtitle?: string;
-		nodes: BeszelNode[];
-	}> | null>(null);
-	let MonitorListDialogComp = $state<Component<{
-		open: boolean;
-		rows: typeof monitorRows;
-		title?: string;
-	}> | null>(null);
-
-	$effect(() => {
-		if ((serversDialogOpen || rankingDialogOpen) && !NodeListDialogComp) {
-			void import('#lib/components/NodeListDialog.svelte').then((m) => {
-				NodeListDialogComp = m.default;
-			});
-		}
-	});
-
-	$effect(() => {
-		if (monitorsDialogOpen && !MonitorListDialogComp) {
-			void import('#lib/components/MonitorListDialog.svelte').then((m) => {
-				MonitorListDialogComp = m.default;
-			});
-		}
-	});
-
-	const rankingDialogNodes = $derived<BeszelNode[]>(
-		(rankingDialogCard?.entries ?? [])
-			.map((entry) => beszelStore.nodeById.get(entry.nodeId))
-			.filter((node): node is BeszelNode => Boolean(node))
-	);
-
-	function openRankingDialog(card: RankingCardData) {
-		rankingDialogCard = card;
-		rankingDialogOpen = true;
-	}
-
-	function defaultSortDir(field: SidebarSortField): SidebarSortDir {
-		return SIDEBAR_SORT_OPTIONS.find((opt) => opt.id === field)?.defaultDir ?? 'asc';
-	}
-
-	function toggleSort(field: SidebarSortField) {
-		if (tableSortField === field) {
-			appStore.getState().setTableSort(field, tableSortDir === 'asc' ? 'desc' : 'asc');
-			return;
-		}
-		appStore.getState().setTableSort(field, defaultSortDir(field));
-	}
-
-	function ariaSort(field: SidebarSortField): 'ascending' | 'descending' | 'none' {
-		if (tableSortField !== field) return 'none';
-		return tableSortDir === 'asc' ? 'ascending' : 'descending';
-	}
-
-	function setSelectedOs(id: string) {
-		appStore.getState().setPreferredOs(id);
-		const url = new URL(page.url.href);
-		if (id === '__all__') {
-			url.searchParams.delete('os');
-		} else {
-			url.searchParams.set('os', id);
-		}
-		void goto(`${url.pathname}${url.search}`, { replace: true });
-	}
 
 	function nodeTitle(node: BeszelNode): string {
 		return node.name?.trim() || node.id;
 	}
 
-	function capacityTooltip(used: number | null, total: number | null): string {
+	function capacityTitle(used: number | null, total: number | null): string {
 		if (used === null && total === null) return '';
 		return `${formatBytes(used)} / ${formatBytes(total)}`;
 	}
 
-	function networkTotalTooltip(node: BeszelNode): string {
+	function networkTotalTitle(node: BeszelNode): string {
 		const ifaces = Object.values(node.network?.interfaces ?? {});
 		if (ifaces.length === 0) return '';
 		let tx = 0;
@@ -204,691 +305,166 @@
 		if (!hasAny) return '';
 		return `${t('common.total')}: ↑ ${formatBytes(tx)} / ↓ ${formatBytes(rx)}`;
 	}
-
-	function splitValueUnit(formatted: string): { num: string; unit: string } {
-		const idx = formatted.indexOf(' ');
-		if (idx === -1) return { num: formatted, unit: '' };
-		return { num: formatted.slice(0, idx), unit: formatted.slice(idx + 1) };
-	}
 </script>
 
-{#snippet sortHeader(
-	field: SidebarSortField,
-	label: string,
-	align: 'left' | 'right' = 'left',
-	sticky = false,
-	edge = false
-)}
-	<th
-		scope="col"
-		aria-sort={ariaSort(field)}
-		class="{sticky
-			? 'px-3.5 md:sticky md:left-0 md:z-10 md:bg-surface'
-			: edge
-				? 'px-3.5'
-				: 'px-2.5'} py-2 font-medium whitespace-nowrap {align === 'right'
-			? 'text-right'
-			: 'text-left'}"
-	>
-		<Tooltip text={t('common.sortBy')} side="top">
-			{#snippet trigger({ props })}
-				<button
-					{...props}
-					type="button"
-					onclick={() => toggleSort(field)}
-					class="inline-flex items-center gap-1 rounded transition-colors hover:text-ink {tableSortField ===
-					field
-						? 'text-ink'
-						: 'text-ink-muted'}"
-				>
-					<span>{label}</span>
-					{#if tableSortField === field}
-						{#if tableSortDir === 'asc'}
-							<ArrowUp class="size-3" />
-						{:else}
-							<ArrowDown class="size-3" />
-						{/if}
-					{:else}
-						<CaretSort class="size-3 opacity-0 transition-opacity group-hover/th:opacity-60" />
-					{/if}
-				</button>
-			{/snippet}
-		</Tooltip>
-	</th>
-{/snippet}
+<svelte:head>
+	<title>{t('nav.home')} / {siteConfig.title}</title>
+</svelte:head>
 
-<div in:fadeTransition={{ duration: 140 }} class="space-y-7 pb-10">
+<div class="dashboard">
 	{#if loadError && !isReady}
-		<div
-			role="alert"
-			class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-status-error-bg/40 px-4 py-3 text-[13px]"
-		>
-			<div class="flex min-w-0 items-center gap-2">
+		<div role="alert" class="error-banner">
+			<div class="error-banner__main">
 				{#if beszelStore.errorCode}
-					<code
-						class="shrink-0 rounded bg-status-error-bg px-1.5 py-0.5 font-mono text-[11px] font-medium text-status-error"
-					>
-						{beszelStore.errorCode}
-					</code>
+					<code class="error-banner__code">{beszelStore.errorCode}</code>
 				{/if}
-				<span class="text-status-error">{beszelStore.errorMessage ?? loadError}</span>
+				<span class="error-banner__message">{beszelStore.errorMessage ?? loadError}</span>
 			</div>
-			<button
-				type="button"
-				onclick={() => beszelStore.retry()}
-				class="inline-flex shrink-0 items-center gap-1.5 rounded border border-line bg-surface px-2.5 py-1 text-xs text-ink hover:bg-surface-hover"
-			>
-				<Reload class="size-3" />
+			<button type="button" class="p-button is-small" onclick={() => beszelStore.retry()}>
 				{t('common.retry')}
 			</button>
 		</div>
+	{:else if isLoading}
+		<div class="dashboard-loading"><LoadingIndicator label={t('home.loadingOverview')} /></div>
 	{:else}
-		<!-- KPI overview -->
-		<section aria-label={t('home.overviewMetrics')}>
-			<Skeleton
-				id="home-kpi"
-				data={isLoading ? null : kpiData}
-				sample={SAMPLE_HOME_KPI}
-				label={t('home.loadingOverview')}
-			>
-				{#snippet children(kpi: HomeKpiData)}
-					{@const totalRate = formatRateParts(kpi.totalTxBytesPerSec + kpi.totalRxBytesPerSec)}
-					{@const totalDiskRate = formatRateParts(
-						kpi.totalDiskReadBytesPerSec + kpi.totalDiskWriteBytesPerSec
-					)}
-					{@const memUsed = splitValueUnit(formatBytes(kpi.memoryUsedBytes))}
-					{@const diskUsed = splitValueUnit(formatBytes(kpi.diskUsedBytes))}
-					{@const swapUsed = splitValueUnit(formatBytes(kpi.swapUsedBytes))}
-					{@const totalTx = splitValueUnit(formatBytes(kpi.totalTxBytes))}
-					{@const totalRx = splitValueUnit(formatBytes(kpi.totalRxBytes))}
-					<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-						<div class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5">
-							<p
-								class="flex min-w-0 items-center gap-1 text-[11px] font-medium tracking-wide text-ink-muted uppercase"
-							>
-								<span class="shrink-0">{t('common.servers')}</span>
-								{#if activeOsLabel}
-									<span class="min-w-0 truncate text-accent" title={activeOsLabel}>
-										/ {activeOsLabel}
-									</span>
-								{/if}
-							</p>
-							<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-								{kpi.onlineServers}<span class="text-sm font-normal text-ink-muted">
-									/{kpi.totalServers}
-								</span>
-							</p>
-						</div>
+		<div class="overview-tabs-row">
+			{#if osTabs.length > 2}
+				<Tabs
+					items={osTabs}
+					value={activeOsTab}
+					onChange={setSelectedOs}
+					ariaLabel={t('home.filterByOs')}
+					labels={{ scrollLeft: t('tabs.scrollLeft'), scrollRight: t('tabs.scrollRight') }}
+				/>
+			{/if}
+			<UpdatedAt />
+		</div>
 
-						<div class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5">
-							<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-								{t('home.avgCpu')}
-							</p>
-							<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-								{#if kpi.avgCpuPercent !== null}
-									{formatPercentNum(kpi.avgCpuPercent)}<span
-										class="ml-0.5 text-xs font-normal text-ink-muted"
-									>
-										%
-									</span>
-								{:else}
-									—
-								{/if}
-							</p>
-						</div>
-
-						<div class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5">
-							<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-								{t('home.avgMemory')}
-							</p>
-							<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-								{#if kpi.avgMemoryPercent !== null}
-									{formatPercentNum(kpi.avgMemoryPercent)}<span
-										class="ml-0.5 text-xs font-normal text-ink-muted"
-									>
-										%
-									</span>
-								{:else}
-									—
-								{/if}
-							</p>
-						</div>
-
-						<div class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5">
-							<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-								{t('home.avgDisk')}
-							</p>
-							<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-								{#if kpi.avgDiskPercent !== null}
-									{formatPercentNum(kpi.avgDiskPercent)}<span
-										class="ml-0.5 text-xs font-normal text-ink-muted"
-									>
-										%
-									</span>
-								{:else}
-									—
-								{/if}
-							</p>
-						</div>
-
-						<div class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5">
-							<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-								{t('home.totalCpu')}
-							</p>
-							<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-								{#if kpi.totalCores > 0}
-									{kpi.totalCores}<span class="ml-0.5 text-xs font-normal text-ink-muted">
-										C
-									</span>{#if kpi.totalThreads > 0}<span
-											class="ml-1 text-sm font-normal text-ink-muted"
-										>
-											/ {kpi.totalThreads}T
-										</span>{/if}
-								{:else}
-									—
-								{/if}
-							</p>
-						</div>
-
-						<Tooltip
-							text={kpi.memoryTotalBytes > 0
-								? `${formatBytes(kpi.memoryUsedBytes)} / ${formatBytes(kpi.memoryTotalBytes)}`
-								: ''}
-							side="top"
-						>
-							{#snippet trigger({ props })}
-								<div
-									{...props}
-									class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
-								>
-									<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-										{t('home.memoryUsed')}
-									</p>
-									<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-										{#if kpi.memoryTotalBytes > 0}
-											{memUsed.num}<span class="ml-1 text-xs font-normal text-ink-muted">
-												{memUsed.unit} / {formatBytes(kpi.memoryTotalBytes)}
-											</span>
-										{:else}
-											—
-										{/if}
-									</p>
-								</div>
-							{/snippet}
-						</Tooltip>
-
-						<Tooltip
-							text={kpi.swapTotalBytes > 0
-								? `${formatBytes(kpi.swapUsedBytes)} / ${formatBytes(kpi.swapTotalBytes)}`
-								: ''}
-							side="top"
-						>
-							{#snippet trigger({ props })}
-								<div
-									{...props}
-									class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
-								>
-									<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-										{t('home.swapUsed')}
-									</p>
-									<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-										{#if kpi.swapTotalBytes > 0}
-											{swapUsed.num}<span class="ml-1 text-xs font-normal text-ink-muted">
-												{swapUsed.unit} / {formatBytes(kpi.swapTotalBytes)}
-											</span>
-										{:else}
-											—
-										{/if}
-									</p>
-								</div>
-							{/snippet}
-						</Tooltip>
-
-						<Tooltip
-							text={kpi.diskTotalBytes > 0
-								? `${formatBytes(kpi.diskUsedBytes)} / ${formatBytes(kpi.diskTotalBytes)}`
-								: ''}
-							side="top"
-						>
-							{#snippet trigger({ props })}
-								<div
-									{...props}
-									class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
-								>
-									<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-										{t('home.diskUsed')}
-									</p>
-									<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-										{#if kpi.diskTotalBytes > 0}
-											{diskUsed.num}<span class="ml-1 text-xs font-normal text-ink-muted">
-												{diskUsed.unit} / {formatBytes(kpi.diskTotalBytes)}
-											</span>
-										{:else}
-											—
-										{/if}
-									</p>
-								</div>
-							{/snippet}
-						</Tooltip>
-
-						<Tooltip
-							text="{t('system.seriesRead')}: {formatRate(kpi.totalDiskReadBytesPerSec)} / {t(
-								'system.seriesWrite'
-							)}: {formatRate(kpi.totalDiskWriteBytesPerSec)}"
-							side="top"
-						>
-							{#snippet trigger({ props })}
-								<div
-									{...props}
-									class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
-								>
-									<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-										{t('home.diskIo')}
-									</p>
-									<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-										{#if totalDiskRate}
-											{totalDiskRate.num}<span class="ml-1 text-xs font-normal text-ink-muted">
-												{totalDiskRate.unit}
-											</span>
-										{:else}
-											—
-										{/if}
-									</p>
-								</div>
-							{/snippet}
-						</Tooltip>
-
-						<Tooltip
-							text="↑ {formatRate(kpi.totalTxBytesPerSec)} / ↓ {formatRate(kpi.totalRxBytesPerSec)}"
-							side="top"
-						>
-							{#snippet trigger({ props })}
-								<div
-									{...props}
-									class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
-								>
-									<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-										{t('home.networkIo')}
-									</p>
-									<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-										{#if totalRate}
-											{totalRate.num}<span class="ml-1 text-xs font-normal text-ink-muted">
-												{totalRate.unit}
-											</span>
-										{:else}
-											—
-										{/if}
-									</p>
-								</div>
-							{/snippet}
-						</Tooltip>
-
-						<Tooltip text={kpi.totalTxBytes > 0 ? formatBytes(kpi.totalTxBytes) : ''} side="top">
-							{#snippet trigger({ props })}
-								<div
-									{...props}
-									class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
-								>
-									<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-										{t('home.totalTx')}
-									</p>
-									<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-										{#if kpi.totalTxBytes > 0}
-											{totalTx.num}<span class="ml-1 text-xs font-normal text-ink-muted">
-												{totalTx.unit}
-											</span>
-										{:else}
-											—
-										{/if}
-									</p>
-								</div>
-							{/snippet}
-						</Tooltip>
-
-						<Tooltip text={kpi.totalRxBytes > 0 ? formatBytes(kpi.totalRxBytes) : ''} side="top">
-							{#snippet trigger({ props })}
-								<div
-									{...props}
-									class="rounded-md border border-line-subtle bg-surface-secondary/50 p-3.5"
-								>
-									<p class="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-										{t('home.totalRx')}
-									</p>
-									<p class="mt-1.5 font-num text-2xl font-semibold text-ink tabular-nums">
-										{#if kpi.totalRxBytes > 0}
-											{totalRx.num}<span class="ml-1 text-xs font-normal text-ink-muted">
-												{totalRx.unit}
-											</span>
-										{:else}
-											—
-										{/if}
-									</p>
-								</div>
-							{/snippet}
-						</Tooltip>
-					</div>
-				{/snippet}
-			</Skeleton>
-		</section>
-
-		<!-- Notion-style OS filter tab bar -->
-		{#if osTabs.length > 2}
-			<Tabs
-				items={osTabs}
-				value={activeOsTab}
-				onChange={setSelectedOs}
-				ariaLabel={t('home.filterByOs')}
-				labels={{ scrollLeft: t('tabs.scrollLeft'), scrollRight: t('tabs.scrollRight') }}
-			/>
-		{/if}
-
-		<!-- Rankings -->
-		<section class="space-y-3" aria-label={t('home.topResourceUsage')}>
-			<div class="flex items-center justify-between">
-				<h2 class="text-xs font-medium tracking-wide text-ink-muted uppercase">
-					{t('home.rankings')}
-				</h2>
-			</div>
-
-			<Skeleton
-				id="home-rankings"
-				data={isLoading ? null : rankingsData}
-				sample={SAMPLE_HOME_RANKINGS}
-				label={t('home.loadingRankings')}
-			>
-				{#snippet children(cards: RankingCardData[])}
-					<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-						{#each cards as card (card.id)}
-							<div
-								class="rounded-md border border-line-subtle bg-surface-secondary/40 px-3.5 pt-2.5 pb-3"
-							>
-								<div class="mb-2 flex items-center justify-between gap-2">
-									<h3
-										class="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-ink"
-									>
-										<Icon metric={card.id} class="size-3.5" />
-										<span class="truncate">{card.title}</span>
-									</h3>
-									{#if card.entries.length > 0}
-										<Tooltip text={t('common.expand')} side="top">
-											{#snippet trigger({ props: tipProps })}
-												<button
-													{...tipProps}
-													type="button"
-													onclick={() => openRankingDialog(card)}
-													aria-label={t('common.expand')}
-													class="-mr-1 flex size-6 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
-												>
-													<Icon name="expand" class="size-3.5" />
-												</button>
-											{/snippet}
-										</Tooltip>
-									{/if}
-								</div>
-
-								{#if card.entries.length === 0}
-									<p class="py-3 text-center text-xs text-ink-muted">{t('common.noEntries')}</p>
-								{:else}
-									<ul class="space-y-1">
-										{#each card.entries as entry (`${card.id}-${entry.nodeId}`)}
-											<li
-												class="group/row flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs transition-colors hover:bg-surface-hover"
-											>
-												<div class="relative flex min-w-0 flex-1 items-center">
-													<a
-														href={systemHref(entry.nodeId)}
-														class="min-w-0 flex-1 truncate text-ink hover:underline"
-													>
-														{entry.nodeName}
-													</a>
-													<SidePeekButton systemId={entry.nodeId} />
-												</div>
-
-												<a href={systemHref(entry.nodeId)} class="flex shrink-0 items-center gap-2">
-													<span
-														class="inline-flex items-center rounded-sm bg-surface-hover px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap text-ink-secondary"
-													>
-														{entry.osFamily}
-													</span>
-													{#if card.unit === 'percent'}
-														<span
-															class="rounded-sm px-1.5 py-0.5 text-right font-num text-[11px] font-medium tabular-nums {usageBadgeClass(
-																entry.value
-															)}"
-														>
-															{formatPercent(entry.value)}
-														</span>
-													{:else}
-														{@const rate = formatRateParts(entry.value)}
-														<span
-															class="rounded-sm bg-surface-hover px-1.5 py-0.5 text-right font-num text-[11px] font-medium text-ink tabular-nums"
-														>
-															{#if rate}
-																{rate.num}<span class="ml-0.5 text-[10px] font-normal opacity-75">
-																	{rate.unit}
-																</span>
-															{:else}
-																—
-															{/if}
-														</span>
-													{/if}
-												</a>
-											</li>
-										{/each}
-									</ul>
-								{/if}
+		<div class="dashboard-columns">
+			<div class="dashboard-column">
+				<section
+					class="dashboard-card overview-card overview-card--servers"
+					aria-label={t('home.liveServers')}
+				>
+					<div class="overview-card__header">
+						<h2 class="dashboard-card__title">
+							<CanonicalIcon name="status" size={24} />
+							{t('home.liveServers')}
+						</h2>
+						<div class="toolbar">
+							<div class="filter-field">
+								<CanonicalIcon name="filter" size={14} class="filter-field__icon" />
+								<input
+									class="filter-input has-icon"
+									bind:value={tableQuery}
+									type="text"
+									placeholder={t('common.filterServers')}
+									aria-label={t('common.filterServers')}
+									autocomplete="off"
+									spellcheck="false"
+									onkeydown={(event) => {
+										if (event.key === 'Escape') tableQuery = '';
+									}}
+								/>
 							</div>
-						{/each}
-					</div>
-				{/snippet}
-			</Skeleton>
-		</section>
-
-		<!-- Live Servers Matrix -->
-		<section class="space-y-3" aria-label={t('home.serversOverview')}>
-			<div class="flex items-center justify-between">
-				<h2 class="text-xs font-medium tracking-wide text-ink-muted uppercase">
-					{t('home.liveServers')}
-				</h2>
-			</div>
-
-			<div class="overflow-hidden rounded-md border border-line-subtle">
-				<div
-					class="flex items-center justify-between gap-2 border-b border-line-subtle bg-surface-secondary/70 px-3.5 py-1.5"
-				>
-					<h3 class="min-w-0 truncate text-xs font-medium text-ink">
-						{activeOsTab === '__all__'
-							? t('common.servers')
-							: (osTabs.find((tab) => tab.id === activeOsTab)?.label ?? t('common.servers'))}
-					</h3>
-					<div class="flex shrink-0 items-center gap-2">
-						<div class="relative">
-							<MagnifyingGlass
-								class="pointer-events-none absolute top-1/2 left-2 size-3 -translate-y-1/2 text-ink-muted"
-							/>
-							<input
-								bind:value={tableQuery}
-								type="text"
-								placeholder={t('common.filterServers')}
-								aria-label={t('common.filterServers')}
-								autocomplete="off"
-								spellcheck="false"
-								onkeydown={(event) => {
-									if (event.key === 'Escape') tableQuery = '';
-								}}
-								class="h-6 w-32 rounded border border-line-subtle bg-surface pr-2 pl-6 text-[11px] text-ink transition-colors outline-none placeholder:text-ink-muted focus:border-accent sm:w-44"
-							/>
-						</div>
-						{#if !isLoading}
-							<span class="font-num text-[11px] text-ink-muted tabular-nums">
-								{visibleNodes.length}{#if tableQuery.trim()}<span class="opacity-70">
-										/ {osFilteredNodes.length}
-									</span>{/if}
+							<span class="count-label">
+								{visibleNodes.length}{#if tableQuery.trim()}
+									/ {osFilteredNodes.length}{/if}
 							</span>
-						{/if}
-						<span class="h-3.5 w-px bg-line-subtle" aria-hidden="true"></span>
-						<Tooltip text={t('common.expand')} side="bottom">
-							{#snippet trigger({ props: tipProps })}
-								<button
-									{...tipProps}
-									type="button"
-									onclick={() => (serversDialogOpen = true)}
-									aria-label={t('home.expandServers')}
-									class="flex size-6 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
-								>
-									<Icon name="expand" class="size-3.5" />
-								</button>
-							{/snippet}
-						</Tooltip>
-						<Tooltip text={t('common.openInNewTab')} side="bottom">
-							{#snippet trigger({ props: tipProps })}
-								<a
-									{...tipProps}
-									href="/systems"
-									target="_blank"
-									rel="noopener noreferrer"
-									aria-label={t('home.openServersNewTab')}
-									class="flex size-6 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
-								>
-									<ArrowTopRight class="size-3.5" />
-								</a>
-							{/snippet}
-						</Tooltip>
+						</div>
 					</div>
-				</div>
 
-				<Skeleton
-					id="home-matrix"
-					data={isLoading ? null : tableNodes}
-					sample={SAMPLE_HOME_NODES}
-					empty={!isLoading && visibleNodes.length === 0}
-					label={t('home.loadingServersTable')}
-				>
-					{#snippet children(rows: BeszelNode[])}
-						<div class="sidebar-scroll overflow-x-auto overscroll-x-contain">
-							<table class="w-full border-collapse text-xs">
+					{#if visibleNodes.length === 0}
+						<div class="empty-state">
+							{#if tableQuery.trim()}
+								<p>{t('home.noServersMatch', { query: tableQuery.trim() })}</p>
+								<button type="button" class="p-button is-small" onclick={() => (tableQuery = '')}>
+									{t('common.clearFilter')}
+								</button>
+							{:else}
+								<p>{t('common.noServers')}</p>
+							{/if}
+						</div>
+					{:else}
+						<div class="table-wrap">
+							<table class="data-table">
 								<thead>
-									<tr class="group/th border-b border-line-subtle text-[11px] text-ink-muted">
-										{@render sortHeader('name', t('common.server'), 'left', true, true)}
-										{@render sortHeader('status', t('sort.status'))}
-										{@render sortHeader('cpu', t('sort.cpu'), 'right')}
-										{@render sortHeader('memory', t('sort.memory'), 'right')}
-										{@render sortHeader('disk', t('sort.disk'), 'right')}
-										{@render sortHeader('network', t('sort.network'), 'right')}
-										{@render sortHeader('load', t('sort.load'), 'right')}
-										{@render sortHeader('uptime', t('sort.uptime'), 'right', false, true)}
+									<tr>
+										<ServerSortHead field="name" label={t('common.server')} />
+										<ServerSortHead field="status" label={t('sort.status')} />
+										<ServerSortHead field="cpu" label={t('sort.cpu')} align="right" />
+										<ServerSortHead field="memory" label={t('sort.memory')} align="right" />
+										<ServerSortHead field="disk" label={t('sort.disk')} align="right" />
+										<ServerSortHead field="network" label={t('sort.network')} align="right" />
+										<ServerSortHead field="load" label={t('sort.load')} align="right" />
+										<ServerSortHead field="uptime" label={t('sort.uptime')} align="right" />
 									</tr>
 								</thead>
-								<tbody class="divide-y divide-line-subtle">
-									{#each rows as node (node.id)}
-										<tr class="group/row transition-colors hover:bg-surface-secondary">
-											<td
-												class="bg-surface px-3.5 py-2 whitespace-nowrap transition-colors group-hover/row:bg-surface-secondary md:sticky md:left-0 md:z-10"
-											>
-												<div class="relative flex items-center">
-													<a
-														href={systemHref(node.id)}
-														class="flex-1 font-medium whitespace-nowrap text-ink hover:underline"
-													>
-														{nodeTitle(node)}
-													</a>
-													<SidePeekButton systemId={node.id} />
-												</div>
+								<tbody>
+									{#each visibleNodes as node (node.id)}
+										<tr>
+											<td>
+												<a href={systemHref(node.id)} class="link-strong" title={nodeTitle(node)}>
+													<ServerName name={nodeTitle(node)} />
+												</a>
 											</td>
-											<td class="px-2.5 py-1.5 whitespace-nowrap">
-												<span
-													class="inline-flex items-center rounded-sm px-1.5 py-0.5 text-[11px] font-medium {statusBadgeClass(
-														node.status
-													)}"
-												>
+											<td>
+												<span class="p-badge {statusBadgeClass(node.status)}">
 													{statusLabel(node.status)}
 												</span>
 											</td>
-											<td class="px-2.5 py-1.5 text-right whitespace-nowrap">
-												<span
-													class="inline-flex items-center justify-end rounded-sm px-1.5 py-0.5 font-num tabular-nums {usageBadgeClass(
-														node.cpuPercent
-													)}"
-												>
+											<td class="is-right">
+												<span class="usage-badge {usageBadgeClass(node.cpuPercent)}">
 													{formatPercent(node.cpuPercent)}
 												</span>
 											</td>
-											<td class="px-2.5 py-1.5 text-right whitespace-nowrap">
-												<Tooltip
-													text={capacityTooltip(node.memoryUsedBytes, node.memoryTotalBytes)}
-													side="top"
-												>
-													{#snippet trigger({ props })}
-														<span
-															{...props}
-															class="inline-flex items-center justify-end rounded-sm px-1.5 py-0.5 font-num tabular-nums {usageBadgeClass(
-																node.memoryPercent
-															)}"
-														>
-															{formatPercent(node.memoryPercent)}
-														</span>
-													{/snippet}
-												</Tooltip>
-											</td>
-											<td class="px-2.5 py-1.5 text-right whitespace-nowrap">
-												<Tooltip
-													text={capacityTooltip(node.diskUsedBytes, node.diskTotalBytes)}
-													side="top"
-												>
-													{#snippet trigger({ props })}
-														<span
-															{...props}
-															class="inline-flex items-center justify-end rounded-sm px-1.5 py-0.5 font-num tabular-nums {usageBadgeClass(
-																node.diskPercent
-															)}"
-														>
-															{formatPercent(node.diskPercent)}
-														</span>
-													{/snippet}
-												</Tooltip>
+											<td
+												class="is-right"
+												title={capacityTitle(node.memoryUsedBytes, node.memoryTotalBytes)}
+											>
+												<span class="usage-badge {usageBadgeClass(node.memoryPercent)}">
+													{formatPercent(node.memoryPercent)}
+												</span>
 											</td>
 											<td
-												class="px-2.5 py-1.5 text-right font-num text-[11px] whitespace-nowrap text-ink-secondary tabular-nums"
+												class="is-right"
+												title={capacityTitle(node.diskUsedBytes, node.diskTotalBytes)}
 											>
-												{#if node.network.txBytesPerSecond !== null || node.network.rxBytesPerSecond !== null}
-													<Tooltip text={networkTotalTooltip(node)} side="top">
-														{#snippet trigger({ props })}
-															<span {...props}>
-																<span>↑ {formatRate(node.network.txBytesPerSecond)}</span>
-																<span class="mx-1 text-ink-muted">/</span>
-																<span>↓ {formatRate(node.network.rxBytesPerSecond)}</span>
-															</span>
-														{/snippet}
-													</Tooltip>
+												<span class="usage-badge {usageBadgeClass(node.diskPercent)}">
+													{formatPercent(node.diskPercent)}
+												</span>
+											</td>
+											<td
+												class="is-right font-num overview-network-cell"
+												title={networkTotalTitle(node)}
+											>
+												{#if node.network?.txBytesPerSecond !== null || node.network?.rxBytesPerSecond !== null}
+													↑ {formatRate(node.network?.txBytesPerSecond)} / ↓ {formatRate(
+														node.network?.rxBytesPerSecond
+													)}
 												{:else}
-													<span class="text-ink-muted">—</span>
+													<span class="u-muted">-</span>
 												{/if}
 											</td>
 											<td
-												class="px-2.5 py-1.5 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
+												class="is-right font-num"
+												title={formatLoadTooltip(node.loadAverage) || undefined}
 											>
-												<Tooltip text={formatLoadTooltip(node.loadAverage)} side="top">
-													{#snippet trigger({ props })}
-														<span {...props}>{formatLoad(node.loadAverage)}</span>
-													{/snippet}
-												</Tooltip>
+												{formatLoad(node.loadAverage)}
 											</td>
-											<td
-												class="px-3.5 py-1.5 text-right font-num whitespace-nowrap text-ink-secondary tabular-nums"
-											>
+											<td class="is-right font-num">
 												{#if node.status !== 'up' && node.updatedAt}
-													<Tooltip
-														text="{t('system.lastSeen')}: {formatLastSeen(node.updatedAt, {
+													<span
+														class="u-muted"
+														title="{t('system.lastSeen')}: {formatLastSeen(node.updatedAt, {
 															seconds: true
 														})}"
-														side="top"
 													>
-														{#snippet trigger({ props })}
-															<span {...props} class="text-ink-muted">
-																{formatLastSeen(node.updatedAt, { seconds: false, suffix: false })}
-															</span>
-														{/snippet}
-													</Tooltip>
+														{formatLastSeen(node.updatedAt, {
+															seconds: false,
+															suffix: false
+														})}
+													</span>
 												{:else}
 													{formatUptime(node.uptimeSeconds)}
 												{/if}
@@ -898,99 +474,373 @@
 								</tbody>
 							</table>
 						</div>
-					{/snippet}
+					{/if}
+					<div class="dashboard-card__footer">
+						<a href="/systems">{t('overview.systemsList')}</a>
+					</div>
+				</section>
 
-					{#snippet emptyMessage()}
-						<div
-							class="flex flex-col items-center gap-2 px-4 py-8 text-center text-xs text-ink-muted"
-						>
-							<p>
-								{tableQuery.trim()
-									? t('home.noServersMatch', { query: tableQuery.trim() })
-									: t('common.noServers')}
-							</p>
-							{#if tableQuery.trim()}
-								<button
-									type="button"
-									onclick={() => (tableQuery = '')}
-									class="rounded border border-line px-2 py-0.5 text-[11px] text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink"
-								>
-									{t('common.clearFilter')}
-								</button>
-							{/if}
-						</div>
-					{/snippet}
-				</Skeleton>
-			</div>
-		</section>
-
-		<!-- Network Monitors (rendered automatically when present in Beszel) -->
-		{#if monitorRows.length > 0}
-			<section class="space-y-3" aria-label={t('monitors.title')}>
-				<div class="flex items-center justify-between">
-					<h2 class="text-xs font-medium tracking-wide text-ink-muted uppercase">
-						{t('monitors.title')}
-					</h2>
-				</div>
-
-				<div class="overflow-hidden rounded-md border border-line-subtle">
-					<div
-						class="flex items-center justify-between gap-2 border-b border-line-subtle bg-surface-secondary/70 px-3.5 py-1.5"
+				{#if monitorRows.length > 0}
+					<section
+						class="dashboard-card overview-card overview-card--monitors"
+						aria-label={t('monitors.title')}
 					>
-						<h3 class="min-w-0 truncate text-xs font-medium text-ink">
-							{t('common.targets')}
-						</h3>
-						<div class="flex shrink-0 items-center gap-1">
-							<Tooltip text={t('common.expand')} side="bottom">
-								{#snippet trigger({ props: tipProps })}
-									<button
-										{...tipProps}
-										type="button"
-										onclick={() => (monitorsDialogOpen = true)}
-										aria-label={t('home.expandMonitors')}
-										class="flex size-6 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
-									>
-										<Icon name="expand" class="size-3.5" />
-									</button>
-								{/snippet}
-							</Tooltip>
-							<Tooltip text={t('common.openInNewTab')} side="bottom">
-								{#snippet trigger({ props: tipProps })}
-									<a
-										{...tipProps}
-										href="/monitors"
-										target="_blank"
-										rel="noopener noreferrer"
-										aria-label={t('home.openMonitorsNewTab')}
-										class="flex size-6 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink active:scale-95"
-									>
-										<ArrowTopRight class="size-3.5" />
-									</a>
-								{/snippet}
-							</Tooltip>
+						<div class="overview-card__header">
+							<h2 class="dashboard-card__title">
+								<CanonicalIcon name="notifications" size={24} />
+								{t('monitors.title')}
+							</h2>
+							<p class="overview-card__meta">
+								{t('overview.monitorsIntro', {
+									monitors: monitorRows.length,
+									targets: monitorTargets
+								})}
+							</p>
+						</div>
+						<MonitorTable rows={monitorRows} />
+						<div class="dashboard-card__footer">
+							<a href="/monitors">{t('overview.monitorsList')}</a>
+						</div>
+					</section>
+				{/if}
+			</div>
+
+			<div class="dashboard-column">
+				<section
+					class="dashboard-card overview-card overview-card--fleet"
+					aria-label={t('overview.fleetStatus')}
+				>
+					<div class="overview-card__header">
+						<h2 class="dashboard-card__title">
+							<CanonicalIcon name="status" size={24} />
+							{t('overview.fleetStatus')}
+						</h2>
+						{#if activeOsLabel}
+							<span class="overview-tag" title={activeOsLabel}>{activeOsLabel}</span>
+						{/if}
+					</div>
+					<p class="overview-fleet-card__intro">
+						{isReady && totalServers > 0
+							? t('overview.onlineOf', { online: statusCounts.up, total: totalServers })
+							: t('common.noServers')}
+					</p>
+
+					<div class="overview-fleet-summary">
+						<div
+							class="dashboard-donut"
+							style={donutStyle}
+							role="img"
+							aria-label={t('overview.onlineOf', {
+								online: statusCounts.up,
+								total: totalServers
+							})}
+						>
+							<span>{isReady && totalServers > 0 ? `${onlinePercent}%` : '-'}</span>
+						</div>
+						<div class="dashboard-legend overview-fleet-legend">
+							<div>
+								<span><i class="dashboard-dot dashboard-dot--ok"></i>{t('status.up')}</span>
+								<strong>{isReady ? statusCounts.up : '-'}</strong>
+							</div>
+							<div>
+								<span><i class="dashboard-dot dashboard-dot--error"></i>{t('status.down')}</span>
+								<strong>{isReady ? statusCounts.down : '-'}</strong>
+							</div>
+							<div>
+								<span><i class="dashboard-dot dashboard-dot--warn"></i>{t('status.paused')}</span>
+								<strong>{isReady ? statusCounts.paused : '-'}</strong>
+							</div>
+							<div>
+								<span>
+									<i class="dashboard-dot"></i>{t('status.pending')} / {t('status.unknown')}
+								</span>
+								<strong>{isReady ? statusCounts.pending + statusCounts.unknown : '-'}</strong>
+							</div>
 						</div>
 					</div>
-					<MonitorTable rows={monitorRows} />
-				</div>
-			</section>
-		{/if}
-	{/if}
 
-	{#if NodeListDialogComp}
-		<NodeListDialogComp
-			bind:open={serversDialogOpen}
-			title={activeOsTab === '__all__'
-				? t('common.servers')
-				: (osTabs.find((tab) => tab.id === activeOsTab)?.label ?? t('common.servers'))}
-			nodes={visibleNodes}
-		/>
-		<NodeListDialogComp
-			bind:open={rankingDialogOpen}
-			title={rankingDialogCard?.title ?? t('home.rankings')}
-			nodes={rankingDialogNodes}
-		/>
-	{/if}
-	{#if MonitorListDialogComp}
-		<MonitorListDialogComp bind:open={monitorsDialogOpen} rows={monitorRows} />
+					<div class="dashboard-card__footer">
+						<a href="/systems">{t('overview.systemsList')}</a>
+					</div>
+				</section>
+
+				<section
+					class="dashboard-card overview-card overview-resource-card"
+					aria-label={t('system.cpu')}
+				>
+					<h2 class="dashboard-card__title">
+						<CanonicalIcon name="status" size={24} />{t('system.cpu')}
+					</h2>
+					<div class="overview-gauge-cell">
+						<div
+							class="overview-gauge"
+							style={usageRingStyle(kpi?.avgCpuPercent ?? null)}
+							role="img"
+							aria-label="{t('home.avgCpu')} {formatPercent(kpi?.avgCpuPercent)}"
+						>
+							<span>{formatPercent(kpi?.avgCpuPercent)}</span>
+						</div>
+						<div class="overview-gauge__body">
+							<p class="overview-gauge__detail">
+								{t('home.totalCpu')}
+								<strong>{kpiView?.totalCpu ?? '-'}{kpiView?.totalThreads ?? ''}</strong>
+							</p>
+						</div>
+					</div>
+				</section>
+
+				<section
+					class="dashboard-card overview-card overview-resource-card"
+					aria-label={t('system.memory')}
+				>
+					<h2 class="dashboard-card__title">
+						<CanonicalIcon name="status" size={24} />{t('system.memory')} / {t('system.swap')}
+					</h2>
+					<div class="overview-gauge-cell">
+						<div
+							class="overview-gauge overview-gauge--memory"
+							style={combinedMemoryRingStyle}
+							role="img"
+							aria-label="{t('system.memory')} / {t('system.swap')}: {formatPercent(
+								combinedMemoryPercent
+							)}"
+						>
+							<span>{formatPercent(combinedMemoryPercent)}</span>
+						</div>
+						<div class="overview-gauge__body">
+							<p class="overview-gauge__detail">
+								<i class="overview-gauge__dot overview-gauge__dot--ok"></i>
+								{t('home.memoryUsed')}
+								<strong>
+									{kpiView?.memory?.num ?? '-'}{kpiView?.memory?.unit
+										? ` ${kpiView.memory.unit}`
+										: ''}
+								</strong>{#if kpiView?.memoryTotal}<span>/ {kpiView.memoryTotal}</span>{/if}
+							</p>
+							<p class="overview-gauge__detail">
+								<i class="overview-gauge__dot overview-gauge__dot--info"></i>
+								{t('home.swapUsed')}
+								<strong>
+									{kpiView?.swap?.num ?? '-'}{kpiView?.swap?.unit ? ` ${kpiView.swap.unit}` : ''}
+								</strong>{#if kpiView?.swapTotal}<span>/ {kpiView.swapTotal}</span>{/if}
+							</p>
+						</div>
+					</div>
+				</section>
+
+				<section
+					class="dashboard-card overview-card overview-resource-card"
+					aria-label={t('system.disk')}
+				>
+					<h2 class="dashboard-card__title">
+						<CanonicalIcon name="status" size={24} />{t('system.disk')}
+					</h2>
+					<div class="overview-gauge-cell">
+						<div
+							class="overview-gauge"
+							style={usageRingStyle(kpi?.avgDiskPercent ?? null)}
+							role="img"
+							aria-label="{t('home.avgDisk')} {formatPercent(kpi?.avgDiskPercent)}"
+						>
+							<span>{formatPercent(kpi?.avgDiskPercent)}</span>
+						</div>
+						<div class="overview-gauge__body">
+							<p class="overview-gauge__detail">
+								{t('home.diskUsed')}
+								<strong>
+									{kpiView?.disk?.num ?? '-'}{kpiView?.disk?.unit ? ` ${kpiView.disk.unit}` : ''}
+								</strong>{#if kpiView?.diskTotal}<span>/ {kpiView.diskTotal}</span>{/if}
+							</p>
+						</div>
+					</div>
+				</section>
+
+				<section
+					class="dashboard-card overview-card overview-resource-card"
+					aria-label={t('system.network')}
+				>
+					<h2 class="dashboard-card__title">
+						<CanonicalIcon name="status" size={24} />{t('system.network')}
+					</h2>
+					<div class="overview-gauge-cell">
+						<div
+							class="overview-gauge overview-gauge--split"
+							class:is-empty={netTotalPerSec <= 0}
+							style={netRingStyle}
+							role="img"
+							aria-label="{t('home.networkIo')} {formatRate(netTotalPerSec)}"
+						>
+							<span class="overview-gauge__center--rate">
+								<strong>{netRateParts?.num ?? '-'}</strong>
+								{#if netRateParts}<small>{netRateParts.unit}</small>{/if}
+							</span>
+						</div>
+						<div class="overview-gauge__body">
+							<div class="overview-gauge__legend">
+								<span>
+									<i class="overview-gauge__dot overview-gauge__dot--info"></i>↑ {formatRate(
+										kpi?.totalTxBytesPerSec
+									)}
+								</span>
+								<span>
+									<i class="overview-gauge__dot overview-gauge__dot--ok"></i>↓ {formatRate(
+										kpi?.totalRxBytesPerSec
+									)}
+								</span>
+							</div>
+							<p class="overview-gauge__detail">
+								{t('home.totalTx')}
+								<strong>
+									{kpiView?.tx?.num ?? '-'}{kpiView?.tx?.unit ? ` ${kpiView.tx.unit}` : ''}
+								</strong>
+							</p>
+							<p class="overview-gauge__detail">
+								{t('home.totalRx')}
+								<strong>
+									{kpiView?.rx?.num ?? '-'}{kpiView?.rx?.unit ? ` ${kpiView.rx.unit}` : ''}
+								</strong>
+							</p>
+						</div>
+					</div>
+				</section>
+
+				<section
+					class="dashboard-card overview-card overview-resource-card"
+					aria-label={t('system.diskIo')}
+				>
+					<h2 class="dashboard-card__title">
+						<CanonicalIcon name="status" size={24} />{t('system.diskIo')}
+					</h2>
+					<div class="overview-gauge-cell">
+						<div
+							class="overview-gauge overview-gauge--split"
+							class:is-empty={diskIoTotalPerSec <= 0}
+							style={diskIoRingStyle}
+							role="img"
+							aria-label="{t('home.diskIo')} {formatRate(diskIoTotalPerSec)}"
+						>
+							<span class="overview-gauge__center--rate">
+								<strong>{diskIoRateParts?.num ?? '-'}</strong>
+								{#if diskIoRateParts}<small>{diskIoRateParts.unit}</small>{/if}
+							</span>
+						</div>
+						<div class="overview-gauge__body">
+							<div class="overview-gauge__legend">
+								<span>
+									<i class="overview-gauge__dot overview-gauge__dot--info"></i>R {formatRate(
+										kpi?.totalDiskReadBytesPerSec
+									)}
+								</span>
+								<span>
+									<i class="overview-gauge__dot overview-gauge__dot--ok"></i>W {formatRate(
+										kpi?.totalDiskWriteBytesPerSec
+									)}
+								</span>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<section class="dashboard-card" aria-label={t('os.title')}>
+					<h2 class="dashboard-card__title">
+						<CanonicalIcon name="switcher-dashboard" size={24} />
+						{t('os.title')}
+					</h2>
+					<p class="dashboard-card__intro">{serversIntro}</p>
+					<div class="table-wrap">
+						<table class="data-table">
+							<thead>
+								<tr>
+									<th scope="col">OS</th>
+									<th scope="col" class="is-right">{t('common.servers')}</th>
+									<th scope="col" class="is-right">{t('status.up')}</th>
+									<th scope="col" class="is-right">{t('home.avgCpu')}</th>
+									<th scope="col" class="is-right">{t('home.avgMemory')}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#if !isReady}
+									<tr>
+										<td colspan="5" class="u-muted">
+											{isLoading ? t('sidebar.loadingServers') : t('common.noServers')}
+										</td>
+									</tr>
+								{:else if osRows.length === 0}
+									<tr>
+										<td colspan="5" class="u-muted">{t('common.noServers')}</td>
+									</tr>
+								{:else}
+									{#each osRows as family (family.id)}
+										<tr>
+											<td>
+												<a href={`/os/${encodeURIComponent(family.id)}`}>{family.label}</a>
+											</td>
+											<td class="is-right font-num">{family.servers}</td>
+											<td class="is-right font-num">{family.online}</td>
+											<td class="is-right font-num">{formatPercent(family.avgCpu)}</td>
+											<td class="is-right font-num">{formatPercent(family.avgMemory)}</td>
+										</tr>
+									{/each}
+								{/if}
+							</tbody>
+						</table>
+					</div>
+					<div class="dashboard-card__footer">
+						<a href="/os">{t('os.title')}</a>
+					</div>
+				</section>
+
+				<section class="dashboard-card" aria-label={t('home.topResourceUsage')}>
+					<h2 class="dashboard-card__title">
+						<CanonicalIcon name="layout-grid" size={24} />
+						{t('home.rankings')}
+					</h2>
+					{#if !isReady}
+						<div class="empty-state">
+							{isLoading ? t('home.loadingRankings') : t('common.noEntries')}
+						</div>
+					{:else}
+						<div class="rankings-grid rankings-grid--overview">
+							{#each rankings as card (card.id)}
+								<div class="ranking-card">
+									<h3 class="ranking-card__title">{card.title}</h3>
+									{#if card.entries.length === 0}
+										<p class="ranking-empty">{t('common.noEntries')}</p>
+									{:else}
+										<ul class="ranking-list">
+											{#each card.entries as entry (`${card.id}-${entry.nodeId}`)}
+												<li class="ranking-row">
+													<div class="ranking-row__main">
+														<a
+															href={systemHref(entry.nodeId)}
+															class="ranking-row__name link-strong"
+															title={entry.nodeName}
+														>
+															<ServerName name={entry.nodeName} />
+														</a>
+													</div>
+													<span class="ranking-row__value font-num">
+														{#if card.unit === 'percent'}
+															{formatPercent(entry.value)}
+														{:else}
+															{@const rate = formatRateParts(entry.value)}
+															{#if rate}
+																{rate.num}<span class="metric-cell__unit">{rate.unit}</span>
+															{:else}
+																-
+															{/if}
+														{/if}
+													</span>
+												</li>
+											{/each}
+										</ul>
+									{/if}
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</section>
+			</div>
+		</div>
 	{/if}
 </div>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Button from '../../ui/button/Button.svelte';
+	import CanonicalIcon from '#lib/ui/icon/CanonicalIcon.svelte';
 
 	export interface ErrorViewLabels {
 		notFoundTitle?: string;
@@ -32,38 +32,43 @@
 	}: Props = $props();
 
 	const isNotFound = $derived(status === 404);
-	const badgeLabel = $derived(
+	const errorLabel = $derived(
 		code && code !== `HTTP ${status}` && code !== String(status)
 			? `${status} / ${code}`
 			: `HTTP ${status}`
 	);
 </script>
 
-<div class="mx-auto flex max-w-md flex-col items-center py-20 text-center">
-	<code
-		class="rounded bg-status-error-bg/70 px-2 py-0.5 font-mono text-[11px] font-medium tracking-wide text-status-error uppercase"
-	>
-		{badgeLabel}
-	</code>
-	<h1 class="mt-2.5 text-base font-semibold text-ink">
-		{isNotFound ? (labels?.notFoundTitle ?? '页面不存在') : (labels?.genericTitle ?? '发生错误')}
-	</h1>
-	<p class="mt-1.5 text-xs text-ink-secondary">
+<div class="dashboard">
+	<section class="dashboard-card error-card" aria-labelledby="error-title">
+		<div class="error-card__heading">
+			<CanonicalIcon name={isNotFound ? 'information' : 'error-fill'} size={24} />
+			<h1 id="error-title">
+				{isNotFound
+					? (labels?.notFoundTitle ?? '页面不存在')
+					: (labels?.genericTitle ?? '发生错误')}
+			</h1>
+		</div>
+		<p class="error-card__code">{errorLabel}</p>
+
 		{#if isNotFound && pathname}
-			{labels?.notFoundPrefix ?? '找不到路径 '}
-			<code class="rounded bg-surface-hover px-1.5 py-0.5 font-mono text-ink">{pathname}</code>
-			{labels?.notFoundSuffix ?? ''}
+			<p class="error-card__message">
+				{labels?.notFoundPrefix ?? '找不到路径 '}
+				<code>{pathname}</code>
+				{labels?.notFoundSuffix ?? ''}
+			</p>
 		{:else}
-			{message ?? labels?.unexpected ?? '请稍后重试或返回首页。'}
+			<p class="error-card__message">
+				{message ?? labels?.unexpected ?? '请稍后重试或返回首页。'}
+			</p>
 		{/if}
-	</p>
-	<div class="mt-5 flex items-center gap-2">
-		{#if actions}
-			{@render actions()}
-		{:else}
-			<Button variant="accent" size="sm" href={homeHref}>
-				{labels?.backHome ?? '返回首页'}
-			</Button>
-		{/if}
-	</div>
+
+		<div class="error-card__actions">
+			{#if actions}
+				{@render actions()}
+			{:else}
+				<a class="p-button" href={homeHref}>{labels?.backHome ?? '返回首页'}</a>
+			{/if}
+		</div>
+	</section>
 </div>

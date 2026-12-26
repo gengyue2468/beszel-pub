@@ -12,7 +12,9 @@ function getSystemTheme(): ResolvedTheme {
 
 function applyTheme(resolved: ResolvedTheme) {
 	if (!isBrowser) return;
-	document.documentElement.classList.toggle('dark', resolved === 'dark');
+	const dark = resolved === 'dark';
+	document.documentElement.classList.toggle('dark', dark);
+	document.documentElement.classList.toggle('is-dark', dark);
 }
 
 class ThemeState {

@@ -60,7 +60,7 @@ export const en = {
 	'tabs.scrollRight': 'Scroll tabs right',
 
 	// Navigation sections
-	'nav.home': 'Home',
+	'nav.home': 'Overview',
 	'nav.systems': 'Systems',
 	'nav.os': 'OS',
 	'nav.monitors': 'Monitors',
@@ -130,6 +130,19 @@ export const en = {
 	'home.noServers': 'No servers available',
 	'home.expandMonitors': 'Expand network monitors table',
 	'home.openMonitorsNewTab': 'Open network monitors in new tab',
+
+	// Overview page
+	'overview.allOnline': 'All systems online',
+	'overview.someOffline': '{count} systems not online',
+	'overview.onlineOf': '{online} of {total} systems online',
+	'overview.ofTotal': 'of {total}',
+	'overview.fleetStatus': 'Fleet status',
+	'overview.resources': 'Resources',
+	'overview.resourcesIntro': 'Average usage across online servers',
+	'overview.serversIntro': '{servers} servers across {families} operating systems',
+	'overview.monitorsIntro': '{monitors} monitors across {targets} targets',
+	'overview.systemsList': 'Systems list',
+	'overview.monitorsList': 'Monitors list',
 
 	// System detail
 	'system.notFound': 'Server not found:',

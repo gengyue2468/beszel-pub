@@ -1,17 +1,31 @@
 <script lang="ts">
-	import '@fontsource/azeret-mono/400.css';
-	import '@fontsource/azeret-mono/500.css';
-	import '@fontsource/azeret-mono/600.css';
-	import 'skullet/styles.css';
-	import './layout.css';
+	import '../lib/styles/styles.scss';
+	import type { Snippet } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import faviconLight from '#lib/assets/favicon.ico';
 	import faviconDark from '#lib/assets/favicon-dark.ico';
-	import AppShell from '#lib/components/AppShell.svelte';
-	import { beszelStore, formatError, i18n, isCancelError, siteConfig, theme, toast } from '#lib';
-	import type { LayoutProps } from './$types';
+	import AppSidebar from '#lib/components/AppSidebar.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import {
+		appState,
+		appStore,
+		beszelStore,
+		formatError,
+		i18n,
+		isCancelError,
+		siteConfig,
+		t,
+		theme,
+		toast
+	} from '#lib';
+	import Toaster from '#lib/ui/toaster/Toaster.svelte';
 
-	let { children }: LayoutProps = $props();
+	let { children }: { children: Snippet } = $props();
+
+	let lastPathname = page.url.pathname;
+	let mobileOpen = $state(false);
+	let mainEl = $state<HTMLElement | null>(null);
 
 	function needsCountryFlagPolyfill(): boolean {
 		if (typeof document === 'undefined') return false;
@@ -63,7 +77,45 @@
 			polyfillCountryFlagEmojis('Twemoji Country Flags', twemojiFlagsUrl);
 		});
 	});
+
+	afterNavigate(({ to }) => {
+		if (to?.url.hash) return;
+		if (mainEl) mainEl.scrollTop = 0;
+	});
+
+	$effect(() => {
+		const current = page.url.pathname;
+		if (current !== lastPathname) {
+			lastPathname = current;
+			mobileOpen = false;
+		}
+	});
+
+	function isTypingTarget(target: EventTarget | null): boolean {
+		if (!(target instanceof HTMLElement)) return false;
+		const tag = target.tagName;
+		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+	}
+
+	function handleGlobalKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && mobileOpen) {
+			mobileOpen = false;
+			return;
+		}
+		if (
+			event.key.toLowerCase() === 'r' &&
+			!event.ctrlKey &&
+			!event.metaKey &&
+			!event.altKey &&
+			!isTypingTarget(event.target)
+		) {
+			event.preventDefault();
+			beszelStore.retry();
+		}
+	}
 </script>
+
+<svelte:window onkeydown={handleGlobalKeydown} />
 
 <svelte:head>
 	<title>{siteConfig.title}</title>
@@ -72,8 +124,42 @@
 	<link rel="icon" href={faviconDark} media="(prefers-color-scheme: dark)" />
 </svelte:head>
 
-<AppShell>
-	{#key page.url.pathname}
-		{@render children()}
-	{/key}
-</AppShell>
+<div class="l-application">
+	<a href="#main-content" class="skip-link">Skip to main content</a>
+
+	<AppSidebar
+		open={appState.state.sidebarOpen}
+		{mobileOpen}
+		onCloseMobile={() => (mobileOpen = false)}
+		onToggleMobile={() => (mobileOpen = !mobileOpen)}
+		onToggle={() => appStore.getState().toggleSidebarOpen()}
+	/>
+
+	<main id="main-content" tabindex="-1" class="l-main" bind:this={mainEl}>
+		<div class="p-panel">
+			<div class="p-panel__content">
+				{#if beszelStore.errorMessage && (beszelStore.snapshot !== null || page.url.pathname !== '/')}
+					<div role="alert" class="error-banner">
+						<div class="error-banner__main">
+							{#if beszelStore.errorCode}
+								<code class="error-banner__code">{beszelStore.errorCode}</code>
+							{/if}
+							<span class="error-banner__message">{beszelStore.errorMessage}</span>
+						</div>
+						<button type="button" class="p-button is-small" onclick={() => beszelStore.retry()}>
+							{t('common.retry')}
+						</button>
+					</div>
+				{/if}
+
+				<div class="panel-body">
+					{@render children()}
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<Footer />
+
+	<Toaster dismissLabel={t('common.dismiss')} />
+</div>
