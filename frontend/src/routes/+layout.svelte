@@ -78,8 +78,8 @@
 		});
 	});
 
-	afterNavigate(({ to }) => {
-		if (to?.url.hash) return;
+	afterNavigate(({ from, to }) => {
+		if (to?.url.hash || (from && from.url.pathname === to?.url.pathname)) return;
 		if (mainEl) mainEl.scrollTop = 0;
 	});
 

@@ -256,7 +256,7 @@
 		const url = new URL(page.url.href);
 		if (id === '__all__') url.searchParams.delete('os');
 		else url.searchParams.set('os', id);
-		void goto(`${url.pathname}${url.search}`, { replace: true });
+		void goto(`${url.pathname}${url.search}`, { replace: true, reset: false });
 	}
 
 	// Live server table

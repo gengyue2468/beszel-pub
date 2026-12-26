@@ -249,7 +249,7 @@
 		}
 		const url = new URL(page.url.href);
 		url.searchParams.set('range', next);
-		void goto(`${url.pathname}${url.search}`, { replace: true });
+		void goto(`${url.pathname}${url.search}`, { replace: true, reset: false });
 	}
 
 	function selectMetric(id: string) {
