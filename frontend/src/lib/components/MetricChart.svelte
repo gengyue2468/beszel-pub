@@ -196,6 +196,7 @@
 			axes: [
 				{
 					font: axisFont,
+					space: compact ? 80 : 110,
 					stroke: textColor,
 					grid: { show: true, stroke: gridColor, width: 1 },
 					ticks: { show: true, stroke: gridColor, width: 1, size: 4 },

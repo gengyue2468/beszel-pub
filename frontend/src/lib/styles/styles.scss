@@ -850,9 +850,26 @@ button.sidebar-group {
 	display: flex;
 	gap: 1rem;
 	min-width: 0;
+	position: relative;
+
+	&:has(.tabs-wrap)::after {
+		background: var(--vf-color-border-default);
+		bottom: 0.75rem;
+		content: '';
+		height: 1px;
+		left: 0;
+		pointer-events: none;
+		position: absolute;
+		right: 0;
+	}
 
 	.tabs-wrap {
 		flex: 1;
+		z-index: 1;
+	}
+
+	.p-tabs__list {
+		box-shadow: none;
 	}
 
 	.updated-at {
@@ -1288,6 +1305,7 @@ button.sidebar-group {
 	line-height: 2rem;
 	margin: 0;
 	overflow-wrap: anywhere;
+	padding: 0;
 }
 
 .card {
@@ -1702,7 +1720,7 @@ input.filter-input {
 // System details
 // ---------------------------------------------------------------------------
 .detail-header {
-	align-items: center;
+	align-items: baseline;
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem 0.75rem;
@@ -1711,7 +1729,7 @@ input.filter-input {
 }
 
 .detail-header__main {
-	align-items: center;
+	align-items: baseline;
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem;
@@ -1720,7 +1738,7 @@ input.filter-input {
 
 .system-status,
 .system-header-meta {
-	align-self: center;
+	align-self: baseline;
 	color: $colors--theme--text-muted;
 	line-height: 1.5rem;
 	margin: 0;
@@ -1746,6 +1764,7 @@ input.filter-input {
 	margin: 0;
 	max-width: 100%;
 	overflow-wrap: anywhere;
+	padding: 0;
 }
 
 .detail-header__meta {
