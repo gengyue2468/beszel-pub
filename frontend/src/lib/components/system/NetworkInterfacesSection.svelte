@@ -50,7 +50,7 @@
 </script>
 
 {#if interfaces.length > 0}
-	<SystemSection title={t('system.networkInterfaces')}>
+	<SystemSection title={t('system.networkInterfaces')} icon="network">
 		<div class="card card--flush">
 			<div class="table-wrap">
 				<table class="data-table">

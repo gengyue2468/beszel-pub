@@ -120,7 +120,7 @@
 	const summaries = $derived(computeSeriesSummaries(chart.series, hiddenSeries));
 </script>
 
-<SystemSection id="monitors" title={t('monitors.title')}>
+<SystemSection id="monitors" title={t('monitors.title')} icon="connected">
 	<div class="chart-panel">
 		<div class="monitor-range-row">
 			<Tabs

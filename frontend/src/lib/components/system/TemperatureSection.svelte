@@ -24,7 +24,7 @@
 </script>
 
 {#if entries.length > 0}
-	<SystemSection title={t('system.temperatures')}>
+	<SystemSection title={t('system.temperatures')} icon="status">
 		<div class="panel">
 			<div class="temp-grid">
 				{#each entries as [sensor, val] (sensor)}

@@ -32,7 +32,7 @@
 </script>
 
 {#if gpus.length > 0}
-	<SystemSection title={t('system.gpu')}>
+	<SystemSection title={t('system.gpu')} icon="cpu">
 		<div class="system-grid {gpus.length > 1 ? 'system-grid--auto' : ''}">
 			{#each gpus as { id, data } (id)}
 				{@const vramPct = vramPercent(data)}

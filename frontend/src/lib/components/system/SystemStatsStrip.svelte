@@ -10,6 +10,7 @@
 	} from '#lib/utils/format.js';
 	import { swapPercent } from '#lib/utils/system-detail.js';
 	import { formatHktDateTime, formatLastSeen } from '#lib/utils/time.js';
+	import CanonicalIcon from '#lib/ui/icon/CanonicalIcon.svelte';
 
 	interface Props {
 		node: BeszelNode | null;
@@ -35,7 +36,7 @@
 	);
 	const networkTitle = $derived(
 		node
-			? `↑ ${formatRate(node.network.txBytesPerSecond)} / ↓ ${formatRate(node.network.rxBytesPerSecond)}`
+			? `${t('overview.upload')} ${formatRate(node.network.txBytesPerSecond)} / ${t('overview.download')} ${formatRate(node.network.rxBytesPerSecond)}`
 			: ''
 	);
 	const hasNetworkRate = $derived(
@@ -53,55 +54,74 @@
 	const isOffline = $derived(node !== null && node.status !== 'up');
 </script>
 
-<section class="dashboard-card system-summary" aria-label={t('system.liveMetrics')}>
+{#snippet usageCard(label: string, icon: string, value: number | null | undefined, detail = '')}
+	<article class="dashboard-card system-summary__card" title={detail}>
+		<h3 class="dashboard-card__title"><CanonicalIcon name={icon} size={24} />{label}</h3>
+		<div class="system-summary__item">
+			<strong>{formatPercent(value)}</strong>
+		</div>
+	</article>
+{/snippet}
+
+<section class="system-summary" aria-label={t('system.liveMetrics')}>
 	<h2 class="dashboard-card__title">{t('system.liveMetrics')}</h2>
 	<div class="system-summary__grid" class:is-dimmed={isOffline}>
-		<div class="system-summary__item">
-			<span>{t('system.cpu')}</span><strong>
-				{formatPercent(node?.cpuPercent)}
-			</strong>
-		</div>
-		<div class="system-summary__item" title={memoryTitle}>
-			<span>{t('system.memory')}</span><strong>
-				{formatPercent(node?.memoryPercent)}
-			</strong><small>{memoryTitle}</small>
-		</div>
-		<div class="system-summary__item" title={diskTitle}>
-			<span>{t('system.disk')}</span><strong>
-				{formatPercent(node?.diskPercent)}
-			</strong><small>{diskTitle}</small>
-		</div>
-		<div class="system-summary__item" title={swapTitle}>
-			<span>{t('system.swap')}</span><strong>
-				{formatPercent(swapPct)}
-			</strong><small>{swapTitle}</small>
-		</div>
-		<div class="system-summary__item" title={networkTitle}>
-			<span>{t('system.network')}</span><strong>
-				{!hasNetworkRate || !node
-					? '—'
-					: formatRate((node.network.txBytesPerSecond ?? 0) + (node.network.rxBytesPerSecond ?? 0))}
-			</strong><small>{networkTitle}</small>
-		</div>
-		<div class="system-summary__item" title={formatLoadTooltip(node?.loadAverage)}>
-			<span>{t('system.load')}</span><strong>
-				{!node?.loadAverage ? '—' : formatLoad(node.loadAverage)}
-			</strong>{#if node?.loadAverage}<small>
-					{node.loadAverage[1].toFixed(2)} / {node.loadAverage[2].toFixed(2)}
-				</small>{/if}
-		</div>
+		{@render usageCard(t('system.cpu'), 'cpu', node?.cpuPercent)}
+		{@render usageCard(t('system.memory'), 'memory', node?.memoryPercent, memoryTitle)}
+		{@render usageCard(t('system.disk'), 'storage', node?.diskPercent, diskTitle)}
+		{@render usageCard(t('system.swap'), 'memory', swapPct, swapTitle)}
+		<article class="dashboard-card system-summary__card" title={networkTitle}>
+			<h3 class="dashboard-card__title">
+				<CanonicalIcon name="network" size={24} />{t('system.network')}
+			</h3>
+			<div class="system-summary__item">
+				<strong>
+					{!hasNetworkRate || !node
+						? '—'
+						: formatRate(
+								(node.network.txBytesPerSecond ?? 0) + (node.network.rxBytesPerSecond ?? 0)
+							)}
+				</strong>
+			</div>
+		</article>
+		<article
+			class="dashboard-card system-summary__card"
+			title={formatLoadTooltip(node?.loadAverage)}
+		>
+			<h3 class="dashboard-card__title">
+				<CanonicalIcon name="chart" size={24} />{t('system.load')}
+			</h3>
+			<div class="system-summary__item">
+				<strong>
+					{!node?.loadAverage ? '—' : formatLoad(node.loadAverage)}
+				</strong>
+			</div>
+		</article>
 		{#if node && node.status !== 'up' && node.updatedAt}
-			<div class="system-summary__item" title={formatLastSeen(node.updatedAt, { seconds: true })}>
-				<span>{t('system.lastSeen')}</span><strong>
-					{formatLastSeen(node.updatedAt, { seconds: false, suffix: false })}
-				</strong>
-			</div>
+			<article
+				class="dashboard-card system-summary__card"
+				title={formatLastSeen(node.updatedAt, { seconds: true })}
+			>
+				<h3 class="dashboard-card__title">
+					<CanonicalIcon name="status" size={24} />{t('system.lastSeen')}
+				</h3>
+				<div class="system-summary__item">
+					<strong>
+						{formatLastSeen(node.updatedAt, { seconds: false, suffix: false })}
+					</strong>
+				</div>
+			</article>
 		{:else}
-			<div class="system-summary__item" title={bootTimeTitle}>
-				<span>{t('system.uptime')}</span><strong>
-					{formatUptime(node?.uptimeSeconds)}
-				</strong>
-			</div>
+			<article class="dashboard-card system-summary__card" title={bootTimeTitle}>
+				<h3 class="dashboard-card__title">
+					<CanonicalIcon name="status" size={24} />{t('system.uptime')}
+				</h3>
+				<div class="system-summary__item">
+					<strong>
+						{formatUptime(node?.uptimeSeconds)}
+					</strong>
+				</div>
+			</article>
 		{/if}
 	</div>
 </section>

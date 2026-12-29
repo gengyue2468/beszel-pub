@@ -63,7 +63,7 @@
 
 	<div class="card card--flush">
 		<div class="card__header">
-			<h2 class="card__title">{t('common.servers')}</h2>
+			<h2 class="card__title"><CanonicalIcon name="machines" size={24} />{t('common.servers')}</h2>
 			<div class="toolbar">
 				<div class="filter-field">
 					<CanonicalIcon name="filter" size={14} class="filter-field__icon" />

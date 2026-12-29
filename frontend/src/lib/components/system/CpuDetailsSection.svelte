@@ -39,15 +39,13 @@
 	const breakdownTotal = $derived(
 		breakdownItems.reduce((sum, item) => sum + Math.max(0, item.val ?? 0), 0)
 	);
-	const breakdownGradient = $derived.by(() => {
-		if (breakdownTotal <= 0) return 'var(--vf-color-border-low-contrast)';
+	const breakdownStyle = $derived.by(() => {
 		let offset = 0;
-		const stops = breakdownItems.map((item) => {
-			const start = offset;
-			offset += (Math.max(0, item.val ?? 0) / breakdownTotal) * 100;
-			return `${item.color} ${start}% ${offset}%`;
+		const stops = breakdownItems.slice(0, 7).map((item, index) => {
+			offset += breakdownTotal > 0 ? (Math.max(0, item.val ?? 0) / breakdownTotal) * 100 : 0;
+			return `--cpu-stop-${index + 1}: ${offset}%`;
 		});
-		return `conic-gradient(${stops.join(', ')})`;
+		return stops.join('; ');
 	});
 
 	function coreBarColor(pct: number | null): string {
@@ -59,15 +57,15 @@
 </script>
 
 {#if node && (node.cpuBreakdown || (node.cpuCorePercents && node.cpuCorePercents.length > 0))}
-	<SystemSection title={t('system.cpuDetailsTitle')} ariaLabel={t('system.cpuDetails')}>
+	<SystemSection title={t('system.cpuDetailsTitle')} ariaLabel={t('system.cpuDetails')} icon="cpu">
 		<div class="system-grid system-grid--auto system-cpu-grid">
 			{#if node.cpuBreakdown}
 				<div class="panel">
 					<h3 class="panel__title">{t('system.timeBreakdown')}</h3>
 					<div class="system-cpu-summary">
 						<div
-							class="overview-gauge"
-							style:background={breakdownGradient}
+							class="overview-gauge system-cpu-donut"
+							style={breakdownStyle}
 							role="img"
 							aria-label={t('system.timeBreakdown')}
 						>

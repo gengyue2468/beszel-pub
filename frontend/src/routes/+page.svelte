@@ -154,6 +154,14 @@
 		return { num: formatted.slice(0, idx), unit: formatted.slice(idx + 1) };
 	}
 
+	function resourceAmount(
+		value: { num: string; unit: string } | null | undefined,
+		total?: string
+	): string {
+		const used = value ? [value.num, value.unit].filter(Boolean).join(' ') : '-';
+		return total ? `${used} / ${total}` : used;
+	}
+
 	const kpiView = $derived.by(() => {
 		const k = kpi;
 		if (!k) return null;
@@ -307,6 +315,27 @@
 	}
 </script>
 
+{#snippet resourceLegendRow(
+	label: string,
+	value: string,
+	tone: 'ok' | 'info' | null = null,
+	stacked = false
+)}
+	<div
+		class="overview-legend-row"
+		class:overview-legend-row--stacked={stacked}
+		class:overview-legend-row--with-dot={tone !== null}
+	>
+		<span class="overview-legend-row__label">
+			{#if tone}
+				<i class="overview-gauge__dot overview-gauge__dot--{tone}"></i>
+			{/if}
+			{label}
+		</span>
+		<span class="overview-legend-row__value">{value}</span>
+	</div>
+{/snippet}
+
 <svelte:head>
 	<title>{t('nav.home')} / {siteConfig.title}</title>
 </svelte:head>
@@ -348,7 +377,7 @@
 				>
 					<div class="overview-card__header">
 						<h2 class="dashboard-card__title">
-							<CanonicalIcon name="status" size={24} />
+							<CanonicalIcon name="machines" size={24} />
 							{t('home.liveServers')}
 						</h2>
 						<div class="toolbar">
@@ -487,7 +516,7 @@
 					>
 						<div class="overview-card__header">
 							<h2 class="dashboard-card__title">
-								<CanonicalIcon name="notifications" size={24} />
+								<CanonicalIcon name="connected" size={24} />
 								{t('monitors.title')}
 							</h2>
 							<p class="overview-card__meta">
@@ -569,7 +598,7 @@
 					aria-label={t('system.cpu')}
 				>
 					<h2 class="dashboard-card__title">
-						<CanonicalIcon name="status" size={24} />{t('system.cpu')}
+						<CanonicalIcon name="cpu" size={24} />{t('system.cpu')}
 					</h2>
 					<div class="overview-gauge-cell">
 						<div
@@ -581,10 +610,10 @@
 							<span>{formatPercent(kpi?.avgCpuPercent)}</span>
 						</div>
 						<div class="overview-gauge__body">
-							<p class="overview-gauge__detail">
-								{t('home.totalCpu')}
-								<strong>{kpiView?.totalCpu ?? '-'}{kpiView?.totalThreads ?? ''}</strong>
-							</p>
+							{@render resourceLegendRow(
+								t('home.totalCpu'),
+								`${kpiView?.totalCpu ?? '-'}${kpiView?.totalThreads ?? ''}`
+							)}
 						</div>
 					</div>
 				</section>
@@ -594,7 +623,7 @@
 					aria-label={t('system.memory')}
 				>
 					<h2 class="dashboard-card__title">
-						<CanonicalIcon name="status" size={24} />{t('system.memory')} / {t('system.swap')}
+						<CanonicalIcon name="memory" size={24} />{t('system.memory')} / {t('system.swap')}
 					</h2>
 					<div class="overview-gauge-cell">
 						<div
@@ -608,22 +637,18 @@
 							<span>{formatPercent(combinedMemoryPercent)}</span>
 						</div>
 						<div class="overview-gauge__body">
-							<p class="overview-gauge__detail">
-								<i class="overview-gauge__dot overview-gauge__dot--ok"></i>
-								{t('home.memoryUsed')}
-								<strong>
-									{kpiView?.memory?.num ?? '-'}{kpiView?.memory?.unit
-										? ` ${kpiView.memory.unit}`
-										: ''}
-								</strong>{#if kpiView?.memoryTotal}<span>/ {kpiView.memoryTotal}</span>{/if}
-							</p>
-							<p class="overview-gauge__detail">
-								<i class="overview-gauge__dot overview-gauge__dot--info"></i>
-								{t('home.swapUsed')}
-								<strong>
-									{kpiView?.swap?.num ?? '-'}{kpiView?.swap?.unit ? ` ${kpiView.swap.unit}` : ''}
-								</strong>{#if kpiView?.swapTotal}<span>/ {kpiView.swapTotal}</span>{/if}
-							</p>
+							{@render resourceLegendRow(
+								t('home.memoryUsed'),
+								resourceAmount(kpiView?.memory, kpiView?.memoryTotal),
+								'ok',
+								true
+							)}
+							{@render resourceLegendRow(
+								t('home.swapUsed'),
+								resourceAmount(kpiView?.swap, kpiView?.swapTotal),
+								'info',
+								true
+							)}
 						</div>
 					</div>
 				</section>
@@ -633,7 +658,7 @@
 					aria-label={t('system.disk')}
 				>
 					<h2 class="dashboard-card__title">
-						<CanonicalIcon name="status" size={24} />{t('system.disk')}
+						<CanonicalIcon name="storage" size={24} />{t('system.disk')}
 					</h2>
 					<div class="overview-gauge-cell">
 						<div
@@ -645,12 +670,12 @@
 							<span>{formatPercent(kpi?.avgDiskPercent)}</span>
 						</div>
 						<div class="overview-gauge__body">
-							<p class="overview-gauge__detail">
-								{t('home.diskUsed')}
-								<strong>
-									{kpiView?.disk?.num ?? '-'}{kpiView?.disk?.unit ? ` ${kpiView.disk.unit}` : ''}
-								</strong>{#if kpiView?.diskTotal}<span>/ {kpiView.diskTotal}</span>{/if}
-							</p>
+							{@render resourceLegendRow(
+								t('home.diskUsed'),
+								resourceAmount(kpiView?.disk, kpiView?.diskTotal),
+								null,
+								true
+							)}
 						</div>
 					</div>
 				</section>
@@ -660,7 +685,7 @@
 					aria-label={t('system.network')}
 				>
 					<h2 class="dashboard-card__title">
-						<CanonicalIcon name="status" size={24} />{t('system.network')}
+						<CanonicalIcon name="network" size={24} />{t('system.network')}
 					</h2>
 					<div class="overview-gauge-cell">
 						<div
@@ -676,30 +701,18 @@
 							</span>
 						</div>
 						<div class="overview-gauge__body">
-							<div class="overview-gauge__legend">
-								<span>
-									<i class="overview-gauge__dot overview-gauge__dot--info"></i>↑ {formatRate(
-										kpi?.totalTxBytesPerSec
-									)}
-								</span>
-								<span>
-									<i class="overview-gauge__dot overview-gauge__dot--ok"></i>↓ {formatRate(
-										kpi?.totalRxBytesPerSec
-									)}
-								</span>
-							</div>
-							<p class="overview-gauge__detail">
-								{t('home.totalTx')}
-								<strong>
-									{kpiView?.tx?.num ?? '-'}{kpiView?.tx?.unit ? ` ${kpiView.tx.unit}` : ''}
-								</strong>
-							</p>
-							<p class="overview-gauge__detail">
-								{t('home.totalRx')}
-								<strong>
-									{kpiView?.rx?.num ?? '-'}{kpiView?.rx?.unit ? ` ${kpiView.rx.unit}` : ''}
-								</strong>
-							</p>
+							{@render resourceLegendRow(
+								t('overview.upload'),
+								formatRate(kpi?.totalTxBytesPerSec),
+								'info'
+							)}
+							{@render resourceLegendRow(
+								t('overview.download'),
+								formatRate(kpi?.totalRxBytesPerSec),
+								'ok'
+							)}
+							{@render resourceLegendRow(t('home.totalTx'), resourceAmount(kpiView?.tx))}
+							{@render resourceLegendRow(t('home.totalRx'), resourceAmount(kpiView?.rx))}
 						</div>
 					</div>
 				</section>
@@ -709,7 +722,7 @@
 					aria-label={t('system.diskIo')}
 				>
 					<h2 class="dashboard-card__title">
-						<CanonicalIcon name="status" size={24} />{t('system.diskIo')}
+						<CanonicalIcon name="disk-io" size={24} />{t('system.diskIo')}
 					</h2>
 					<div class="overview-gauge-cell">
 						<div
@@ -725,25 +738,23 @@
 							</span>
 						</div>
 						<div class="overview-gauge__body">
-							<div class="overview-gauge__legend">
-								<span>
-									<i class="overview-gauge__dot overview-gauge__dot--info"></i>R {formatRate(
-										kpi?.totalDiskReadBytesPerSec
-									)}
-								</span>
-								<span>
-									<i class="overview-gauge__dot overview-gauge__dot--ok"></i>W {formatRate(
-										kpi?.totalDiskWriteBytesPerSec
-									)}
-								</span>
-							</div>
+							{@render resourceLegendRow(
+								t('overview.read'),
+								formatRate(kpi?.totalDiskReadBytesPerSec),
+								'info'
+							)}
+							{@render resourceLegendRow(
+								t('overview.write'),
+								formatRate(kpi?.totalDiskWriteBytesPerSec),
+								'ok'
+							)}
 						</div>
 					</div>
 				</section>
 
 				<section class="dashboard-card" aria-label={t('os.title')}>
 					<h2 class="dashboard-card__title">
-						<CanonicalIcon name="switcher-dashboard" size={24} />
+						<CanonicalIcon name="applications" size={24} />
 						{t('os.title')}
 					</h2>
 					<p class="dashboard-card__intro">{serversIntro}</p>
@@ -792,7 +803,7 @@
 
 				<section class="dashboard-card" aria-label={t('home.topResourceUsage')}>
 					<h2 class="dashboard-card__title">
-						<CanonicalIcon name="layout-grid" size={24} />
+						<CanonicalIcon name="chart" size={24} />
 						{t('home.rankings')}
 					</h2>
 					{#if !isReady}

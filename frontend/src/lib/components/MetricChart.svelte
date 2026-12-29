@@ -109,7 +109,7 @@
 		const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(55, 53, 47, 0.07)';
 		const textColor = isDark ? 'rgba(255, 255, 255, 0.54)' : 'rgba(55, 53, 47, 0.58)';
 		const cursorColor = isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(55, 53, 47, 0.22)';
-		const axisFont = compact ? "11px 'Ubuntu Sans', sans-serif" : "13px 'Ubuntu Sans', sans-serif";
+		const axisFont = "14px 'Ubuntu Sans', sans-serif";
 
 		const width = Math.max(120, Math.floor(el.clientWidth));
 		containerWidth = width;

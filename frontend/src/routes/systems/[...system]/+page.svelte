@@ -68,7 +68,7 @@
 
 	const activeMetric = $derived<ChartMetricId>(appState.state.preferredMetric);
 	const yScale = $derived<YScaleMode>(appState.state.preferredYScale);
-	let chartHeight = $state(320);
+	let chartHeight = $state(272);
 
 	let livePoints = $state<BeszelStatsPoint[]>([]);
 	let liveForSystem: string | null = null;
@@ -89,7 +89,7 @@
 	$effect(() => {
 		const mq = window.matchMedia('(max-width: 639px)');
 		const sync = (matches: boolean) => {
-			chartHeight = matches ? 240 : 320;
+			chartHeight = matches ? 220 : 272;
 		};
 		sync(mq.matches);
 		const onChange = (e: MediaQueryListEvent) => sync(e.matches);

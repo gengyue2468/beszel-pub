@@ -14,7 +14,7 @@
 </script>
 
 {#if node && (filesystems.length > 0 || node.diskIo)}
-	<SystemSection title={t('system.storageTitle')} ariaLabel={t('system.storage')}>
+	<SystemSection title={t('system.storageTitle')} ariaLabel={t('system.storage')} icon="storage">
 		<div class="system-grid system-grid--auto system-storage-grid">
 			{#if filesystems.length > 0}
 				<div class="card card--flush">
@@ -84,8 +84,8 @@
 					<div class="card__header">
 						<h3 class="card__title">{t('system.diskIo')}</h3>
 					</div>
-					<div class="card__body">
-						<div class="info-grid">
+					<div class="card__body system-disk-io">
+						<div class="info-grid system-disk-io__grid">
 							<div class="info-item" title={rwText}>
 								<p class="info-item__label">{t('system.readWrite')}</p>
 								<p class="info-item__value">{rwText}</p>
