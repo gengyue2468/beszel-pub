@@ -33,6 +33,10 @@ type NetworkInterface struct {
 	RxBytesPerSecond *float64 `json:"rxBytesPerSecond"`
 	TxBytesTotal     *int64   `json:"txBytesTotal"`
 	RxBytesTotal     *int64   `json:"rxBytesTotal"`
+	ErrorsSent       *int64   `json:"errorsSent"`
+	ErrorsReceived   *int64   `json:"errorsReceived"`
+	DiscardsSent     *int64   `json:"discardsSent"`
+	DiscardsReceived *int64   `json:"discardsReceived"`
 }
 
 // Network holds aggregate network throughput and per-interface metrics.
@@ -46,9 +50,12 @@ type Network struct {
 // NetworkMonitor represents a Beszel network_monitors record.
 type NetworkMonitor struct {
 	ID                  string   `json:"id"`
+	Name                *string  `json:"name"`
 	Target              *string  `json:"target"`
 	Protocol            *string  `json:"protocol"`
 	Port                *int64   `json:"port"`
+	IPVersion           *int64   `json:"ipVersion"`
+	StatusCodes         *string  `json:"statusCodes"`
 	IntervalSeconds     *int64   `json:"intervalSeconds"`
 	Enabled             bool     `json:"enabled"`
 	ResponseMs          *float64 `json:"responseMs"`
@@ -87,9 +94,37 @@ type DiskIO struct {
 
 // Filesystem represents a mounted filesystem's capacity.
 type Filesystem struct {
-	Name       string `json:"name"`
-	UsedBytes  *int64 `json:"usedBytes"`
-	TotalBytes *int64 `json:"totalBytes"`
+	Name        string `json:"name"`
+	UsedBytes   *int64 `json:"usedBytes"`
+	TotalBytes  *int64 `json:"totalBytes"`
+	InodesUsed  *int64 `json:"inodesUsed"`
+	InodesTotal *int64 `json:"inodesTotal"`
+}
+
+// SwapIO holds swap-in and swap-out throughput in bytes per second.
+type SwapIO struct {
+	InBytesPerSecond  *float64 `json:"inBytesPerSecond"`
+	OutBytesPerSecond *float64 `json:"outBytesPerSecond"`
+}
+
+// TcpConnections holds TCP socket counts reported by Linux hosts.
+type TcpConnections struct {
+	Established *int64 `json:"established"`
+	TimeWait    *int64 `json:"timeWait"`
+	Total       *int64 `json:"total"`
+}
+
+// PveStatus summarizes Proxmox VE guest monitoring for a system.
+type PveStatus struct {
+	Configured    bool   `json:"configured"`
+	TotalGuests   *int64 `json:"totalGuests"`
+	RunningGuests *int64 `json:"runningGuests"`
+}
+
+// ContainerStatus summarizes running containers and containers with issues.
+type ContainerStatus struct {
+	Running *int64 `json:"running"`
+	Issues  *int64 `json:"issues"`
 }
 
 // GPUData holds per-GPU utilization, VRAM, power, and temperature metrics.
@@ -112,8 +147,10 @@ type BatteryData struct {
 type Node struct {
 	ID                   string              `json:"id"`
 	Name                 *string             `json:"name"`
+	Tags                 []string            `json:"tags"`
 	Status               string              `json:"status"`
 	UpdatedAt            *string             `json:"updatedAt"`
+	LastSeenAt           *string             `json:"lastSeenAt"`
 	OS                   *string             `json:"os"`
 	Kernel               *string             `json:"kernel"`
 	Arch                 *string             `json:"arch"`
@@ -126,14 +163,20 @@ type Node struct {
 	CPUBreakdown         *CPUBreakdown       `json:"cpuBreakdown"`
 	MemoryPercent        *float64            `json:"memoryPercent"`
 	DiskPercent          *float64            `json:"diskPercent"`
+	SwapPercent          *float64            `json:"swapPercent"`
+	InodesPercent        *float64            `json:"inodesPercent"`
 	MemoryUsedBytes      *int64              `json:"memoryUsedBytes"`
 	MemoryTotalBytes     *int64              `json:"memoryTotalBytes"`
 	MemoryBuffCacheBytes *int64              `json:"memoryBuffCacheBytes"`
 	DiskUsedBytes        *int64              `json:"diskUsedBytes"`
 	DiskTotalBytes       *int64              `json:"diskTotalBytes"`
+	InodesUsed           *int64              `json:"inodesUsed"`
+	InodesTotal          *int64              `json:"inodesTotal"`
 	SwapUsedBytes        *int64              `json:"swapUsedBytes"`
 	SwapTotalBytes       *int64              `json:"swapTotalBytes"`
+	SwapIO               *SwapIO             `json:"swapIo"`
 	DiskIO               *DiskIO             `json:"diskIo"`
+	TcpConnections       *TcpConnections     `json:"tcpConnections"`
 	Filesystems          []Filesystem        `json:"filesystems"`
 	TemperaturesCelsius  map[string]*float64 `json:"temperaturesCelsius"`
 	GPUs                 map[string]GPUData  `json:"gpus"`
@@ -143,6 +186,8 @@ type Node struct {
 	AgentVersion         *string             `json:"agentVersion"`
 	Network              Network             `json:"network"`
 	Monitors             []NetworkMonitor    `json:"monitors"`
+	Pve                  *PveStatus          `json:"pve"`
+	Containers           *ContainerStatus    `json:"containers"`
 }
 
 // Snapshot represents a point-in-time view of all Beszel nodes.
@@ -163,11 +208,15 @@ type StatsPoint struct {
 	DiskPercent          *float64            `json:"diskPercent"`
 	DiskUsedBytes        *int64              `json:"diskUsedBytes"`
 	DiskTotalBytes       *int64              `json:"diskTotalBytes"`
+	InodesUsed           *int64              `json:"inodesUsed"`
+	InodesTotal          *int64              `json:"inodesTotal"`
 	SwapUsedBytes        *int64              `json:"swapUsedBytes"`
 	SwapTotalBytes       *int64              `json:"swapTotalBytes"`
+	SwapIO               *SwapIO             `json:"swapIo"`
 	LoadAverage          *[3]float64         `json:"loadAverage"`
 	Network              Network             `json:"network"`
 	DiskIO               *DiskIO             `json:"diskIo"`
+	TcpConnections       *TcpConnections     `json:"tcpConnections"`
 	TemperaturesCelsius  map[string]*float64 `json:"temperaturesCelsius"`
 	GPUs                 map[string]GPUData  `json:"gpus"`
 	Battery              *BatteryData        `json:"battery,omitempty"`
@@ -221,7 +270,9 @@ func cloneSnapshot(src Snapshot) Snapshot {
 func cloneNode(n Node) Node {
 	out := n
 	out.Name = clonePtr(n.Name)
+	out.Tags = append([]string(nil), n.Tags...)
 	out.UpdatedAt = clonePtr(n.UpdatedAt)
+	out.LastSeenAt = clonePtr(n.LastSeenAt)
 	out.OS = clonePtr(n.OS)
 	out.Kernel = clonePtr(n.Kernel)
 	out.Arch = clonePtr(n.Arch)
@@ -232,11 +283,15 @@ func cloneNode(n Node) Node {
 	out.CPUPercent = clonePtr(n.CPUPercent)
 	out.MemoryPercent = clonePtr(n.MemoryPercent)
 	out.DiskPercent = clonePtr(n.DiskPercent)
+	out.SwapPercent = clonePtr(n.SwapPercent)
+	out.InodesPercent = clonePtr(n.InodesPercent)
 	out.MemoryUsedBytes = clonePtr(n.MemoryUsedBytes)
 	out.MemoryTotalBytes = clonePtr(n.MemoryTotalBytes)
 	out.MemoryBuffCacheBytes = clonePtr(n.MemoryBuffCacheBytes)
 	out.DiskUsedBytes = clonePtr(n.DiskUsedBytes)
 	out.DiskTotalBytes = clonePtr(n.DiskTotalBytes)
+	out.InodesUsed = clonePtr(n.InodesUsed)
+	out.InodesTotal = clonePtr(n.InodesTotal)
 	out.SwapUsedBytes = clonePtr(n.SwapUsedBytes)
 	out.SwapTotalBytes = clonePtr(n.SwapTotalBytes)
 	out.UptimeSeconds = clonePtr(n.UptimeSeconds)
@@ -261,6 +316,12 @@ func cloneNode(n Node) Node {
 		b.NicePercent = clonePtr(b.NicePercent)
 		out.CPUBreakdown = &b
 	}
+	if n.SwapIO != nil {
+		out.SwapIO = &SwapIO{
+			InBytesPerSecond:  clonePtr(n.SwapIO.InBytesPerSecond),
+			OutBytesPerSecond: clonePtr(n.SwapIO.OutBytesPerSecond),
+		}
+	}
 	if n.DiskIO != nil {
 		d := *n.DiskIO
 		d.ReadBytesPerSecond = clonePtr(d.ReadBytesPerSecond)
@@ -275,13 +336,22 @@ func cloneNode(n Node) Node {
 		d.QueueDepth = clonePtr(d.QueueDepth)
 		out.DiskIO = &d
 	}
+	if n.TcpConnections != nil {
+		out.TcpConnections = &TcpConnections{
+			Established: clonePtr(n.TcpConnections.Established),
+			TimeWait:    clonePtr(n.TcpConnections.TimeWait),
+			Total:       clonePtr(n.TcpConnections.Total),
+		}
+	}
 	if n.Filesystems != nil {
 		out.Filesystems = make([]Filesystem, len(n.Filesystems))
 		for i, fs := range n.Filesystems {
 			out.Filesystems[i] = Filesystem{
-				Name:       fs.Name,
-				UsedBytes:  clonePtr(fs.UsedBytes),
-				TotalBytes: clonePtr(fs.TotalBytes),
+				Name:        fs.Name,
+				UsedBytes:   clonePtr(fs.UsedBytes),
+				TotalBytes:  clonePtr(fs.TotalBytes),
+				InodesUsed:  clonePtr(fs.InodesUsed),
+				InodesTotal: clonePtr(fs.InodesTotal),
 			}
 		}
 	}
@@ -323,6 +393,10 @@ func cloneNode(n Node) Node {
 			RxBytesPerSecond: clonePtr(iface.RxBytesPerSecond),
 			TxBytesTotal:     clonePtr(iface.TxBytesTotal),
 			RxBytesTotal:     clonePtr(iface.RxBytesTotal),
+			ErrorsSent:       clonePtr(iface.ErrorsSent),
+			ErrorsReceived:   clonePtr(iface.ErrorsReceived),
+			DiscardsSent:     clonePtr(iface.DiscardsSent),
+			DiscardsReceived: clonePtr(iface.DiscardsReceived),
 		}
 	}
 
@@ -330,9 +404,12 @@ func cloneNode(n Node) Node {
 	for i, m := range n.Monitors {
 		out.Monitors[i] = NetworkMonitor{
 			ID:                  m.ID,
+			Name:                clonePtr(m.Name),
 			Target:              clonePtr(m.Target),
 			Protocol:            clonePtr(m.Protocol),
 			Port:                clonePtr(m.Port),
+			IPVersion:           clonePtr(m.IPVersion),
+			StatusCodes:         clonePtr(m.StatusCodes),
 			IntervalSeconds:     clonePtr(m.IntervalSeconds),
 			Enabled:             m.Enabled,
 			ResponseMs:          clonePtr(m.ResponseMs),
@@ -341,6 +418,19 @@ func cloneNode(n Node) Node {
 			MaximumResponseMs1h: clonePtr(m.MaximumResponseMs1h),
 			PacketLossPercent1h: clonePtr(m.PacketLossPercent1h),
 			UpdatedAt:           clonePtr(m.UpdatedAt),
+		}
+	}
+	if n.Pve != nil {
+		out.Pve = &PveStatus{
+			Configured:    n.Pve.Configured,
+			TotalGuests:   clonePtr(n.Pve.TotalGuests),
+			RunningGuests: clonePtr(n.Pve.RunningGuests),
+		}
+	}
+	if n.Containers != nil {
+		out.Containers = &ContainerStatus{
+			Running: clonePtr(n.Containers.Running),
+			Issues:  clonePtr(n.Containers.Issues),
 		}
 	}
 	return out

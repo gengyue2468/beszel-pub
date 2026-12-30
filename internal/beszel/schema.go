@@ -148,6 +148,102 @@ func parseLoadAverage(v any) *[3]float64 {
 	return &out
 }
 
+func parseUnixTimestamp(v any) *string {
+	sec := parseNumber(v)
+	if sec == nil {
+		return nil
+	}
+	formatted := time.Unix(int64(*sec), 0).UTC().Format("2006-01-02T15:04:05.000Z")
+	return &formatted
+}
+
+func parseTagList(v any) []string {
+	arr, ok := v.([]any)
+	if !ok {
+		return []string{}
+	}
+	tags := make([]string, 0, len(arr))
+	for _, item := range arr {
+		if tag := parseText(item); tag != nil {
+			tags = append(tags, *tag)
+		}
+	}
+	return tags
+}
+
+func parseIntegerTuple(v any, size int, minVal int64) ([]*int64, bool) {
+	arr := asSlice(v)
+	if len(arr) != size {
+		return nil, false
+	}
+	values := make([]*int64, size)
+	hasValue := false
+	for i := range size {
+		parsed := parseInteger(arr[i], minVal, maxSafeInteger)
+		values[i] = parsed
+		if parsed != nil {
+			hasValue = true
+		}
+	}
+	return values, hasValue
+}
+
+func parseSwapIO(v any) *SwapIO {
+	arr := asSlice(v)
+	if len(arr) < 2 {
+		return nil
+	}
+	in := parseNumber(arr[0])
+	out := parseNumber(arr[1])
+	if in == nil && out == nil {
+		return nil
+	}
+	return &SwapIO{InBytesPerSecond: in, OutBytesPerSecond: out}
+}
+
+func parseTcpConnections(v any) *TcpConnections {
+	values, ok := parseIntegerTuple(v, 3, 0)
+	if !ok || !hasAnyInt(values) {
+		return nil
+	}
+	return &TcpConnections{
+		Established: values[0],
+		TimeWait:    values[1],
+		Total:       values[2],
+	}
+}
+
+func hasAnyInt(values []*int64) bool {
+	for _, v := range values {
+		if v != nil {
+			return true
+		}
+	}
+	return false
+}
+
+func parsePveStatus(info map[string]any) *PveStatus {
+	configured, _ := info["pvc"].(bool)
+	guests, ok := parseIntegerTuple(info["pve"], 2, 0)
+	if !ok && !configured {
+		return nil
+	}
+	status := &PveStatus{Configured: configured || ok}
+	if guests != nil {
+		status.TotalGuests = guests[0]
+		status.RunningGuests = guests[1]
+	}
+	return status
+}
+
+func parseContainerStatus(info map[string]any) *ContainerStatus {
+	values, ok := parseIntegerTuple(info["cn"], 2, 0)
+	if !ok || !hasAnyInt(values) {
+		return nil
+	}
+	return &ContainerStatus{Running: values[0], Issues: values[1]}
+}
+
 func gibibytesToBytes(v any) *int64 {
 	gib := parseNumber(v)
 	if gib == nil {
@@ -181,6 +277,8 @@ type normalizedCapacities struct {
 	MemoryBuffCacheBytes *int64
 	DiskUsedBytes        *int64
 	DiskTotalBytes       *int64
+	InodesUsed           *int64
+	InodesTotal          *int64
 }
 
 func normalizeCapacities(statsVal any) normalizedCapacities {
@@ -192,15 +290,19 @@ func normalizeCapacities(statsVal any) normalizedCapacities {
 		MemoryBuffCacheBytes: firstNonNil(parseNonNegInt(sliceAt(mem, 2)), gibibytesToBytes(stats["mb"])),
 		DiskUsedBytes:        gibibytesToBytes(stats["du"]),
 		DiskTotalBytes:       gibibytesToBytes(stats["d"]),
+		InodesUsed:           parseNonNegInt(stats["iu"]),
+		InodesTotal:          parseNonNegInt(stats["it"]),
 	}
 }
 
 type normalizedSystemMetrics struct {
 	SwapUsedBytes       *int64
 	SwapTotalBytes      *int64
+	SwapIO              *SwapIO
 	CPUCorePercents     []*float64
 	CPUBreakdown        *CPUBreakdown
 	DiskIO              *DiskIO
+	TcpConnections      *TcpConnections
 	Filesystems         []Filesystem
 	TemperaturesCelsius map[string]*float64
 	GPUs                map[string]GPUData
@@ -246,15 +348,18 @@ func normalizeSystemMetrics(statsVal, infoVal any) normalizedSystemMetrics {
 
 	capacities := normalizeCapacities(stats)
 	var filesystems []Filesystem
-	if capacities.DiskTotalBytes != nil || capacities.DiskUsedBytes != nil {
+	if capacities.DiskTotalBytes != nil || capacities.DiskUsedBytes != nil ||
+		capacities.InodesUsed != nil || capacities.InodesTotal != nil {
 		rootName := "root"
 		if rdn := parseText(info["rdn"]); rdn != nil {
 			rootName = *rdn
 		}
 		filesystems = append(filesystems, Filesystem{
-			Name:       rootName,
-			UsedBytes:  capacities.DiskUsedBytes,
-			TotalBytes: capacities.DiskTotalBytes,
+			Name:        rootName,
+			UsedBytes:   capacities.DiskUsedBytes,
+			TotalBytes:  capacities.DiskTotalBytes,
+			InodesUsed:  capacities.InodesUsed,
+			InodesTotal: capacities.InodesTotal,
 		})
 	}
 	efs := asObject(stats["efs"])
@@ -272,11 +377,15 @@ func normalizeSystemMetrics(statsVal, infoVal any) normalizedSystemMetrics {
 			fs := asObject(efs[k])
 			totalBytes := gibibytesToBytes(fs["d"])
 			usedBytes := gibibytesToBytes(fs["du"])
-			if totalBytes != nil || usedBytes != nil {
+			inodesUsed := parseNonNegInt(fs["iu"])
+			inodesTotal := parseNonNegInt(fs["it"])
+			if totalBytes != nil || usedBytes != nil || inodesUsed != nil || inodesTotal != nil {
 				filesystems = append(filesystems, Filesystem{
-					Name:       *name,
-					TotalBytes: totalBytes,
-					UsedBytes:  usedBytes,
+					Name:        *name,
+					TotalBytes:  totalBytes,
+					UsedBytes:   usedBytes,
+					InodesUsed:  inodesUsed,
+					InodesTotal: inodesTotal,
 				})
 			}
 		}
@@ -381,9 +490,11 @@ func normalizeSystemMetrics(statsVal, infoVal any) normalizedSystemMetrics {
 	return normalizedSystemMetrics{
 		SwapUsedBytes:       firstNonNil(parseNonNegInt(sliceAt(swap, 1)), gibibytesToBytes(stats["su"])),
 		SwapTotalBytes:      firstNonNil(parseNonNegInt(sliceAt(swap, 0)), gibibytesToBytes(stats["s"])),
+		SwapIO:              parseSwapIO(stats["swio"]),
 		CPUCorePercents:     corePercents,
 		CPUBreakdown:        cpuBreakdownPtr,
 		DiskIO:              diskIOPtr,
+		TcpConnections:      parseTcpConnections(stats["tcp"]),
 		Filesystems:         filesystems,
 		TemperaturesCelsius: temps,
 		GPUs:                gpus,
@@ -464,6 +575,20 @@ func normalizeNetwork(statsVal any, sampledAt *string) Network {
 		}
 	}
 
+	for rawName, rawVal := range asObject(stats["nie"]) {
+		name := parseText(rawName)
+		arr := asSlice(rawVal)
+		if name == nil || len(arr) != 4 {
+			continue
+		}
+		iface := interfaces[*name]
+		iface.ErrorsSent = parseNonNegInt(arr[0])
+		iface.ErrorsReceived = parseNonNegInt(arr[1])
+		iface.DiscardsSent = parseNonNegInt(arr[2])
+		iface.DiscardsReceived = parseNonNegInt(arr[3])
+		interfaces[*name] = iface
+	}
+
 	return Network{
 		SampledAt:        sampledAt,
 		TxBytesPerSecond: parseRate(sliceAt(bandwidth, 0), stats["ns"]),
@@ -494,11 +619,20 @@ func normalizeMonitor(v any) (NetworkMonitor, bool) {
 
 	enabled, _ := m["enabled"].(bool)
 
+	var ipVersion *int64
+	if version := parseInteger(m["ipVersion"], 0, 6); version != nil &&
+		(*version == 0 || *version == 4 || *version == 6) {
+		ipVersion = version
+	}
+
 	return NetworkMonitor{
 		ID:                  id,
+		Name:                parseText(m["name"]),
 		Target:              parseText(m["target"]),
 		Protocol:            protocol,
 		Port:                port,
+		IPVersion:           ipVersion,
+		StatusCodes:         parseText(m["statusCodes"]),
 		IntervalSeconds:     parseInteger(m["interval"], 1, 3600),
 		Enabled:             enabled,
 		ResponseMs:          parseMilliseconds(m["res"]),

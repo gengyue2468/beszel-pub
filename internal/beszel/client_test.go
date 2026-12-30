@@ -98,12 +98,19 @@ func TestClientSnapshotAndSystemStats(t *testing.T) {
 					map[string]any{
 						"id":      "sys1",
 						"name":    "Tokyo-01",
+						"tags":    []any{"prod", "tokyo"},
 						"status":  "up",
 						"updated": "2026-12-09 10:00:00.000Z",
 						"info": map[string]any{
 							"cpu": 18.5,
 							"mp":  42.0,
 							"dp":  30.0,
+							"sp":  25.0,
+							"ip":  12.5,
+							"ls":  1767000000,
+							"pvc": true,
+							"pve": []any{2, 1},
+							"cn":  []any{3, 1},
 							"u":   86400,
 							"v":   "0.11.0",
 							"la":  []any{0.5, 0.4, 0.3},
@@ -141,10 +148,17 @@ func TestClientSnapshotAndSystemStats(t *testing.T) {
 					map[string]any{
 						"created": "2026-12-09 10:00:00.000Z",
 						"stats": map[string]any{
-							"cpu": 20.0,
-							"mp":  45.0,
-							"mem": []any{8_000_000_000, 3_600_000_000},
-							"b":   []any{1024, 2048},
+							"cpu":  20.0,
+							"mp":   45.0,
+							"mem":  []any{8_000_000_000, 3_600_000_000},
+							"b":    []any{1024, 2048},
+							"it":   1000,
+							"iu":   100,
+							"swio": []any{4096, 1024},
+							"tcp":  []any{10, 2, 15},
+							"nie": map[string]any{
+								"eth0": []any{1, 2, 3, 4},
+							},
 						},
 					},
 					map[string]any{
@@ -191,6 +205,35 @@ func TestClientSnapshotAndSystemStats(t *testing.T) {
 	}
 	if n.CPUPercent == nil || *n.CPUPercent != 18.5 {
 		t.Fatalf("unexpected cpuPercent: %v", n.CPUPercent)
+	}
+	if len(n.Tags) != 2 || n.Tags[0] != "prod" || n.Tags[1] != "tokyo" {
+		t.Fatalf("unexpected tags: %+v", n.Tags)
+	}
+	if n.LastSeenAt == nil || *n.LastSeenAt == "" {
+		t.Fatalf("unexpected lastSeenAt: %v", n.LastSeenAt)
+	}
+	if n.SwapPercent == nil || *n.SwapPercent != 25 || n.InodesPercent == nil || *n.InodesPercent != 12.5 {
+		t.Fatalf("unexpected info percentages: swap=%v inodes=%v", n.SwapPercent, n.InodesPercent)
+	}
+	if n.Pve == nil || !n.Pve.Configured || n.Pve.TotalGuests == nil || *n.Pve.TotalGuests != 2 ||
+		n.Pve.RunningGuests == nil || *n.Pve.RunningGuests != 1 {
+		t.Fatalf("unexpected pve: %+v", n.Pve)
+	}
+	if n.Containers == nil || n.Containers.Running == nil || *n.Containers.Running != 3 ||
+		n.Containers.Issues == nil || *n.Containers.Issues != 1 {
+		t.Fatalf("unexpected containers: %+v", n.Containers)
+	}
+	if n.InodesUsed == nil || *n.InodesUsed != 100 || n.InodesTotal == nil || *n.InodesTotal != 1000 {
+		t.Fatalf("unexpected inodes: used=%v total=%v", n.InodesUsed, n.InodesTotal)
+	}
+	if n.SwapIO == nil || n.SwapIO.InBytesPerSecond == nil || *n.SwapIO.InBytesPerSecond != 4096 {
+		t.Fatalf("unexpected swap io: %+v", n.SwapIO)
+	}
+	if n.TcpConnections == nil || n.TcpConnections.Established == nil || *n.TcpConnections.Established != 10 {
+		t.Fatalf("unexpected tcp: %+v", n.TcpConnections)
+	}
+	if iface := n.Network.Interfaces["eth0"]; iface.ErrorsSent == nil || *iface.ErrorsSent != 1 {
+		t.Fatalf("unexpected interface errors: %+v", iface)
 	}
 	if authCalls.Load() != 1 {
 		t.Fatalf("expected 1 auth call, got %d", authCalls.Load())

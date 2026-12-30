@@ -215,8 +215,13 @@ func (c *Client) Snapshot(ctx context.Context) (Snapshot, error) {
 			n.CPUPercent = firstNonNil(parsePercent(live.Info["cpu"]), parsePercent(live.Stats["cpu"]))
 			n.MemoryPercent = firstNonNil(parsePercent(live.Info["mp"]), parsePercent(live.Stats["mp"]))
 			n.DiskPercent = firstNonNil(parsePercent(live.Info["dp"]), parsePercent(live.Stats["dp"]))
+			n.LastSeenAt = firstNonNil(parseUnixTimestamp(live.Info["ls"]), n.LastSeenAt)
+			n.Pve = firstNonNil(parsePveStatus(live.Info), n.Pve)
+			n.Containers = firstNonNil(parseContainerStatus(live.Info), n.Containers)
 			n.UptimeSeconds = parseNonNegInt(live.Info["u"])
 			n.LoadAverage = parseLoadAverage(live.Info["la"])
+			n.SwapPercent = firstNonNil(parsePercent(live.Info["sp"]), n.SwapPercent)
+			n.InodesPercent = firstNonNil(parsePercent(live.Info["ip"]), n.InodesPercent)
 			n.Network = normalizeNetwork(live.Stats, &updated)
 
 			caps := normalizeCapacities(live.Stats)
@@ -225,13 +230,17 @@ func (c *Client) Snapshot(ctx context.Context) (Snapshot, error) {
 			n.MemoryBuffCacheBytes = firstNonNil(caps.MemoryBuffCacheBytes, n.MemoryBuffCacheBytes)
 			n.DiskUsedBytes = firstNonNil(caps.DiskUsedBytes, n.DiskUsedBytes)
 			n.DiskTotalBytes = firstNonNil(caps.DiskTotalBytes, n.DiskTotalBytes)
+			n.InodesUsed = firstNonNil(caps.InodesUsed, n.InodesUsed)
+			n.InodesTotal = firstNonNil(caps.InodesTotal, n.InodesTotal)
 
 			metrics := normalizeSystemMetrics(live.Stats, live.Info)
 			n.SwapUsedBytes = metrics.SwapUsedBytes
 			n.SwapTotalBytes = metrics.SwapTotalBytes
+			n.SwapIO = metrics.SwapIO
 			n.CPUCorePercents = metrics.CPUCorePercents
 			n.CPUBreakdown = metrics.CPUBreakdown
 			n.DiskIO = metrics.DiskIO
+			n.TcpConnections = metrics.TcpConnections
 			n.Filesystems = metrics.Filesystems
 			n.TemperaturesCelsius = metrics.TemperaturesCelsius
 			n.GPUs = metrics.GPUs
@@ -327,11 +336,15 @@ func (c *Client) SystemStats(ctx context.Context, systemID, statsType string, li
 			DiskPercent:          parsePercent(stats["dp"]),
 			DiskUsedBytes:        caps.DiskUsedBytes,
 			DiskTotalBytes:       caps.DiskTotalBytes,
+			InodesUsed:           caps.InodesUsed,
+			InodesTotal:          caps.InodesTotal,
 			SwapUsedBytes:        metrics.SwapUsedBytes,
 			SwapTotalBytes:       metrics.SwapTotalBytes,
+			SwapIO:               metrics.SwapIO,
 			LoadAverage:          parseLoadAverage(stats["la"]),
 			Network:              normalizeNetwork(stats, created),
 			DiskIO:               metrics.DiskIO,
+			TcpConnections:       metrics.TcpConnections,
 			TemperaturesCelsius:  metrics.TemperaturesCelsius,
 			GPUs:                 metrics.GPUs,
 			Battery:              metrics.Battery,
@@ -959,11 +972,11 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 	wg.Add(3)
 	go func() {
 		defer wg.Done()
-		rawSystems, errSys = c.listCollection(ctx, "systems", "id,name,status,info,updated")
+		rawSystems, errSys = c.listCollection(ctx, "systems", "id,name,tags,status,info,updated")
 	}()
 	go func() {
 		defer wg.Done()
-		monitors, errMon = c.listCollection(ctx, "network_monitors", "id,system,target,protocol,port,interval,enabled,res,resAvg1h,resMin1h,resMax1h,loss1h,updated")
+		monitors, errMon = c.listCollection(ctx, "network_monitors", "id,system,name,target,protocol,port,ipVersion,statusCodes,interval,enabled,res,resAvg1h,resMin1h,resMax1h,loss1h,updated")
 	}()
 	go func() {
 		defer wg.Done()
@@ -1074,8 +1087,14 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 							updatedAt != nil && prev.UpdatedAt != nil && *updatedAt == *prev.UpdatedAt {
 							reused := cloneNode(prev)
 							reused.Name = parseText(sys.record["name"])
+							reused.Tags = parseTagList(sys.record["tags"])
 							reused.Status = status
 							reused.UpdatedAt = updatedAt
+							reused.LastSeenAt = firstNonNil(parseUnixTimestamp(info["ls"]), reused.LastSeenAt)
+							reused.SwapPercent = firstNonNil(parsePercent(info["sp"]), reused.SwapPercent)
+							reused.InodesPercent = firstNonNil(parsePercent(info["ip"]), reused.InodesPercent)
+							reused.Pve = firstNonNil(parsePveStatus(info), reused.Pve)
+							reused.Containers = firstNonNil(parseContainerStatus(info), reused.Containers)
 							reused.OS = firstNonNil(parseText(detail["os_name"]), parseText(info["o"]))
 							reused.Kernel = firstNonNil(parseText(detail["kernel"]), parseText(info["k"]))
 							reused.Arch = parseText(detail["arch"])
@@ -1094,7 +1113,7 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 						"perPage": {"1"},
 						"sort":    {"-created,-id"},
 						"filter":  {fmt.Sprintf(`system="%s" && type="1m"`, sys.id)},
-						"fields":  {"created,stats.b,stats.ns,stats.nr,stats.ni,stats.mem,stats.m,stats.mu,stats.mb,stats.d,stats.du,stats.swap,stats.s,stats.su,stats.cpus,stats.cpub,stats.dio,stats.diot,stats.dios,stats.efs,stats.t,stats.g,stats.bat"},
+						"fields":  {"created,stats.b,stats.ns,stats.nr,stats.ni,stats.nie,stats.mem,stats.m,stats.mu,stats.mb,stats.d,stats.du,stats.it,stats.iu,stats.swap,stats.s,stats.su,stats.swio,stats.cpus,stats.cpub,stats.dio,stats.diot,stats.dios,stats.efs,stats.t,stats.g,stats.tcp,stats.bat"},
 					}
 					res, err := c.getPage(workerCtx, "system_stats", params)
 					if err != nil {
@@ -1121,12 +1140,22 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 
 					caps := normalizeCapacities(sampleStats)
 					metrics := normalizeSystemMetrics(sampleStats, info)
+					nodeNetwork := normalizeNetwork(sampleStats, sampleCreated)
+					if nodeNetwork.TxBytesPerSecond == nil && nodeNetwork.RxBytesPerSecond == nil {
+						nodeNetwork.TxBytesPerSecond = parseNumber(info["bs"])
+						nodeNetwork.RxBytesPerSecond = parseNumber(info["br"])
+						if nodeNetwork.TxBytesPerSecond != nil || nodeNetwork.RxBytesPerSecond != nil {
+							nodeNetwork.SampledAt = updatedAt
+						}
+					}
 
 					nodes[i] = Node{
 						ID:                   sys.id,
 						Name:                 parseText(sys.record["name"]),
+						Tags:                 parseTagList(sys.record["tags"]),
 						Status:               status,
 						UpdatedAt:            updatedAt,
+						LastSeenAt:           parseUnixTimestamp(info["ls"]),
 						OS:                   firstNonNil(parseText(detail["os_name"]), parseText(info["o"])),
 						Kernel:               firstNonNil(parseText(detail["kernel"]), parseText(info["k"])),
 						Arch:                 parseText(detail["arch"]),
@@ -1139,14 +1168,20 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 						CPUBreakdown:         metrics.CPUBreakdown,
 						MemoryPercent:        parsePercent(info["mp"]),
 						DiskPercent:          parsePercent(info["dp"]),
+						SwapPercent:          parsePercent(info["sp"]),
+						InodesPercent:        parsePercent(info["ip"]),
 						MemoryUsedBytes:      caps.MemoryUsedBytes,
 						MemoryTotalBytes:     firstNonNil(caps.MemoryTotalBytes, parseInteger(detail["memory"], 0, maxSafeInteger)),
 						MemoryBuffCacheBytes: caps.MemoryBuffCacheBytes,
 						DiskUsedBytes:        caps.DiskUsedBytes,
 						DiskTotalBytes:       caps.DiskTotalBytes,
+						InodesUsed:           caps.InodesUsed,
+						InodesTotal:          caps.InodesTotal,
 						SwapUsedBytes:        metrics.SwapUsedBytes,
 						SwapTotalBytes:       metrics.SwapTotalBytes,
+						SwapIO:               metrics.SwapIO,
 						DiskIO:               metrics.DiskIO,
+						TcpConnections:       metrics.TcpConnections,
 						Filesystems:          metrics.Filesystems,
 						TemperaturesCelsius:  metrics.TemperaturesCelsius,
 						GPUs:                 metrics.GPUs,
@@ -1154,8 +1189,10 @@ func (c *Client) fetchSnapshot(ctx context.Context) (Snapshot, error) {
 						UptimeSeconds:        parseNonNegInt(info["u"]),
 						LoadAverage:          parseLoadAverage(info["la"]),
 						AgentVersion:         parseText(info["v"]),
-						Network:              normalizeNetwork(sampleStats, sampleCreated),
+						Network:              nodeNetwork,
 						Monitors:             nodeMonitors,
+						Pve:                  parsePveStatus(info),
+						Containers:           parseContainerStatus(info),
 					}
 				}
 			}()

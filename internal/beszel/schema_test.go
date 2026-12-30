@@ -62,6 +62,102 @@ func TestNormalizeCapacitiesAndMetrics(t *testing.T) {
 	}
 }
 
+func TestNormalizeV22PublicFields(t *testing.T) {
+	ts := "2026-12-09T10:00:00.000Z"
+	stats := map[string]any{
+		"it":   float64(1000),
+		"iu":   float64(250),
+		"swio": []any{float64(4096), float64(0)},
+		"tcp":  []any{float64(12), float64(3), float64(40)},
+		"ni": map[string]any{
+			"eth0": []any{float64(100), float64(200), float64(1000), float64(2000)},
+		},
+		"nie": map[string]any{
+			"eth0": []any{float64(5), float64(6), float64(7), float64(8)},
+		},
+		"efs": map[string]any{
+			"/data": map[string]any{
+				"d": float64(500), "du": float64(100),
+				"it": float64(2000), "iu": float64(500),
+			},
+		},
+	}
+
+	caps := normalizeCapacities(stats)
+	if caps.InodesUsed == nil || *caps.InodesUsed != 250 || caps.InodesTotal == nil || *caps.InodesTotal != 1000 {
+		t.Fatalf("unexpected inode capacities: %+v", caps)
+	}
+
+	metrics := normalizeSystemMetrics(stats, nil)
+	if metrics.SwapIO == nil || metrics.SwapIO.InBytesPerSecond == nil ||
+		*metrics.SwapIO.InBytesPerSecond != 4096 || metrics.SwapIO.OutBytesPerSecond == nil ||
+		*metrics.SwapIO.OutBytesPerSecond != 0 {
+		t.Fatalf("unexpected swap io: %+v", metrics.SwapIO)
+	}
+	if metrics.TcpConnections == nil || metrics.TcpConnections.Established == nil ||
+		*metrics.TcpConnections.Established != 12 || metrics.TcpConnections.TimeWait == nil ||
+		*metrics.TcpConnections.TimeWait != 3 || metrics.TcpConnections.Total == nil ||
+		*metrics.TcpConnections.Total != 40 {
+		t.Fatalf("unexpected tcp connections: %+v", metrics.TcpConnections)
+	}
+	var dataFs *Filesystem
+	for i := range metrics.Filesystems {
+		if metrics.Filesystems[i].Name == "/data" {
+			dataFs = &metrics.Filesystems[i]
+			break
+		}
+	}
+	if dataFs == nil || dataFs.InodesUsed == nil || *dataFs.InodesUsed != 500 ||
+		dataFs.InodesTotal == nil || *dataFs.InodesTotal != 2000 {
+		t.Fatalf("unexpected filesystem inodes: %+v", metrics.Filesystems)
+	}
+
+	net := normalizeNetwork(stats, &ts)
+	iface := net.Interfaces["eth0"]
+	if iface.ErrorsSent == nil || *iface.ErrorsSent != 5 || iface.ErrorsReceived == nil ||
+		*iface.ErrorsReceived != 6 || iface.DiscardsSent == nil || *iface.DiscardsSent != 7 ||
+		iface.DiscardsReceived == nil || *iface.DiscardsReceived != 8 {
+		t.Fatalf("unexpected interface events: %+v", iface)
+	}
+
+	info := map[string]any{
+		"sp":  float64(25),
+		"ip":  float64(12.5),
+		"ls":  float64(1767000000),
+		"pvc": true,
+		"pve": []any{float64(3), float64(2)},
+		"cn":  []any{float64(4), float64(1)},
+	}
+	if got := parseUnixTimestamp(info["ls"]); got == nil || *got == "" {
+		t.Fatalf("unexpected last seen: %v", got)
+	}
+	if pve := parsePveStatus(info); pve == nil || !pve.Configured ||
+		pve.TotalGuests == nil || *pve.TotalGuests != 3 ||
+		pve.RunningGuests == nil || *pve.RunningGuests != 2 {
+		t.Fatalf("unexpected pve status: %+v", pve)
+	}
+	if containers := parseContainerStatus(info); containers == nil ||
+		containers.Running == nil || *containers.Running != 4 ||
+		containers.Issues == nil || *containers.Issues != 1 {
+		t.Fatalf("unexpected container status: %+v", containers)
+	}
+
+	mon, ok := normalizeMonitor(map[string]any{
+		"id":          "mon_2",
+		"name":        "Gateway",
+		"target":      "example.com",
+		"protocol":    "http",
+		"ipVersion":   float64(6),
+		"statusCodes": "200-299,401",
+		"interval":    float64(30),
+		"enabled":     true,
+	})
+	if !ok || mon.Name == nil || *mon.Name != "Gateway" || mon.IPVersion == nil ||
+		*mon.IPVersion != 6 || mon.StatusCodes == nil || *mon.StatusCodes != "200-299,401" {
+		t.Fatalf("unexpected monitor: %+v", mon)
+	}
+}
+
 func TestNormalizeNetworkAndMonitor(t *testing.T) {
 	ts := "2026-12-09T10:00:00.000Z"
 	net := normalizeNetwork(map[string]any{
