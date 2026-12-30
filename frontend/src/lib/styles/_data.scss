@@ -145,16 +145,7 @@
 	text-align: right;
 }
 
-.data-table tr.is-error td {
-	background: var(--error-bg);
-}
-
-.data-table tr.is-warn td {
-	background: var(--warn-bg);
-}
-
-.data-table .num,
-.data-table .font-num {
+.data-table .num {
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }

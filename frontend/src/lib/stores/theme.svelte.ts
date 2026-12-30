@@ -46,10 +46,6 @@ class ThemeState {
 		appStore.getState().setTheme(next);
 		applyTheme(next === 'system' ? this.system : next);
 	}
-
-	toggle() {
-		this.set(this.resolved === 'dark' ? 'light' : 'dark');
-	}
 }
 
 export const theme = new ThemeState();

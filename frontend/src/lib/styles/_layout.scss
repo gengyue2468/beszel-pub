@@ -24,6 +24,7 @@
 }
 
 .brand {
+	aspect-ratio: 2172 / 724;
 	display: block;
 	grid-column: 2;
 	margin: 0 auto;
@@ -32,7 +33,7 @@
 
 .brand img {
 	display: block;
-	height: auto;
+	height: 100%;
 	width: 100%;
 }
 
@@ -282,11 +283,6 @@ html.is-dark .brand img {
 	flex-wrap: wrap;
 	gap: 3px 6px;
 	min-width: 0;
-}
-
-.toolbar .controls {
-	margin-left: auto;
-	white-space: nowrap;
 }
 
 .filter-input {

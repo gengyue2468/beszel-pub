@@ -5,8 +5,6 @@ import { zhTW } from './zh-TW.js';
 export type Locale = 'en' | 'zh-CN' | 'zh-TW';
 export type { MessageKey };
 
-export type LocalizedText = Partial<Record<Locale, string>>;
-
 export const LOCALES: Array<{ id: Locale; label: string }> = [
 	{ id: 'en', label: 'English' },
 	{ id: 'zh-TW', label: '正體中文' },
@@ -18,14 +16,6 @@ export const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
 	'zh-CN': zhCN,
 	'zh-TW': zhTW
 };
-
-export function pickLocalized(
-	map: LocalizedText | undefined,
-	locale: Locale,
-	fallback: string
-): string {
-	return map?.[locale] ?? map?.en ?? fallback;
-}
 
 /**
  * Sniff the visitor's preferred browser language on first visit:

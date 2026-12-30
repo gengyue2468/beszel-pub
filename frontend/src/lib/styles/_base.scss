@@ -127,15 +127,13 @@ a:focus-visible {
 .muted,
 .meta,
 .updated,
-.small,
-.count-label {
+.small {
 	color: var(--muted);
 }
 
 .small,
 .updated,
-.meta,
-.count-label {
+.meta {
 	font-size: 11px;
 }
 
@@ -145,22 +143,8 @@ a:focus-visible {
 	white-space: nowrap;
 }
 
-.mono,
-.mono-muted,
-.font-mono {
+.mono {
 	font-family: $mono;
-}
-
-.mono-muted {
-	color: var(--muted);
-}
-
-.font-num {
-	font-variant-numeric: tabular-nums;
-}
-
-.nowrap {
-	white-space: nowrap;
 }
 
 .grow {

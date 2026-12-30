@@ -8,11 +8,6 @@ export function formatPercent(value: number | null | undefined): string {
 	return `${value.toFixed(1)}%`;
 }
 
-export function formatPercentNum(value: number | null | undefined): string {
-	if (value === null || value === undefined || Number.isNaN(value)) return '—';
-	return value.toFixed(1);
-}
-
 export function formatBytes(bytes: number | null | undefined): string {
 	if (bytes === null || bytes === undefined || Number.isNaN(bytes) || bytes < 0) return '—';
 	if (bytes === 0) return '0 B';
@@ -32,33 +27,6 @@ export function formatRate(bytesPerSec: number | null | undefined): string {
 	const val = bytesPerSec / Math.pow(1024, exp);
 	if (exp === 0) return `${Math.round(val)} B/s`;
 	return `${val >= 100 ? val.toFixed(0) : val >= 10 ? val.toFixed(1) : val.toFixed(2)} ${units[exp]}`;
-}
-
-export function formatRateParts(bytesPerSec: number | null | undefined): {
-	num: string;
-	unit: string;
-} | null {
-	if (
-		bytesPerSec === null ||
-		bytesPerSec === undefined ||
-		Number.isNaN(bytesPerSec) ||
-		bytesPerSec < 0
-	) {
-		return null;
-	}
-	if (bytesPerSec === 0) return { num: '0', unit: 'B/s' };
-	const units = ['B/s', 'KB/s', 'MB/s', 'GB/s', 'TB/s'];
-	const exp = Math.min(Math.floor(Math.log(bytesPerSec) / Math.log(1024)), units.length - 1);
-	const val = bytesPerSec / Math.pow(1024, exp);
-	const num =
-		exp === 0
-			? String(Math.round(val))
-			: val >= 100
-				? val.toFixed(0)
-				: val >= 10
-					? val.toFixed(1)
-					: val.toFixed(2);
-	return { num, unit: units[exp] };
 }
 
 export function formatUptime(seconds: number | null | undefined): string {
@@ -95,7 +63,7 @@ export function formatCount(value: number | null | undefined): string {
 	return Math.round(value).toLocaleString('en-US');
 }
 
-export type Tone = 'default' | 'accent' | 'ok' | 'warn' | 'error';
+export type Tone = 'default' | 'ok' | 'warn' | 'error';
 
 export function usageTone(percent: number | null | undefined): Tone {
 	if (percent === null || percent === undefined || Number.isNaN(percent)) {

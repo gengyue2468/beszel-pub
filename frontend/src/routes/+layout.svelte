@@ -110,7 +110,7 @@
 	<a class="skip-link" href="#main-content">Skip to main content</a>
 	<header class="site-header">
 		<a class="brand" href="/" aria-label={siteConfig.title}>
-			<img src="/brand.webp" alt={siteConfig.title} />
+			<img src="/brand.webp" alt={siteConfig.title} width="2172" height="724" />
 		</a>
 		<div class="site-tools">
 			<select

@@ -39,13 +39,7 @@ export {
 	type BeszelTcpConnections
 } from './api/beszel.js';
 export { siteConfig, type SiteConfig, type ThemeMode } from './config/site.js';
-export {
-	LOCALES,
-	detectBrowserLocale,
-	pickLocalized,
-	type Locale,
-	type LocalizedText
-} from './config/locales/index.js';
+export { LOCALES, detectBrowserLocale, type Locale } from './config/locales/index.js';
 export { beszelStore } from './stores/beszel.svelte.js';
 export { i18n, t, type MessageKey } from './stores/i18n.svelte.js';
 export { appState, appStore } from './stores/store.svelte.js';
