@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ServerSortHead from '#lib/components/ServerSortHead.svelte';
 	import ServerName from '#lib/components/ServerName.svelte';
+	import ServerTags from '#lib/components/ServerTags.svelte';
 	import UpdatedAt from '#lib/components/UpdatedAt.svelte';
 	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import { goto } from '$app/navigation';
@@ -276,7 +277,14 @@
 		const q = tableQuery.trim().toLowerCase();
 		const list = q
 			? osFilteredNodes.filter((node) =>
-					[node.name ?? '', node.id, node.os ?? '', node.cpuModel ?? '', statusLabel(node.status)]
+					[
+						node.name ?? '',
+						node.id,
+						node.os ?? '',
+						node.cpuModel ?? '',
+						statusLabel(node.status),
+						...(node.tags ?? [])
+					]
 						.join(' ')
 						.toLowerCase()
 						.includes(q)
@@ -433,9 +441,12 @@
 									{#each visibleNodes as node (node.id)}
 										<tr>
 											<td>
-												<a href={systemHref(node.id)} class="link-strong" title={nodeTitle(node)}>
-													<ServerName name={nodeTitle(node)} />
-												</a>
+												<div class="server-name-cell">
+													<a href={systemHref(node.id)} class="link-strong" title={nodeTitle(node)}>
+														<ServerName name={nodeTitle(node)} />
+													</a>
+													<ServerTags tags={node.tags} />
+												</div>
 											</td>
 											<td>
 												<span class="p-badge {statusBadgeClass(node.status)}">
@@ -482,14 +493,15 @@
 												{formatLoad(node.loadAverage)}
 											</td>
 											<td class="is-right font-num">
-												{#if node.status !== 'up' && node.updatedAt}
+												{#if node.status !== 'up' && (node.lastSeenAt || node.updatedAt)}
+													{@const lastSeen = node.lastSeenAt ?? node.updatedAt ?? ''}
 													<span
 														class="u-muted"
-														title="{t('system.lastSeen')}: {formatLastSeen(node.updatedAt, {
+														title="{t('system.lastSeen')}: {formatLastSeen(lastSeen, {
 															seconds: true
 														})}"
 													>
-														{formatLastSeen(node.updatedAt, {
+														{formatLastSeen(lastSeen, {
 															seconds: false,
 															suffix: false
 														})}

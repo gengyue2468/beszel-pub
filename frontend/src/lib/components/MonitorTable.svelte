@@ -1,6 +1,8 @@
 <script lang="ts">
 	import TableSortHead from '#lib/components/TableSortHead.svelte';
 	import ServerName from '#lib/components/ServerName.svelte';
+	import MonitorLink from '#lib/components/MonitorLink.svelte';
+	import MonitorProtocol from '#lib/components/MonitorProtocol.svelte';
 	import { systemHref, t } from '#lib';
 	import { formatMs, formatPercent } from '#lib/utils/format.js';
 	import type { MonitorRow } from '#lib/utils/home-data.js';
@@ -38,8 +40,8 @@
 		copy.sort((a, b) => {
 			switch (sortField) {
 				case 'target': {
-					const ta = a.monitor.target || a.monitor.id;
-					const tb = b.monitor.target || b.monitor.id;
+					const ta = a.monitor.name || a.monitor.target || a.monitor.id;
+					const tb = b.monitor.name || b.monitor.target || b.monitor.id;
 					return mult * ta.localeCompare(tb, undefined, { numeric: true });
 				}
 				case 'server':
@@ -111,25 +113,15 @@
 				{#each sortedRows as row (`${row.nodeId}-${row.monitor.id}`)}
 					<tr>
 						<td>
-							<a
-								href={`/monitors/${encodeURIComponent(row.monitor.target || row.monitor.id)}`}
-								class="link-strong"
-							>
-								{row.monitor.target || row.monitor.id}
-							</a>
+							<MonitorLink monitor={row.monitor} />
 						</td>
 						<td>
 							<a href={systemHref(row.nodeId)} class="link-subtle">
 								<ServerName name={row.nodeName} />
 							</a>
 						</td>
-						<td
-							class="mono-muted"
-							title={row.monitor.intervalSeconds
-								? t('monitors.intervalTooltip', { seconds: row.monitor.intervalSeconds })
-								: undefined}
-						>
-							{row.monitor.protocol ?? '-'}{#if row.monitor.port}:{row.monitor.port}{/if}
+						<td>
+							<MonitorProtocol monitor={row.monitor} />
 						</td>
 						<td class="is-right font-num">{formatMs(row.monitor.responseMs)}</td>
 						<td class="is-right font-num">{formatMs(row.monitor.averageResponseMs1h)}</td>

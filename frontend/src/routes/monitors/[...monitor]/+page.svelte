@@ -35,6 +35,7 @@
 			[
 				row.nodeName,
 				row.nodeId,
+				row.monitor.name ?? '',
 				row.monitor.target ?? '',
 				row.monitor.id,
 				row.monitor.protocol ?? ''

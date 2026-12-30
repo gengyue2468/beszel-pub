@@ -8,7 +8,13 @@
 	import ChartLegend from './ChartLegend.svelte';
 	import CpuCoreGrid from './CpuCoreGrid.svelte';
 	import { appState, appStore, t } from '#lib';
-	import { formatBytes, formatMs, formatPercent, formatRate } from '#lib/utils/format.js';
+	import {
+		formatBytes,
+		formatCount,
+		formatMs,
+		formatPercent,
+		formatRate
+	} from '#lib/utils/format.js';
 	import {
 		computeSeriesSummaries,
 		type ChartConfig,
@@ -77,6 +83,7 @@
 		if (chartConfig.format === 'rate') return formatRate(val);
 		if (chartConfig.format === 'ms') return formatMs(val);
 		if (chartConfig.format === 'temp') return `${val.toFixed(1)} °C`;
+		if (chartConfig.format === 'count') return formatCount(val);
 		return val.toFixed(2);
 	}
 

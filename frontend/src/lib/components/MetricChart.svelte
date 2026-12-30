@@ -9,7 +9,13 @@
 	} from '#lib/components/metric-chart.js';
 	import { theme } from '#lib';
 	import { HKT_TIMEZONE, formatHktAxisTicks, formatHktDateTime } from '#lib/utils/time.js';
-	import { formatBytes, formatMs, formatPercent, formatRate } from '#lib/utils/format.js';
+	import {
+		formatBytes,
+		formatCount,
+		formatMs,
+		formatPercent,
+		formatRate
+	} from '#lib/utils/format.js';
 
 	interface Props {
 		timestamps: number[];
@@ -56,6 +62,7 @@
 		if (format === 'rate') return formatRate(val);
 		if (format === 'ms') return formatMs(val);
 		if (format === 'temp') return `${val.toFixed(1)} °C`;
+		if (format === 'count') return formatCount(val);
 		return val.toFixed(2);
 	}
 
@@ -65,6 +72,7 @@
 		if (format === 'rate') return formatRate(val);
 		if (format === 'ms') return formatMs(val);
 		if (format === 'temp') return `${Math.round(val)}°`;
+		if (format === 'count') return formatCount(val);
 		return val.toFixed(1);
 	}
 
@@ -208,7 +216,11 @@
 				{
 					font: axisFont,
 					stroke: textColor,
-					size: compact ? 40 : format === 'rate' || format === 'bytes' || format === 'ms' ? 80 : 56,
+					size: compact
+						? 40
+						: format === 'rate' || format === 'bytes' || format === 'ms' || format === 'count'
+							? 80
+							: 56,
 					grid: { show: true, stroke: gridColor, width: 1 },
 					ticks: { show: false },
 					values: (_u, ticks) => ticks.map((v) => formatAxisTick(v))

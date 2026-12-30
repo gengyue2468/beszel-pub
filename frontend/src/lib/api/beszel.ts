@@ -7,6 +7,10 @@ export interface BeszelNetworkInterface {
 	rxBytesPerSecond: number | null;
 	txBytesTotal: number | null;
 	rxBytesTotal: number | null;
+	errorsSent?: number | null;
+	errorsReceived?: number | null;
+	discardsSent?: number | null;
+	discardsReceived?: number | null;
 }
 
 export interface BeszelNetwork {
@@ -18,9 +22,12 @@ export interface BeszelNetwork {
 
 export interface BeszelNetworkMonitor {
 	id: string;
+	name?: string | null;
 	target: string | null;
 	protocol: 'icmp' | 'tcp' | 'http' | 'dns' | null;
 	port: number | null;
+	ipVersion?: number | null;
+	statusCodes?: string | null;
 	intervalSeconds: number | null;
 	enabled: boolean;
 	responseMs: number | null;
@@ -59,6 +66,30 @@ export interface BeszelFilesystem {
 	name: string;
 	usedBytes: number | null;
 	totalBytes: number | null;
+	inodesUsed?: number | null;
+	inodesTotal?: number | null;
+}
+
+export interface BeszelSwapIo {
+	inBytesPerSecond: number | null;
+	outBytesPerSecond: number | null;
+}
+
+export interface BeszelTcpConnections {
+	established: number | null;
+	timeWait: number | null;
+	total: number | null;
+}
+
+export interface BeszelPveStatus {
+	configured: boolean;
+	totalGuests: number | null;
+	runningGuests: number | null;
+}
+
+export interface BeszelContainerStatus {
+	running: number | null;
+	issues: number | null;
 }
 
 export interface BeszelGpuData {
@@ -78,8 +109,10 @@ export interface BeszelBatteryData {
 export interface BeszelNode {
 	id: string;
 	name: string | null;
+	tags?: string[] | null;
 	status: BeszelNodeStatus;
 	updatedAt: string | null;
+	lastSeenAt?: string | null;
 	os: string | null;
 	kernel: string | null;
 	arch: string | null;
@@ -92,14 +125,20 @@ export interface BeszelNode {
 	cpuBreakdown: BeszelCpuBreakdown | null;
 	memoryPercent: number | null;
 	diskPercent: number | null;
+	swapPercent?: number | null;
+	inodesPercent?: number | null;
 	memoryUsedBytes: number | null;
 	memoryTotalBytes: number | null;
 	memoryBuffCacheBytes?: number | null;
 	diskUsedBytes: number | null;
 	diskTotalBytes: number | null;
+	inodesUsed?: number | null;
+	inodesTotal?: number | null;
 	swapUsedBytes: number | null;
 	swapTotalBytes: number | null;
+	swapIo?: BeszelSwapIo | null;
 	diskIo: BeszelDiskIo | null;
+	tcpConnections?: BeszelTcpConnections | null;
 	filesystems: BeszelFilesystem[] | null;
 	temperaturesCelsius: Record<string, number | null> | null;
 	gpus?: Record<string, BeszelGpuData> | null;
@@ -109,6 +148,8 @@ export interface BeszelNode {
 	agentVersion: string | null;
 	network: BeszelNetwork;
 	monitors: BeszelNetworkMonitor[];
+	pve?: BeszelPveStatus | null;
+	containers?: BeszelContainerStatus | null;
 }
 
 export interface BeszelSnapshot {
@@ -151,11 +192,15 @@ export interface BeszelStatsPoint {
 	diskPercent: number | null;
 	diskUsedBytes: number | null;
 	diskTotalBytes: number | null;
+	inodesUsed?: number | null;
+	inodesTotal?: number | null;
 	swapUsedBytes: number | null;
 	swapTotalBytes: number | null;
+	swapIo?: BeszelSwapIo | null;
 	loadAverage: [number, number, number] | null;
 	network: BeszelNetwork;
 	diskIo: BeszelDiskIo | null;
+	tcpConnections?: BeszelTcpConnections | null;
 	temperaturesCelsius: Record<string, number | null> | null;
 	gpus?: Record<string, BeszelGpuData> | null;
 	battery?: BeszelBatteryData | null;

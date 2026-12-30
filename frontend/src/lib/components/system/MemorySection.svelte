@@ -1,7 +1,7 @@
 <script lang="ts">
 	import SystemSection from './SystemSection.svelte';
 	import { t, type BeszelNode } from '#lib';
-	import { formatBytes, formatPercent } from '#lib/utils/format.js';
+	import { formatBytes, formatPercent, formatRate } from '#lib/utils/format.js';
 	import { swapPercent } from '#lib/utils/system-detail.js';
 
 	interface Props {
@@ -145,6 +145,19 @@
 						</tbody>
 					</table>
 				</div>
+				{#if node?.swapIo}
+					<div class="system-swap-io">
+						<span class="system-swap-io__title">{t('system.swapIo')}</span>
+						<span class="info-item info-item--inline">
+							<span class="info-item__label">{t('system.swapIn')}</span>
+							<span class="info-item__value">{formatRate(node.swapIo.inBytesPerSecond)}</span>
+						</span>
+						<span class="info-item info-item--inline">
+							<span class="info-item__label">{t('system.swapOut')}</span>
+							<span class="info-item__value">{formatRate(node.swapIo.outBytesPerSecond)}</span>
+						</span>
+					</div>
+				{/if}
 			</div>
 		</div>
 	</SystemSection>

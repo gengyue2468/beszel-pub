@@ -7,6 +7,8 @@
 	import type { TabItem } from '#lib/ui/tabs/tabs.js';
 	import ChartLegend from './ChartLegend.svelte';
 	import SystemSection from './SystemSection.svelte';
+	import MonitorLink from '#lib/components/MonitorLink.svelte';
+	import MonitorProtocol from '#lib/components/MonitorProtocol.svelte';
 	import { t, type BeszelMonitorStatsPoint, type BeszelNode, type BeszelStatsType } from '#lib';
 	import { formatMs, formatPercent } from '#lib/utils/format.js';
 	import {
@@ -246,22 +248,10 @@
 						{@const lossVal = win ? win.lossPct : mon.packetLossPercent1h}
 						<tr>
 							<td>
-								<a
-									href={`/monitors/${encodeURIComponent(mon.target || mon.id)}`}
-									class="link-strong"
-								>
-									{mon.target || mon.id}
-								</a>
+								<MonitorLink monitor={mon} />
 							</td>
 							<td>
-								<span
-									class="mono-muted"
-									title={mon.intervalSeconds
-										? t('monitors.intervalTooltip', { seconds: mon.intervalSeconds })
-										: undefined}
-								>
-									{mon.protocol ?? '—'}{#if mon.port}:{mon.port}{/if}
-								</span>
+								<MonitorProtocol monitor={mon} />
 							</td>
 							<td class="is-right font-num">{formatMs(mon.responseMs)}</td>
 							<td class="is-right font-num u-muted">{formatMs(avgVal)}</td>

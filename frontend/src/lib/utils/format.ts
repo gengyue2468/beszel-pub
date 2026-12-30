@@ -90,6 +90,11 @@ export function formatMs(ms: number | null | undefined): string {
 	return `${Math.round(ms)} ms`;
 }
 
+export function formatCount(value: number | null | undefined): string {
+	if (value === null || value === undefined || Number.isNaN(value)) return '—';
+	return Math.round(value).toLocaleString('en-US');
+}
+
 export type BadgeTone = 'default' | 'accent' | 'ok' | 'warn' | 'error';
 
 export function badgeToneClass(tone: BadgeTone): string {

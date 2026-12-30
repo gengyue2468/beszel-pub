@@ -1,4 +1,4 @@
-export type MetricChartFormat = 'percent' | 'bytes' | 'rate' | 'ms' | 'number' | 'temp';
+export type MetricChartFormat = 'percent' | 'bytes' | 'rate' | 'ms' | 'number' | 'temp' | 'count';
 
 export type MetricChartType = 'line' | 'bar';
 

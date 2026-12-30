@@ -14,6 +14,7 @@ export {
 	fetchBeszelSnapshot,
 	fetchBeszelSystemStats,
 	type BeszelBatteryData,
+	type BeszelContainerStatus,
 	type BeszelCpuBreakdown,
 	type BeszelDiskIo,
 	type BeszelFilesystem,
@@ -28,11 +29,14 @@ export {
 	type BeszelNodePatch,
 	type BeszelNodeStatus,
 	type BeszelPatchEvent,
+	type BeszelPveStatus,
 	type BeszelSnapshot,
 	type BeszelSnapshotEvent,
 	type BeszelStatsPoint,
 	type BeszelStatsType,
-	type BeszelSystemStatsResponse
+	type BeszelSwapIo,
+	type BeszelSystemStatsResponse,
+	type BeszelTcpConnections
 } from './api/beszel.js';
 export {
 	siteConfig,

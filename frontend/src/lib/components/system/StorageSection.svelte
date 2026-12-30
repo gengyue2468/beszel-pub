@@ -1,7 +1,13 @@
 <script lang="ts">
 	import SystemSection from './SystemSection.svelte';
 	import { t, type BeszelNode } from '#lib';
-	import { formatBytes, formatMs, formatPercent, formatRate } from '#lib/utils/format.js';
+	import {
+		formatBytes,
+		formatCount,
+		formatMs,
+		formatPercent,
+		formatRate
+	} from '#lib/utils/format.js';
 	import { fsPercent } from '#lib/utils/system-detail.js';
 
 	interface Props {
@@ -11,6 +17,26 @@
 	let { node }: Props = $props();
 
 	const filesystems = $derived(node?.filesystems ?? []);
+
+	function inodeInfo(
+		index: number,
+		used: number | null | undefined,
+		total: number | null | undefined
+	): { used: number | null; total: number | null; pct: number | null } {
+		const resolvedUsed = used ?? (index === 0 ? (node?.inodesUsed ?? null) : null);
+		const resolvedTotal = total ?? (index === 0 ? (node?.inodesTotal ?? null) : null);
+		const pct =
+			fsPercent(resolvedUsed, resolvedTotal) ??
+			(index === 0 ? (node?.inodesPercent ?? null) : null);
+		return { used: resolvedUsed, total: resolvedTotal, pct };
+	}
+
+	const hasInodeData = $derived(
+		(node?.inodesPercent !== null && node?.inodesPercent !== undefined) ||
+			filesystems.some(
+				(fs) => fs.inodesTotal !== null && fs.inodesTotal !== undefined && fs.inodesTotal > 0
+			)
+	);
 </script>
 
 {#if node && (filesystems.length > 0 || node.diskIo)}
@@ -22,8 +48,9 @@
 						<h3 class="card__title">{t('system.filesystems')}</h3>
 					</div>
 					<div class="system-filesystems">
-						{#each filesystems as fs (fs.name)}
+						{#each filesystems as fs, index (fs.name)}
 							{@const pct = fsPercent(fs.usedBytes, fs.totalBytes)}
+							{@const inodes = inodeInfo(index, fs.inodesUsed, fs.inodesTotal)}
 							{@const clamped = Math.max(0, Math.min(100, pct ?? 0))}
 							<div class="system-filesystem">
 								<div
@@ -38,6 +65,11 @@
 									<strong>{fs.name}</strong>
 									<span>{t('common.used')}: {formatBytes(fs.usedBytes)}</span>
 									<span>{t('common.total')}: {formatBytes(fs.totalBytes)}</span>
+									{#if inodes.pct !== null}
+										<span title="{formatCount(inodes.used)} / {formatCount(inodes.total)}">
+											{t('system.inodes')}: {formatPercent(inodes.pct)}
+										</span>
+									{/if}
 								</div>
 							</div>
 						{/each}
@@ -51,11 +83,15 @@
 									<th scope="col" class="is-right">{t('system.free')}</th>
 									<th scope="col" class="is-right">{t('common.total')}</th>
 									<th scope="col" class="is-right">{t('common.usage')}</th>
+									{#if hasInodeData}
+										<th scope="col" class="is-right">{t('system.inodes')}</th>
+									{/if}
 								</tr>
 							</thead>
 							<tbody>
-								{#each filesystems as fs (fs.name)}
+								{#each filesystems as fs, index (fs.name)}
 									{@const pct = fsPercent(fs.usedBytes, fs.totalBytes)}
+									{@const inodes = inodeInfo(index, fs.inodesUsed, fs.inodesTotal)}
 									{@const free =
 										fs.totalBytes !== null && fs.usedBytes !== null
 											? Math.max(0, fs.totalBytes - fs.usedBytes)
@@ -68,6 +104,14 @@
 										<td class="is-right">
 											{formatPercent(pct)}
 										</td>
+										{#if hasInodeData}
+											<td
+												class="is-right font-num"
+												title="{formatCount(inodes.used)} / {formatCount(inodes.total)}"
+											>
+												{formatPercent(inodes.pct)}
+											</td>
+										{/if}
 									</tr>
 								{/each}
 							</tbody>
