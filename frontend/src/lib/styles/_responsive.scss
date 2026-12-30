@@ -53,6 +53,24 @@
 	.kv-grid {
 		grid-template-columns: minmax(0, 1fr);
 	}
+
+	.footer {
+		align-items: center;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.footer__year {
+		order: 3;
+	}
+
+	.footer__build {
+		order: 1;
+	}
+
+	.footer__host {
+		order: 2;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

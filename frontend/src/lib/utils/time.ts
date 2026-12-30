@@ -2,6 +2,10 @@ import { siteConfig } from '../config/site.js';
 
 export const HKT_TIMEZONE = siteConfig.timezone;
 
+export function getCurrentYear(): number {
+	return new Date().getFullYear();
+}
+
 const dateTimePartsFmt = new Intl.DateTimeFormat('en-GB', {
 	timeZone: HKT_TIMEZONE,
 	year: 'numeric',

@@ -33,6 +33,11 @@ export const en = {
 	'layout.language': 'Language',
 	'layout.updatedAt': 'Updated at',
 
+	// Footer
+	'footer.copyright': '© {year}',
+	'footer.buildTime': 'Site built {time}',
+	'footer.hostedBy': 'Hosted by {host}',
+
 	// Navigation sections
 	'nav.home': 'Overview',
 	'nav.systems': 'Systems',

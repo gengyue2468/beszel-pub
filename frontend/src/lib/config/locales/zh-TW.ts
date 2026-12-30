@@ -35,6 +35,11 @@ export const zhTW: Record<MessageKey, string> = {
 	'layout.language': '語言',
 	'layout.updatedAt': '更新於',
 
+	// Footer
+	'footer.copyright': '© {year}',
+	'footer.buildTime': '站點建置於 {time}',
+	'footer.hostedBy': '由 {host} 託管',
+
 	// Navigation sections
 	'nav.home': '總覽',
 	'nav.systems': '系統',

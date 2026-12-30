@@ -49,7 +49,8 @@ export {
 	HKT_TIMEZONE,
 	formatHktAxisTicks,
 	formatHktDateTime,
-	formatHktTime
+	formatHktTime,
+	getCurrentYear
 } from './utils/time.js';
 export {
 	SIDEBAR_SORT_OPTIONS,
