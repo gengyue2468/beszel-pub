@@ -19,10 +19,10 @@
 		if (monitor.protocol === 'http' && monitor.statusCodes) {
 			parts.push(t('monitors.statusCodesTooltip', { codes: monitor.statusCodes }));
 		}
-		return parts.join(' · ') || undefined;
+		return parts.join(' / ') || undefined;
 	});
 </script>
 
-<span class="mono-muted" {title}>
+<span class="mono muted" {title}>
 	{monitor.protocol ?? '—'}{#if monitor.port}:{monitor.port}{/if}
 </span>

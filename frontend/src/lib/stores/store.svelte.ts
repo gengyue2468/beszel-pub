@@ -21,11 +21,6 @@ export type {
 export interface AppPersistedState {
 	theme: ThemeMode;
 	locale: Locale;
-	fullWidth: boolean;
-	sidebarOpen: boolean;
-	sidebarSortField: SidebarSortField;
-	sidebarSortDir: SidebarSortDir;
-	collapsedGroups: Record<string, boolean>;
 	preferredRange: ChartRangeId;
 	preferredMetric: ChartMetricId;
 	preferredYScale: YScaleMode;
@@ -33,26 +28,18 @@ export interface AppPersistedState {
 	tableSortField: SidebarSortField;
 	tableSortDir: SidebarSortDir;
 	preferredOs: string;
-	previewRange: BeszelStatsType;
 	monitorRange: BeszelStatsType;
 }
 
 export interface AppStoreState extends AppPersistedState {
 	setTheme: (next: ThemeMode) => void;
 	setLocale: (next: Locale) => void;
-	setFullWidth: (next: boolean) => void;
-	toggleFullWidth: () => void;
-	setSidebarOpen: (next: boolean) => void;
-	toggleSidebarOpen: () => void;
-	setSidebarSort: (field: SidebarSortField, dir: SidebarSortDir) => void;
-	toggleGroupCollapsed: (groupId: string) => void;
 	setPreferredRange: (next: ChartRangeId) => void;
 	setPreferredMetric: (next: ChartMetricId) => void;
 	setPreferredYScale: (next: YScaleMode) => void;
 	setCpuViewMode: (next: CpuViewMode) => void;
 	setTableSort: (field: SidebarSortField, dir: SidebarSortDir) => void;
 	setPreferredOs: (next: string) => void;
-	setPreviewRange: (next: BeszelStatsType) => void;
 	setMonitorRange: (next: BeszelStatsType) => void;
 }
 
@@ -76,11 +63,6 @@ export const appStore = createStore<AppStoreState>()(
 		(set) => ({
 			theme: siteConfig.defaults.theme,
 			locale: detectBrowserLocale(),
-			fullWidth: false,
-			sidebarOpen: true,
-			sidebarSortField: 'name',
-			sidebarSortDir: 'asc',
-			collapsedGroups: {},
 			preferredRange: 'live',
 			preferredMetric: 'cpu',
 			preferredYScale: 'zero',
@@ -88,30 +70,16 @@ export const appStore = createStore<AppStoreState>()(
 			tableSortField: 'name',
 			tableSortDir: 'asc',
 			preferredOs: '__all__',
-			previewRange: '1m',
 			monitorRange: '1m',
 
 			setTheme: (next) => set({ theme: next }),
 			setLocale: (next) => set({ locale: next }),
-			setFullWidth: (next) => set({ fullWidth: next }),
-			toggleFullWidth: () => set((s) => ({ fullWidth: !s.fullWidth })),
-			setSidebarOpen: (next) => set({ sidebarOpen: next }),
-			toggleSidebarOpen: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-			setSidebarSort: (field, dir) => set({ sidebarSortField: field, sidebarSortDir: dir }),
-			toggleGroupCollapsed: (groupId) =>
-				set((s) => ({
-					collapsedGroups: {
-						...s.collapsedGroups,
-						[groupId]: !s.collapsedGroups[groupId]
-					}
-				})),
 			setPreferredRange: (next) => set({ preferredRange: next }),
 			setPreferredMetric: (next) => set({ preferredMetric: next }),
 			setPreferredYScale: (next) => set({ preferredYScale: next }),
 			setCpuViewMode: (next) => set({ cpuViewMode: next }),
 			setTableSort: (field, dir) => set({ tableSortField: field, tableSortDir: dir }),
 			setPreferredOs: (next) => set({ preferredOs: next }),
-			setPreviewRange: (next) => set({ previewRange: next }),
 			setMonitorRange: (next) => set({ monitorRange: next })
 		}),
 		{
@@ -129,7 +97,6 @@ export const appStore = createStore<AppStoreState>()(
 					tableSortField: state.tableSortField ?? 'name',
 					tableSortDir: state.tableSortDir ?? 'asc',
 					preferredOs: state.preferredOs ?? '__all__',
-					previewRange: state.previewRange ?? '1m',
 					monitorRange: state.monitorRange ?? '1m'
 				};
 			},
@@ -139,11 +106,6 @@ export const appStore = createStore<AppStoreState>()(
 			partialize: (state): AppPersistedState => ({
 				theme: state.theme,
 				locale: state.locale,
-				fullWidth: state.fullWidth,
-				sidebarOpen: state.sidebarOpen,
-				sidebarSortField: state.sidebarSortField,
-				sidebarSortDir: state.sidebarSortDir,
-				collapsedGroups: state.collapsedGroups,
 				preferredRange: state.preferredRange,
 				preferredMetric: state.preferredMetric,
 				preferredYScale: state.preferredYScale,
@@ -151,7 +113,6 @@ export const appStore = createStore<AppStoreState>()(
 				tableSortField: state.tableSortField,
 				tableSortDir: state.tableSortDir,
 				preferredOs: state.preferredOs,
-				previewRange: state.previewRange,
 				monitorRange: state.monitorRange
 			})
 		}

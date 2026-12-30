@@ -5,9 +5,9 @@ import type {
 	BeszelStatsPoint,
 	BeszelStatsType
 } from '#lib/api/beszel.js';
-import { chartColors, chartFill } from '#lib/components/chart-colors.js';
-import type { MetricChartFormat, MetricChartSeries } from '#lib/components/metric-chart.js';
-import type { TabItem } from '#lib/ui/tabs/tabs.js';
+import { chartColors, chartFill } from '#lib/components/charts/chart-colors.js';
+import type { MetricChartFormat, MetricChartSeries } from '#lib/components/charts/metric-chart.js';
+import type { TabItem } from '#lib/components/tabs.js';
 import { t } from '#lib/stores/i18n.svelte.js';
 import { formatBytes, formatCount, formatMs, formatPercent } from './format.js';
 

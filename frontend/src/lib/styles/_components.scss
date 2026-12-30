@@ -1,0 +1,115 @@
+.tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	min-width: 0;
+}
+
+.tabs button {
+	background: transparent;
+	border: 1px solid transparent;
+	color: var(--link);
+	font-size: 12px;
+	padding: 0 4px;
+	text-decoration: underline;
+}
+
+.tabs button:hover {
+	background: var(--head);
+	text-decoration: none;
+}
+
+.tabs button.active {
+	border-color: var(--border);
+	color: var(--text);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.tabs-count {
+	color: var(--muted);
+	font-size: 10px;
+	margin-left: 3px;
+}
+
+.loading-indicator {
+	align-items: center;
+	color: var(--muted);
+	display: inline-flex;
+	font-size: 12px;
+}
+
+.toaster {
+	bottom: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	position: fixed;
+	right: 10px;
+	z-index: 200;
+}
+
+.toast {
+	align-items: center;
+	background: var(--box);
+	border: 1px solid var(--border);
+	display: flex;
+	font-size: 12px;
+	gap: 8px;
+	max-width: 320px;
+	padding: 4px 6px;
+}
+
+.toast--error {
+	background: var(--error-bg);
+	border-color: var(--error);
+}
+
+.toast--success {
+	background: var(--ok-bg);
+	border-color: var(--ok);
+}
+
+.toast__message {
+	flex: 1;
+}
+
+.toast__dismiss {
+	min-width: 20px;
+	padding: 0;
+}
+
+.skip-link {
+	background: var(--box);
+	color: var(--link);
+	left: 4px;
+	padding: 2px 4px;
+	position: fixed;
+	top: -40px;
+	z-index: 300;
+}
+
+.skip-link:focus {
+	top: 4px;
+}
+
+.error-view {
+	margin: 0 auto;
+	max-width: 600px;
+	padding: 24px 12px;
+	width: 100%;
+}
+
+.error-view .box {
+	background: var(--box);
+	border: 1px solid var(--border);
+	padding: 12px;
+}
+
+.error-view h1 {
+	margin-bottom: 6px;
+}
+
+.error-view__actions {
+	margin-top: 8px;
+}

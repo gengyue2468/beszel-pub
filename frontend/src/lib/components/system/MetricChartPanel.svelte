@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
-	import Tabs from '#lib/ui/tabs/Tabs.svelte';
-	import MetricChart from '#lib/components/MetricChart.svelte';
+	import Tabs from '#lib/components/Tabs.svelte';
+	import MetricChart from '#lib/components/charts/MetricChart.svelte';
 	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
-	import type { MetricChartType } from '#lib/components/metric-chart.js';
-	import type { TabItem } from '#lib/ui/tabs/tabs.js';
-	import ChartLegend from './ChartLegend.svelte';
+	import type { MetricChartType } from '#lib/components/charts/metric-chart.js';
+	import type { TabItem } from '#lib/components/tabs.js';
+	import SystemSection from './SystemSection.svelte';
+	import ChartLegend from '#lib/components/charts/ChartLegend.svelte';
 	import CpuCoreGrid from './CpuCoreGrid.svelte';
 	import { appState, appStore, t } from '#lib';
 	import {
@@ -106,17 +107,13 @@
 	}
 </script>
 
-<section
-	class="system-section dashboard-card system-chart-card"
-	aria-label={t('system.historicalCharts')}
->
+<SystemSection title={t('system.historicalCharts')} ariaLabel={t('system.historicalCharts')}>
 	<div class="chart-tabs">
 		<Tabs
 			items={metricTabs}
 			value={activeMetric}
 			onChange={onMetricChange}
 			ariaLabel={t('system.metricChartView')}
-			bordered={false}
 		/>
 
 		<Tabs
@@ -124,8 +121,6 @@
 			value={selectedRange}
 			onChange={onRangeChange}
 			ariaLabel={t('system.timeRange')}
-			bordered={false}
-			compact
 		/>
 	</div>
 
@@ -133,9 +128,7 @@
 		{#if error}
 			<div class="chart-error">
 				<p>{error}</p>
-				<button type="button" class="p-button is-small" onclick={onRetry}>
-					{t('common.retry')}
-				</button>
+				<button type="button" onclick={onRetry}>{t('common.retry')}</button>
 			</div>
 		{:else if showingCoreGrid}
 			<CpuCoreGrid samples={coreSamples} {coreCount} {height} {yScale} {liveWindowSeconds} />
@@ -256,4 +249,4 @@
 			{/if}
 		{/if}
 	</div>
-</section>
+</SystemSection>

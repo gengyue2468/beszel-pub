@@ -6,10 +6,7 @@
 </script>
 
 {#if Number.isFinite(timestamp)}
-	<span
-		class="updated-at"
-		title={formatHktDateTime(Math.floor(timestamp / 1000), { seconds: true })}
-	>
+	<span class="updated" title={formatHktDateTime(Math.floor(timestamp / 1000), { seconds: true })}>
 		{t('layout.updatedAt')}
 		{formatHktTime(Math.floor(timestamp / 1000))}
 	</span>

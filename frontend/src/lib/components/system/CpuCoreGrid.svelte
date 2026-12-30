@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { chartColors, chartFill } from '#lib/components/chart-colors.js';
+	import { chartColors, chartFill } from '#lib/components/charts/chart-colors.js';
 	import { SvelteSet } from 'svelte/reactivity';
-	import MetricChart from '#lib/components/MetricChart.svelte';
-	import type { MetricChartSeries } from '#lib/components/metric-chart.js';
+	import MetricChart from '#lib/components/charts/MetricChart.svelte';
+	import type { MetricChartSeries } from '#lib/components/charts/metric-chart.js';
 	import { formatPercent } from '#lib/utils/format.js';
 	import type { CoreHistorySample, YScaleMode } from '#lib/utils/system-detail.js';
 

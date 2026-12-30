@@ -1,5 +1,5 @@
 import type { BeszelNetworkMonitor, BeszelNode } from '#lib/api/beszel.js';
-import type { TabItem } from '#lib/ui/tabs/tabs.js';
+import type { TabItem } from '#lib/components/tabs.js';
 import { t } from '#lib/stores/i18n.svelte.js';
 import { extractOsFamily } from '#lib/utils/navigation.js';
 

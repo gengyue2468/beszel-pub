@@ -88,69 +88,65 @@
 </script>
 
 {#if interfaces.length > 0}
-	<SystemSection title={t('system.networkInterfaces')} icon="network">
-		<div class="card card--flush">
-			<div class="table-wrap">
-				<table class="data-table">
-					<thead>
+	<SystemSection title={t('system.networkInterfaces')}>
+		<div class="table-scroll">
+			<table class="data-table">
+				<thead>
+					<tr>
+						<th scope="col">{t('common.interface')}</th>
+						<th scope="col" class="num">{t('system.txRate')}</th>
+						<th scope="col" class="num">{t('system.rxRate')}</th>
+						<th scope="col" class="num">{t('system.txTotal')}</th>
+						<th scope="col" class="num">{t('system.rxTotal')}</th>
+						{#if hasEvents}
+							<th scope="col" class="num" title={t('system.networkEventsTooltip')}>
+								{t('system.errors')} ↑/↓
+							</th>
+							<th scope="col" class="num" title={t('system.networkEventsTooltip')}>
+								{t('system.discards')} ↑/↓
+							</th>
+						{/if}
+					</tr>
+				</thead>
+				<tbody>
+					{#each interfaces as [ifName, iface] (ifName)}
 						<tr>
-							<th scope="col">{t('common.interface')}</th>
-							<th scope="col" class="is-right">{t('system.txRate')}</th>
-							<th scope="col" class="is-right">{t('system.rxRate')}</th>
-							<th scope="col" class="is-right">{t('system.txTotal')}</th>
-							<th scope="col" class="is-right">{t('system.rxTotal')}</th>
+							<td class="mono">{ifName}</td>
+							<td class="num">{formatRate(iface.txBytesPerSecond)}</td>
+							<td class="num">{formatRate(iface.rxBytesPerSecond)}</td>
+							<td class="num">{formatBytes(iface.txBytesTotal)}</td>
+							<td class="num">{formatBytes(iface.rxBytesTotal)}</td>
 							{#if hasEvents}
-								<th scope="col" class="is-right" title={t('system.networkEventsTooltip')}>
-									{t('system.errors')} ↑ / ↓
-								</th>
-								<th scope="col" class="is-right" title={t('system.networkEventsTooltip')}>
-									{t('system.discards')} ↑ / ↓
-								</th>
+								<td class="num">
+									{formatCount(iface.errorsSent ?? 0)}/{formatCount(iface.errorsReceived ?? 0)}
+								</td>
+								<td class="num">
+									{formatCount(iface.discardsSent ?? 0)}/{formatCount(iface.discardsReceived ?? 0)}
+								</td>
 							{/if}
 						</tr>
-					</thead>
-					<tbody>
-						{#each interfaces as [ifName, iface] (ifName)}
-							<tr>
-								<td class="font-mono">{ifName}</td>
-								<td class="is-right font-num">{formatRate(iface.txBytesPerSecond)}</td>
-								<td class="is-right font-num">{formatRate(iface.rxBytesPerSecond)}</td>
-								<td class="is-right font-num">{formatBytes(iface.txBytesTotal)}</td>
-								<td class="is-right font-num">{formatBytes(iface.rxBytesTotal)}</td>
-								{#if hasEvents}
-									<td class="is-right font-num">
-										{formatCount(iface.errorsSent ?? 0)} / {formatCount(iface.errorsReceived ?? 0)}
-									</td>
-									<td class="is-right font-num">
-										{formatCount(iface.discardsSent ?? 0)} / {formatCount(
-											iface.discardsReceived ?? 0
-										)}
-									</td>
-								{/if}
-							</tr>
-						{/each}
-					</tbody>
-					{#if interfaces.length > 1}
-						<tfoot>
-							<tr>
-								<td>{t('common.total')}</td>
-								<td class="is-right font-num">{formatRate(totals.txRate)}</td>
-								<td class="is-right font-num">{formatRate(totals.rxRate)}</td>
-								<td class="is-right font-num">{formatBytes(totals.txBytes)}</td>
-								<td class="is-right font-num">{formatBytes(totals.rxBytes)}</td>
-								{#if hasEvents}
-									<td class="is-right font-num">
-										{formatCount(totals.errorsSent)} / {formatCount(totals.errorsReceived)}
-									</td>
-									<td class="is-right font-num">
-										{formatCount(totals.discardsSent)} / {formatCount(totals.discardsReceived)}
-									</td>
-								{/if}
-							</tr>
-						</tfoot>
-					{/if}
-				</table>
-			</div>
+					{/each}
+				</tbody>
+				{#if interfaces.length > 1}
+					<tfoot>
+						<tr>
+							<td>{t('common.total')}</td>
+							<td class="num">{formatRate(totals.txRate)}</td>
+							<td class="num">{formatRate(totals.rxRate)}</td>
+							<td class="num">{formatBytes(totals.txBytes)}</td>
+							<td class="num">{formatBytes(totals.rxBytes)}</td>
+							{#if hasEvents}
+								<td class="num">
+									{formatCount(totals.errorsSent)}/{formatCount(totals.errorsReceived)}
+								</td>
+								<td class="num">
+									{formatCount(totals.discardsSent)}/{formatCount(totals.discardsReceived)}
+								</td>
+							{/if}
+						</tr>
+					</tfoot>
+				{/if}
+			</table>
 		</div>
 	</SystemSection>
 {/if}

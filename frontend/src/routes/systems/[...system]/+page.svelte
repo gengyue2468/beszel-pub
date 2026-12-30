@@ -11,6 +11,7 @@
 	import MonitorsSection from '#lib/components/system/MonitorsSection.svelte';
 	import NetworkInterfacesSection from '#lib/components/system/NetworkInterfacesSection.svelte';
 	import StorageSection from '#lib/components/system/StorageSection.svelte';
+	import SystemAside from '#lib/components/system/SystemAside.svelte';
 	import SystemDetailHeader from '#lib/components/system/SystemDetailHeader.svelte';
 	import SystemStatsStrip from '#lib/components/system/SystemStatsStrip.svelte';
 	import TemperatureSection from '#lib/components/system/TemperatureSection.svelte';
@@ -68,7 +69,7 @@
 
 	const activeMetric = $derived<ChartMetricId>(appState.state.preferredMetric);
 	const yScale = $derived<YScaleMode>(appState.state.preferredYScale);
-	let chartHeight = $state(272);
+	const chartHeight = 240;
 
 	let livePoints = $state<BeszelStatsPoint[]>([]);
 	let liveForSystem: string | null = null;
@@ -85,17 +86,6 @@
 	// the previous node's history immediately instead of showing it while loading.
 	let statsForSystem: string | null = null;
 	let monitorsForSystem: string | null = null;
-
-	$effect(() => {
-		const mq = window.matchMedia('(max-width: 639px)');
-		const sync = (matches: boolean) => {
-			chartHeight = matches ? 220 : 272;
-		};
-		sync(mq.matches);
-		const onChange = (e: MediaQueryListEvent) => sync(e.matches);
-		mq.addEventListener('change', onChange);
-		return () => mq.removeEventListener('change', onChange);
-	});
 
 	$effect(() => {
 		const id = systemId;
@@ -275,19 +265,15 @@
 
 {#if systemId}
 	{#key systemId}
-		<div class="page">
+		<div class="center">
 			<SystemDetailHeader {displayName} {node} />
 
 			{#if showStatLoading}
-				<div class="dashboard-loading">
-					<LoadingIndicator label={t('sidebar.loadingServers')} />
-				</div>
+				<LoadingIndicator label={t('sidebar.loadingServers')} />
 			{:else if !beszelStore.loading && !node}
-				<div class="card">
-					<div class="empty-state">
-						<p>{t('system.notFound')} <span class="font-mono">{systemId}</span></p>
-						<a href="/" class="p-button is-small">{t('system.backOverview')}</a>
-					</div>
+				<div class="errorbox">
+					{t('system.notFound')} <code>{systemId}</code>
+					<a class="btn" href="/systems">{t('nav.systems')}</a>
 				</div>
 			{:else}
 				<SystemStatsStrip {node} />
@@ -313,7 +299,7 @@
 					{coreCount}
 				/>
 
-				<div class="system-details" class:is-dimmed={node && node.status !== 'up'}>
+				<div class:is-dimmed={node && node.status !== 'up'}>
 					<CpuDetailsSection {node} />
 					<GpuSection {node} />
 					<MemorySection {node} />
@@ -338,6 +324,8 @@
 				{/if}
 			{/if}
 		</div>
+
+		<SystemAside {node} />
 	{/key}
 {:else}
 	<SystemList nodes={beszelStore.nodes} title={t('nav.systems')} />

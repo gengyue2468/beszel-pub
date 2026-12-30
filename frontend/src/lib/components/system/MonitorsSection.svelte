@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
-	import MetricChart from '#lib/components/MetricChart.svelte';
+	import MetricChart from '#lib/components/charts/MetricChart.svelte';
 	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
-	import type { MetricChartType } from '#lib/components/metric-chart.js';
-	import Tabs from '#lib/ui/tabs/Tabs.svelte';
-	import type { TabItem } from '#lib/ui/tabs/tabs.js';
-	import ChartLegend from './ChartLegend.svelte';
+	import type { MetricChartType } from '#lib/components/charts/metric-chart.js';
+	import Tabs from '#lib/components/Tabs.svelte';
+	import type { TabItem } from '#lib/components/tabs.js';
+	import ChartLegend from '#lib/components/charts/ChartLegend.svelte';
 	import SystemSection from './SystemSection.svelte';
 	import MonitorLink from '#lib/components/MonitorLink.svelte';
 	import MonitorProtocol from '#lib/components/MonitorProtocol.svelte';
@@ -122,25 +122,21 @@
 	const summaries = $derived(computeSeriesSummaries(chart.series, hiddenSeries));
 </script>
 
-<SystemSection id="monitors" title={t('monitors.title')} icon="connected">
-	<div class="chart-panel">
-		<div class="monitor-range-row">
-			<Tabs
-				items={rangeTabs}
-				value={selectedRange}
-				onChange={(id) => onRangeChange(id as BeszelStatsType)}
-				ariaLabel={t('system.timeRange')}
-				bordered={false}
-				compact
-			/>
-		</div>
+<SystemSection id="monitors" title={t('monitors.title')}>
+	<div class="toolbar">
+		<Tabs
+			items={rangeTabs}
+			value={selectedRange}
+			onChange={(id) => onRangeChange(id as BeszelStatsType)}
+			ariaLabel={t('system.timeRange')}
+		/>
+	</div>
 
+	<div class="chart-panel">
 		{#if error && chart.timestamps.length === 0}
 			<div class="chart-error">
 				<span>{error}</span>
-				<button type="button" class="p-button is-small" onclick={onRetry}>
-					{t('common.retry')}
-				</button>
+				<button type="button" onclick={onRetry}>{t('common.retry')}</button>
 			</div>
 		{:else if loading && chart.timestamps.length === 0}
 			<div class="chart-empty"><LoadingIndicator label={t('system.loadingChart')} /></div>
@@ -151,7 +147,7 @@
 					series={chart.series}
 					format="ms"
 					{chartType}
-					height={240}
+					height={200}
 					{yScale}
 					{hiddenSeries}
 				/>
@@ -213,60 +209,53 @@
 		{/if}
 	</div>
 
-	<div class="card card--flush">
-		<div class="table-wrap">
-			<table class="data-table">
-				<thead>
+	<div class="table-scroll">
+		<table class="data-table">
+			<thead>
+				<tr>
+					<th scope="col">{t('common.target')}</th>
+					<th scope="col">{t('common.protocol')}</th>
+					<th scope="col" class="num">{t('common.latency')}</th>
+					<th scope="col" class="num">
+						{selectedRange === '1m'
+							? t('common.oneHourAvg')
+							: t('monitors.rangeAvg', { range: rangeLabel })}
+					</th>
+					<th scope="col" class="num">
+						{selectedRange === '1m'
+							? t('common.oneHourMinMax')
+							: t('monitors.rangeMinMax', { range: rangeLabel })}
+					</th>
+					<th scope="col" class="num">
+						{selectedRange === '1m'
+							? t('common.oneHourLoss')
+							: t('monitors.rangeLoss', { range: rangeLabel })}
+					</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each node.monitors as mon (mon.id)}
+					{@const win = selectedRange === '1m' ? null : (windowStatsByMonitor.get(mon.id) ?? null)}
+					{@const avgVal = win ? win.avgMs : mon.averageResponseMs1h}
+					{@const minVal = win ? win.minMs : mon.minimumResponseMs1h}
+					{@const maxVal = win ? win.maxMs : mon.maximumResponseMs1h}
+					{@const lossVal = win ? win.lossPct : mon.packetLossPercent1h}
 					<tr>
-						<th scope="col">{t('common.target')}</th>
-						<th scope="col">{t('common.protocol')}</th>
-						<th scope="col" class="is-right">{t('common.latency')}</th>
-						<th scope="col" class="is-right">
-							{selectedRange === '1m'
-								? t('common.oneHourAvg')
-								: t('monitors.rangeAvg', { range: rangeLabel })}
-						</th>
-						<th scope="col" class="is-right">
-							{selectedRange === '1m'
-								? t('common.oneHourMinMax')
-								: t('monitors.rangeMinMax', { range: rangeLabel })}
-						</th>
-						<th scope="col" class="is-right">
-							{selectedRange === '1m'
-								? t('common.oneHourLoss')
-								: t('monitors.rangeLoss', { range: rangeLabel })}
-						</th>
+						<td><MonitorLink monitor={mon} /></td>
+						<td><MonitorProtocol monitor={mon} /></td>
+						<td class="num">{formatMs(mon.responseMs)}</td>
+						<td class="num muted">{formatMs(avgVal)}</td>
+						<td class="num muted">{formatMs(minVal)} / {formatMs(maxVal)}</td>
+						<td class="num">
+							{#if lossVal && lossVal > 0}
+								<span class="tone-warn">{formatPercent(lossVal)}</span>
+							{:else}
+								<span class="muted">{formatPercent(lossVal)}</span>
+							{/if}
+						</td>
 					</tr>
-				</thead>
-				<tbody>
-					{#each node.monitors as mon (mon.id)}
-						{@const win =
-							selectedRange === '1m' ? null : (windowStatsByMonitor.get(mon.id) ?? null)}
-						{@const avgVal = win ? win.avgMs : mon.averageResponseMs1h}
-						{@const minVal = win ? win.minMs : mon.minimumResponseMs1h}
-						{@const maxVal = win ? win.maxMs : mon.maximumResponseMs1h}
-						{@const lossVal = win ? win.lossPct : mon.packetLossPercent1h}
-						<tr>
-							<td>
-								<MonitorLink monitor={mon} />
-							</td>
-							<td>
-								<MonitorProtocol monitor={mon} />
-							</td>
-							<td class="is-right font-num">{formatMs(mon.responseMs)}</td>
-							<td class="is-right font-num u-muted">{formatMs(avgVal)}</td>
-							<td class="is-right font-num u-muted">{formatMs(minVal)} / {formatMs(maxVal)}</td>
-							<td class="is-right font-num">
-								{#if lossVal && lossVal > 0}
-									<span class="p-badge tone-warn">{formatPercent(lossVal)}</span>
-								{:else}
-									<span class="u-muted">{formatPercent(lossVal)}</span>
-								{/if}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+				{/each}
+			</tbody>
+		</table>
 	</div>
 </SystemSection>

@@ -91,7 +91,7 @@
 	/>
 {/snippet}
 
-<div class="table-wrap">
+<div class="table-scroll">
 	<table class="data-table">
 		<thead>
 			<tr>
@@ -107,36 +107,28 @@
 		<tbody>
 			{#if sortedRows.length === 0}
 				<tr>
-					<td colspan="7" class="is-right u-muted">{t('monitors.noMonitors')}</td>
+					<td colspan="7" class="muted">{t('monitors.noMonitors')}</td>
 				</tr>
 			{:else}
 				{#each sortedRows as row (`${row.nodeId}-${row.monitor.id}`)}
 					<tr>
+						<td><MonitorLink monitor={row.monitor} /></td>
 						<td>
-							<MonitorLink monitor={row.monitor} />
+							<a href={systemHref(row.nodeId)}><ServerName name={row.nodeName} /></a>
 						</td>
-						<td>
-							<a href={systemHref(row.nodeId)} class="link-subtle">
-								<ServerName name={row.nodeName} />
-							</a>
-						</td>
-						<td>
-							<MonitorProtocol monitor={row.monitor} />
-						</td>
-						<td class="is-right font-num">{formatMs(row.monitor.responseMs)}</td>
-						<td class="is-right font-num">{formatMs(row.monitor.averageResponseMs1h)}</td>
-						<td class="is-right font-num">
+						<td><MonitorProtocol monitor={row.monitor} /></td>
+						<td class="num">{formatMs(row.monitor.responseMs)}</td>
+						<td class="num">{formatMs(row.monitor.averageResponseMs1h)}</td>
+						<td class="num">
 							{formatMs(row.monitor.minimumResponseMs1h)} / {formatMs(
 								row.monitor.maximumResponseMs1h
 							)}
 						</td>
-						<td class="is-right">
+						<td class="num">
 							{#if row.monitor.packetLossPercent1h && row.monitor.packetLossPercent1h > 0}
-								<span class="p-badge tone-warn font-num">
-									{formatPercent(row.monitor.packetLossPercent1h)}
-								</span>
+								<span class="tone-warn">{formatPercent(row.monitor.packetLossPercent1h)}</span>
 							{:else}
-								<span class="font-num">{formatPercent(row.monitor.packetLossPercent1h)}</span>
+								{formatPercent(row.monitor.packetLossPercent1h)}
 							{/if}
 						</td>
 					</tr>

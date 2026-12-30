@@ -6,7 +6,7 @@
 browser → beszel-api (REST + SSE) → Beszel Hub (PocketBase)
 ```
 
-- `frontend/`：SvelteKit + Svelte 5 + Tailwind CSS v4 静态前端
+- `frontend/`：SvelteKit + Svelte 5 静态前端（Sass 模块化样式）
 - `cmd/beszel-api/`：Go HTTP/SSE 服务入口（默认监听 `127.0.0.1:9110`）
 - `internal/api/`：HTTP 路由与 SSE 处理
 - `internal/beszel/`：Beszel 客户端、快照缓存、实时叠加与增量广播

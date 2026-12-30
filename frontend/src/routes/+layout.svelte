@@ -3,29 +3,32 @@
 	import type { Snippet } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import faviconLight from '#lib/assets/favicon.ico';
-	import faviconDark from '#lib/assets/favicon-dark.ico';
 	import AppSidebar from '#lib/components/AppSidebar.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import {
-		appState,
-		appStore,
 		beszelStore,
 		formatError,
 		i18n,
 		isCancelError,
+		LOCALES,
 		siteConfig,
 		t,
 		theme,
-		toast
+		toast,
+		type ThemeMode
 	} from '#lib';
-	import Toaster from '#lib/ui/toaster/Toaster.svelte';
+	import Toaster from '#lib/components/Toaster.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
-	let lastPathname = page.url.pathname;
-	let mobileOpen = $state(false);
-	let mainEl = $state<HTMLElement | null>(null);
+	const themeOptions: Array<{
+		id: ThemeMode;
+		labelKey: 'layout.themeAuto' | 'layout.themeLight' | 'layout.themeDark';
+	}> = [
+		{ id: 'system', labelKey: 'layout.themeAuto' },
+		{ id: 'light', labelKey: 'layout.themeLight' },
+		{ id: 'dark', labelKey: 'layout.themeDark' }
+	];
 
 	function needsCountryFlagPolyfill(): boolean {
 		if (typeof document === 'undefined') return false;
@@ -53,22 +56,6 @@
 	$effect(() => i18n.init());
 	$effect(() => beszelStore.init());
 	$effect(() => {
-		const onUnhandledRejection = (event: PromiseRejectionEvent) => {
-			if (isCancelError(event.reason)) return;
-			toast.error(formatError(event.reason, 'Unhandled async error'));
-		};
-		const onWindowError = (event: ErrorEvent) => {
-			if (!event.error && !event.message) return;
-			toast.error(formatError(event.error ?? new Error(event.message), 'Runtime error'));
-		};
-		window.addEventListener('unhandledrejection', onUnhandledRejection);
-		window.addEventListener('error', onWindowError);
-		return () => {
-			window.removeEventListener('unhandledrejection', onUnhandledRejection);
-			window.removeEventListener('error', onWindowError);
-		};
-	});
-	$effect(() => {
 		if (!needsCountryFlagPolyfill()) return;
 		void Promise.all([
 			import('country-flag-emoji-polyfill'),
@@ -77,18 +64,19 @@
 			polyfillCountryFlagEmojis('Twemoji Country Flags', twemojiFlagsUrl);
 		});
 	});
-
-	afterNavigate(({ from, to }) => {
-		if (to?.url.hash || (from && from.url.pathname === to?.url.pathname)) return;
-		if (mainEl) mainEl.scrollTop = 0;
+	$effect(() => {
+		const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+			if (isCancelError(event.reason)) return;
+			toast.error(formatError(event.reason, 'Unhandled async error'));
+		};
+		window.addEventListener('unhandledrejection', onUnhandledRejection);
+		return () => window.removeEventListener('unhandledrejection', onUnhandledRejection);
 	});
 
-	$effect(() => {
-		const current = page.url.pathname;
-		if (current !== lastPathname) {
-			lastPathname = current;
-			mobileOpen = false;
-		}
+	afterNavigate(({ from, to }) => {
+		if (to?.url.hash) return;
+		if (from && from.url.pathname === to?.url.pathname) return;
+		window.scrollTo(0, 0);
 	});
 
 	function isTypingTarget(target: EventTarget | null): boolean {
@@ -98,10 +86,6 @@
 	}
 
 	function handleGlobalKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape' && mobileOpen) {
-			mobileOpen = false;
-			return;
-		}
 		if (
 			event.key.toLowerCase() === 'r' &&
 			!event.ctrlKey &&
@@ -120,46 +104,53 @@
 <svelte:head>
 	<title>{siteConfig.title}</title>
 	<meta name="description" content={siteConfig.description} />
-	<link rel="icon" href={faviconLight} media="(prefers-color-scheme: light)" />
-	<link rel="icon" href={faviconDark} media="(prefers-color-scheme: dark)" />
 </svelte:head>
 
-<div class="l-application">
-	<a href="#main-content" class="skip-link">Skip to main content</a>
-
-	<AppSidebar
-		open={appState.state.sidebarOpen}
-		{mobileOpen}
-		onCloseMobile={() => (mobileOpen = false)}
-		onToggleMobile={() => (mobileOpen = !mobileOpen)}
-		onToggle={() => appStore.getState().toggleSidebarOpen()}
-	/>
-
-	<main id="main-content" tabindex="-1" class="l-main" bind:this={mainEl}>
-		<div class="p-panel">
-			<div class="p-panel__content">
-				{#if beszelStore.errorMessage && (beszelStore.snapshot !== null || page.url.pathname !== '/')}
-					<div role="alert" class="error-banner">
-						<div class="error-banner__main">
-							{#if beszelStore.errorCode}
-								<code class="error-banner__code">{beszelStore.errorCode}</code>
-							{/if}
-							<span class="error-banner__message">{beszelStore.errorMessage}</span>
-						</div>
-						<button type="button" class="p-button is-small" onclick={() => beszelStore.retry()}>
-							{t('common.retry')}
-						</button>
-					</div>
-				{/if}
-
-				<div class="panel-body">
-					{@render children()}
-				</div>
-			</div>
+<div class="site">
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+	<header class="site-header">
+		<a class="brand" href="/" aria-label={siteConfig.title}>
+			<img src="/brand.webp" alt={siteConfig.title} />
+		</a>
+		<div class="site-tools">
+			<select
+				aria-label={t('layout.theme')}
+				title={t('layout.theme')}
+				value={theme.mode}
+				onchange={(event) => theme.set(event.currentTarget.value as ThemeMode)}
+			>
+				{#each themeOptions as option (option.id)}
+					<option value={option.id}>{t(option.labelKey)}</option>
+				{/each}
+			</select>
+			<select
+				aria-label={t('layout.language')}
+				title={t('layout.language')}
+				value={i18n.locale}
+				onchange={(event) => i18n.set(event.currentTarget.value as (typeof LOCALES)[number]['id'])}
+			>
+				{#each LOCALES as option (option.id)}
+					<option value={option.id}>{option.label}</option>
+				{/each}
+			</select>
 		</div>
-	</main>
+	</header>
+
+	{#if beszelStore.errorMessage && (beszelStore.snapshot !== null || page.url.pathname !== '/')}
+		<div role="alert" class="colorbox">
+			{#if beszelStore.errorCode}<code>{beszelStore.errorCode}</code>{/if}
+			{beszelStore.errorMessage}
+			<button type="button" onclick={() => beszelStore.retry()}>{t('common.retry')}</button>
+		</div>
+	{/if}
+
+	<div class="shell">
+		<AppSidebar />
+		<div id="main-content" class="maincols" tabindex="-1">
+			{@render children()}
+		</div>
+	</div>
 
 	<Footer />
-
 	<Toaster dismissLabel={t('common.dismiss')} />
 </div>

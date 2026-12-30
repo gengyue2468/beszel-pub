@@ -16,24 +16,22 @@
 			: []
 	);
 
-	function tempBadgeClass(c: number): string {
+	function tone(c: number): string {
 		if (c >= 75) return 'tone-error';
 		if (c >= 60) return 'tone-warn';
-		return 'tone-default';
+		return '';
 	}
 </script>
 
 {#if entries.length > 0}
-	<SystemSection title={t('system.temperatures')} icon="status">
-		<div class="panel">
-			<div class="temp-grid">
-				{#each entries as [sensor, val] (sensor)}
-					<div class="temp-item" title={sensor}>
-						<span class="temp-item__sensor">{sensor}</span>
-						<span class="p-badge font-num {tempBadgeClass(val)}">{val.toFixed(1)} °C</span>
-					</div>
-				{/each}
-			</div>
-		</div>
+	<SystemSection title={t('system.temperatures')}>
+		<dl class="kv-grid">
+			{#each entries as [sensor, val] (sensor)}
+				<div title={sensor}>
+					<dt class="mono">{sensor}</dt>
+					<dd class="num {tone(val)}">{val.toFixed(1)} °C</dd>
+				</div>
+			{/each}
+		</dl>
 	</SystemSection>
 {/if}

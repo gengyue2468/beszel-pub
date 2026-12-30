@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { MetricChartSeries } from '#lib/components/metric-chart.js';
+	import type { MetricChartSeries } from '#lib/components/charts/metric-chart.js';
 
 	interface Props {
 		series: MetricChartSeries[];

@@ -81,84 +81,60 @@
 </script>
 
 {#if rows.length > 0}
-	<SystemSection title={t('system.memorySwap')} ariaLabel={t('system.memorySwap')} icon="memory">
-		<div class="system-memory-layout">
-			{#if ramBreakdown}
-				<div class="system-memory-summary">
-					<div
-						class="overview-gauge system-memory-donut"
-						style:--memory-used="{ramBreakdown.usedPct}%"
-						style:--memory-cache-end="{ramBreakdown.usedPct + ramBreakdown.cachePct}%"
-						role="img"
-						aria-label="{t('system.ram')}: {t('common.used')} {formatPercent(
-							ramBreakdown.usedPct
-						)}, {t('system.buffCache')} {formatPercent(ramBreakdown.cachePct)}, {t(
-							'system.free'
-						)} {formatPercent(ramBreakdown.freePct)}"
-					>
-						<span>{formatPercent(ramBreakdown.usedPct)}</span>
-					</div>
-					<div class="dashboard-legend system-memory-legend">
-						<div>
-							<span><i class="dashboard-dot dashboard-dot--ok"></i>{t('common.used')}</span><strong>
-								{formatBytes(ramBreakdown.used)}
-							</strong>
-						</div>
-						<div>
-							<span>
-								<i class="dashboard-dot system-memory-dot--cache"></i>{t('system.buffCache')}
-							</span><strong>{formatBytes(ramBreakdown.cache)}</strong>
-						</div>
-						<div>
-							<span><i class="dashboard-dot"></i>{t('system.free')}</span><strong>
-								{formatBytes(ramBreakdown.free)}
-							</strong>
-						</div>
-					</div>
-				</div>
-			{/if}
-
-			<div class="card card--flush">
-				<div class="table-wrap">
-					<table class="data-table">
-						<thead>
-							<tr>
-								<th scope="col">{t('system.type')}</th>
-								<th scope="col" class="is-right">{t('common.used')}</th>
-								<th scope="col" class="is-right">{t('system.free')}</th>
-								<th scope="col" class="is-right">{t('common.total')}</th>
-								<th scope="col" class="is-right">{t('common.usage')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each rows as row (row.id)}
-								<tr>
-									<td><span style="font-weight: 500;">{row.label}</span></td>
-									<td class="is-right font-num">{formatBytes(row.used)}</td>
-									<td class="is-right font-num">{formatBytes(row.free)}</td>
-									<td class="is-right font-num">{formatBytes(row.total)}</td>
-									<td class="is-right">
-										{formatPercent(row.pct)}
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-				{#if node?.swapIo}
-					<div class="system-swap-io">
-						<span class="system-swap-io__title">{t('system.swapIo')}</span>
-						<span class="info-item info-item--inline">
-							<span class="info-item__label">{t('system.swapIn')}</span>
-							<span class="info-item__value">{formatRate(node.swapIo.inBytesPerSecond)}</span>
-						</span>
-						<span class="info-item info-item--inline">
-							<span class="info-item__label">{t('system.swapOut')}</span>
-							<span class="info-item__value">{formatRate(node.swapIo.outBytesPerSecond)}</span>
-						</span>
-					</div>
-				{/if}
-			</div>
+	<SystemSection title={t('system.memorySwap')} ariaLabel={t('system.memorySwap')}>
+		<div class="table-scroll">
+			<table class="data-table">
+				<thead>
+					<tr>
+						<th scope="col">{t('system.type')}</th>
+						<th scope="col" class="num">{t('common.used')}</th>
+						<th scope="col" class="num">{t('system.free')}</th>
+						<th scope="col" class="num">{t('common.total')}</th>
+						<th scope="col" class="num">{t('common.usage')}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each rows as row (row.id)}
+						<tr>
+							<td>{row.label}</td>
+							<td class="num">{formatBytes(row.used)}</td>
+							<td class="num">{formatBytes(row.free)}</td>
+							<td class="num">{formatBytes(row.total)}</td>
+							<td class="num">{formatPercent(row.pct)}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
 		</div>
+
+		{#if ramBreakdown}
+			<dl class="kv-grid">
+				<div>
+					<dt>{t('common.used')}</dt>
+					<dd>{formatBytes(ramBreakdown.used)} ({formatPercent(ramBreakdown.usedPct)})</dd>
+				</div>
+				<div>
+					<dt>{t('system.buffCache')}</dt>
+					<dd>{formatBytes(ramBreakdown.cache)} ({formatPercent(ramBreakdown.cachePct)})</dd>
+				</div>
+				<div>
+					<dt>{t('system.free')}</dt>
+					<dd>{formatBytes(ramBreakdown.free)} ({formatPercent(ramBreakdown.freePct)})</dd>
+				</div>
+			</dl>
+		{/if}
+
+		{#if node?.swapIo}
+			<dl class="kv-grid">
+				<div>
+					<dt>{t('system.swapIo')} {t('system.swapIn')}</dt>
+					<dd>{formatRate(node.swapIo.inBytesPerSecond)}</dd>
+				</div>
+				<div>
+					<dt>{t('system.swapIo')} {t('system.swapOut')}</dt>
+					<dd>{formatRate(node.swapIo.outBytesPerSecond)}</dd>
+				</div>
+			</dl>
+		{/if}
 	</SystemSection>
 {/if}

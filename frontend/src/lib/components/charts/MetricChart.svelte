@@ -6,7 +6,7 @@
 		MetricChartFormat,
 		MetricChartSeries,
 		MetricChartType
-	} from '#lib/components/metric-chart.js';
+	} from '#lib/components/charts/metric-chart.js';
 	import { theme } from '#lib';
 	import { HKT_TIMEZONE, formatHktAxisTicks, formatHktDateTime } from '#lib/utils/time.js';
 	import {
@@ -114,10 +114,10 @@
 		if (!el) return;
 
 		const isDark = theme.isDark;
-		const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(55, 53, 47, 0.07)';
-		const textColor = isDark ? 'rgba(255, 255, 255, 0.54)' : 'rgba(55, 53, 47, 0.58)';
-		const cursorColor = isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(55, 53, 47, 0.22)';
-		const axisFont = "14px 'Ubuntu Sans', sans-serif";
+		const gridColor = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.14)';
+		const textColor = isDark ? '#a8a8a8' : '#555555';
+		const cursorColor = isDark ? '#9a9a9a' : '#777777';
+		const axisFont = "10px ui-monospace, 'Cascadia Mono', Consolas, monospace";
 
 		const width = Math.max(120, Math.floor(el.clientWidth));
 		containerWidth = width;
@@ -136,9 +136,9 @@
 		const isBar = chartType === 'bar';
 		const barPaths = isBar
 			? uPlot.paths.bars?.({
-					size: [0.65, 22, 1],
-					gap: 1,
-					radius: 0.15
+					size: [0.7, 24, 1],
+					gap: 2,
+					radius: 0
 				})
 			: undefined;
 
@@ -147,8 +147,8 @@
 			...seriesList.map((s) => ({
 				show: !(initialHidden?.has(s.label) ?? false),
 				stroke: s.color,
-				width: isBar ? 1 : 1.75,
-				fill: isBar ? withAlpha(s.color, seriesList.length > 1 ? 0.55 : 0.78) : s.fill,
+				width: isBar ? 1 : 2,
+				fill: isBar ? withAlpha(s.color, seriesList.length > 1 ? 0.45 : 0.7) : s.fill,
 				paths: barPaths,
 				spanGaps: !isBar,
 				points: {
@@ -206,7 +206,7 @@
 					font: axisFont,
 					space: compact ? 80 : 110,
 					stroke: textColor,
-					grid: { show: true, stroke: gridColor, width: 1 },
+					grid: { show: true, stroke: gridColor, width: 1, dash: [2, 4] },
 					ticks: { show: true, stroke: gridColor, width: 1, size: 4 },
 					values: (u, ticks) => {
 						const span = (u.scales.x.max ?? 0) - (u.scales.x.min ?? 0);
@@ -221,7 +221,7 @@
 						: format === 'rate' || format === 'bytes' || format === 'ms' || format === 'count'
 							? 80
 							: 56,
-					grid: { show: true, stroke: gridColor, width: 1 },
+					grid: { show: true, stroke: gridColor, width: 1, dash: [2, 4] },
 					ticks: { show: false },
 					values: (_u, ticks) => ticks.map((v) => formatAxisTick(v))
 				}

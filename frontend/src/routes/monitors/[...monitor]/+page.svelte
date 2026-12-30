@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import CanonicalIcon from '#lib/ui/icon/CanonicalIcon.svelte';
+	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import MonitorTable from '#lib/components/MonitorTable.svelte';
 	import UpdatedAt from '#lib/components/UpdatedAt.svelte';
-	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import { beszelStore, siteConfig, t } from '#lib';
 	import { collectMonitorRows } from '#lib/utils/home-data.js';
 
@@ -54,64 +53,51 @@
 </svelte:head>
 
 {#key `${monitorParam}|${protocolParam}`}
-	<div class="page">
-		<div class="page-heading">
-			<h1 class="page-title">{monitorParam || t('monitors.title')}</h1>
+	<div class="center">
+		<div class="pagehead">
+			<h1>{monitorParam || t('monitors.title')}</h1>
 			<UpdatedAt />
 		</div>
 
-		<div class="card card--flush">
-			<div class="card__header">
-				<h2 class="card__title">
-					<CanonicalIcon name="connected" size={24} />{t('common.targets')}
-				</h2>
-				<div class="toolbar">
-					<div class="filter-field">
-						<CanonicalIcon name="filter" size={14} class="filter-field__icon" />
-						<input
-							class="filter-input has-icon"
-							bind:value={search}
-							type="text"
-							placeholder={t('common.filterTargets')}
-							aria-label={t('common.filterTargets')}
-							autocomplete="off"
-							spellcheck="false"
-							onkeydown={(event) => {
-								if (event.key !== 'Escape') return;
-								if (search) search = '';
-								else clearFilter();
-							}}
-						/>
-					</div>
-					{#if !beszelStore.loading}
-						<span class="count-label">
-							{rows.length}{#if hasFilter}
-								/ {allRows.length}{/if}
-						</span>
+		<fieldset class="box">
+			<legend>{t('common.targets')} ({rows.length})</legend>
+			<div class="toolbar toolbar--filter">
+				<div class="toolbar__group">
+					<input
+						class="filter-input"
+						bind:value={search}
+						type="text"
+						placeholder={t('common.filterTargets')}
+						aria-label={t('common.filterTargets')}
+						autocomplete="off"
+						spellcheck="false"
+						onkeydown={(event) => {
+							if (event.key !== 'Escape') return;
+							if (search) search = '';
+							else clearFilter();
+						}}
+					/>
+					{#if hasFilter}
+						<button type="button" onclick={clearFilter}>{t('common.clearFilter')}</button>
 					{/if}
 				</div>
 			</div>
 
 			{#if beszelStore.loading && allRows.length === 0}
-				<div class="empty-state"><LoadingIndicator label={t('sidebar.loadingServers')} /></div>
+				<LoadingIndicator label={t('sidebar.loadingServers')} />
 			{:else if rows.length === 0}
-				<div class="empty-state">
+				<p class="empty">
 					{#if hasFilter}
-						<p>
-							{t('monitors.noTargetsMatch', {
-								query: query.trim() || protocolParam.toUpperCase()
-							})}
-						</p>
-						<button type="button" class="p-button is-small" onclick={clearFilter}>
-							{t('common.clearFilter')}
-						</button>
+						{t('monitors.noTargetsMatch', {
+							query: query.trim() || protocolParam.toUpperCase()
+						})}
 					{:else}
-						<p>{t('monitors.noMonitors')}</p>
+						{t('monitors.noMonitors')}
 					{/if}
-				</div>
+				</p>
 			{:else}
 				<MonitorTable {rows} />
 			{/if}
-		</div>
+		</fieldset>
 	</div>
 {/key}

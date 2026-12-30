@@ -12,7 +12,7 @@
 
 <a
 	href={`/monitors/${encodeURIComponent(monitor.target || monitor.id)}`}
-	class="link-strong monitor-target-link"
+	class="monitor-target-link"
 	title={monitor.name && monitor.target ? monitor.target : undefined}
 >
 	<span>{displayName}</span>

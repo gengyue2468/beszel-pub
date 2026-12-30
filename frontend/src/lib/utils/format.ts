@@ -95,13 +95,9 @@ export function formatCount(value: number | null | undefined): string {
 	return Math.round(value).toLocaleString('en-US');
 }
 
-export type BadgeTone = 'default' | 'accent' | 'ok' | 'warn' | 'error';
+export type Tone = 'default' | 'accent' | 'ok' | 'warn' | 'error';
 
-export function badgeToneClass(tone: BadgeTone): string {
-	return `p-badge tone-${tone}`;
-}
-
-export function usageBadgeTone(percent: number | null | undefined): BadgeTone {
+export function usageTone(percent: number | null | undefined): Tone {
 	if (percent === null || percent === undefined || Number.isNaN(percent)) {
 		return 'default';
 	}
@@ -110,11 +106,7 @@ export function usageBadgeTone(percent: number | null | undefined): BadgeTone {
 	return 'default';
 }
 
-export function usageBadgeClass(percent: number | null | undefined): string {
-	return badgeToneClass(usageBadgeTone(percent));
-}
-
-export function statusBadgeTone(status: BeszelNodeStatus): BadgeTone {
+export function statusTone(status: BeszelNodeStatus): Tone {
 	switch (status) {
 		case 'up':
 			return 'ok';
@@ -126,10 +118,6 @@ export function statusBadgeTone(status: BeszelNodeStatus): BadgeTone {
 		default:
 			return 'default';
 	}
-}
-
-export function statusBadgeClass(status: BeszelNodeStatus): string {
-	return badgeToneClass(statusBadgeTone(status));
 }
 
 export function statusLabel(status: BeszelNodeStatus): string {

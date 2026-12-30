@@ -38,14 +38,7 @@ export {
 	type BeszelSystemStatsResponse,
 	type BeszelTcpConnections
 } from './api/beszel.js';
-export {
-	siteConfig,
-	type FooterLink,
-	type FooterLinkIcon,
-	type SiteFooterConfig,
-	type SiteConfig,
-	type ThemeMode
-} from './config/site.js';
+export { siteConfig, type SiteConfig, type ThemeMode } from './config/site.js';
 export {
 	LOCALES,
 	detectBrowserLocale,
