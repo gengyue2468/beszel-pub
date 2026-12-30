@@ -61,7 +61,6 @@
 			.boot-site {
 				background: #f7f7f7;
 				box-sizing: border-box;
-				font-family: 'PT Sans Caption', Tahoma, Verdana, sans-serif;
 				margin: 0 auto;
 				max-width: 1280px;
 				min-height: 100vh;
@@ -99,116 +98,9 @@
 				filter: brightness(0) invert(1);
 			}
 
-			.boot-shell {
-				align-items: stretch;
-				display: grid;
-				gap: 12px;
-				grid-template-columns: 170px minmax(0, 1fr);
-			}
-
-			.boot-nav,
-			.boot-aside {
-				display: flex;
-				flex-direction: column;
-				gap: 8px;
-			}
-
-			.boot-nav span {
-				background: #555555;
-				border: 1px solid #808080;
-				display: block;
-				height: 23px;
-			}
-
-			html.is-dark .boot-nav span {
-				background: #3a3a3a;
-				border-color: #777777;
-			}
-
-			.boot-main {
-				display: grid;
-				gap: 12px;
-				grid-template-columns: minmax(0, 1fr) 250px;
-				min-width: 0;
-			}
-
-			.boot-center {
-				background: #ffffff;
-				border: 1px solid #808080;
-				min-height: 320px;
-				padding: 0 12px 8px;
-			}
-
-			html.is-dark .boot-center {
-				background: #2a2a2a;
-				border-color: #777777;
-			}
-
-			.boot-bar {
-				background: #555555;
-				height: 27px;
-				margin: 0 -12px 12px;
-			}
-
-			html.is-dark .boot-bar {
-				background: #3a3a3a;
-			}
-
-			.boot-line,
-			.boot-block {
-				background: #dcdcdc;
-				border: 1px solid #b5b5b5;
-				display: block;
-			}
-
-			html.is-dark .boot-line,
-			html.is-dark .boot-block {
-				background: #333333;
-				border-color: #4b4b4b;
-			}
-
-			.boot-line {
-				height: 20px;
-				margin-bottom: 8px;
-			}
-
-			.boot-line--short {
-				width: 58%;
-			}
-
-			.boot-block {
-				height: 64px;
-				margin-bottom: 8px;
-			}
-
-			.boot-box {
-				background: #ffffff;
-				border: 1px solid #808080;
-				padding: 0 8px 8px;
-			}
-
-			html.is-dark .boot-box {
-				background: #2a2a2a;
-				border-color: #777777;
-			}
-
-			.boot-box-title {
-				background: #555555;
-				height: 23px;
-				margin: 0 -8px 8px;
-			}
-
-			html.is-dark .boot-box-title {
-				background: #3a3a3a;
-			}
-
-			@media (max-width: 920px) {
-				.boot-main {
-					grid-template-columns: minmax(0, 1fr);
-				}
-
-				.boot-aside {
-					display: none;
+			@media (min-height: 100dvh) {
+				.boot-site {
+					min-height: 100dvh;
 				}
 			}
 
@@ -225,27 +117,6 @@
 					grid-column: 1;
 					margin: 0;
 					width: min(190px, 100%);
-				}
-
-				.boot-shell {
-					display: block;
-				}
-
-				.boot-nav {
-					flex-direction: row;
-					margin-bottom: 6px;
-				}
-
-				.boot-nav span {
-					flex: 1;
-				}
-
-				.boot-center {
-					padding: 0 6px 6px;
-				}
-
-				.boot-bar {
-					margin: 0 -6px 10px;
 				}
 			}
 		</style>
@@ -300,35 +171,6 @@
 							<img src="%sveltekit.assets%/brand.webp" alt="" width="600" height="200" />
 						</div>
 					</header>
-					<div class="boot-shell">
-						<div class="boot-nav">
-							<span></span>
-							<span></span>
-							<span></span>
-							<span></span>
-						</div>
-						<div class="boot-main">
-							<div class="boot-center">
-								<div class="boot-bar"></div>
-								<div class="boot-block"></div>
-								<div class="boot-block"></div>
-								<div class="boot-block"></div>
-							</div>
-							<div class="boot-aside">
-								<div class="boot-box">
-									<div class="boot-box-title"></div>
-									<div class="boot-line"></div>
-									<div class="boot-line"></div>
-									<div class="boot-line boot-line--short"></div>
-								</div>
-								<div class="boot-box">
-									<div class="boot-box-title"></div>
-									<div class="boot-line"></div>
-									<div class="boot-line boot-line--short"></div>
-								</div>
-							</div>
-						</div>
-					</div>
 				</div>
 			</div>
 			%sveltekit.body%
