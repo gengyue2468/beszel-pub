@@ -13,7 +13,8 @@ const HIDDEN_PAUSE_DELAY_MS = 30_000;
 const ERROR_PROBE_COOLDOWN_MS = 5_000;
 const SNAPSHOT_CACHE_KEY = 'beszel:snapshot';
 const SNAPSHOT_CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
-const SNAPSHOT_CACHE_WRITE_INTERVAL_MS = 10_000;
+const SNAPSHOT_CACHE_WRITE_INTERVAL_MS = 30_000;
+const SNAPSHOT_CACHE_IDLE_TIMEOUT_MS = 2_000;
 
 interface EarlyStream {
 	url: string;
@@ -88,6 +89,9 @@ class BeszelStore {
 	private lastProbeAt = 0;
 	private hiddenTimer: ReturnType<typeof setTimeout> | null = null;
 	private lastCacheWriteAt = 0;
+	private cacheDirty = false;
+	private cacheTimer: ReturnType<typeof setTimeout> | null = null;
+	private cacheIdleCancel: (() => void) | null = null;
 
 	constructor() {
 		if (!isBrowser) return;
@@ -101,10 +105,10 @@ class BeszelStore {
 		}
 	}
 
-	private cacheSnapshot() {
-		const now = Date.now();
-		if (!this.snapshot || now - this.lastCacheWriteAt < SNAPSHOT_CACHE_WRITE_INTERVAL_MS) return;
-		this.lastCacheWriteAt = now;
+	private writeCachedSnapshot() {
+		if (!this.cacheDirty || !this.snapshot) return;
+		this.cacheDirty = false;
+		this.lastCacheWriteAt = Date.now();
 		try {
 			localStorage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify(this.snapshot));
 		} catch {
@@ -112,12 +116,60 @@ class BeszelStore {
 		}
 	}
 
+	private queueCacheSnapshotWrite() {
+		if (!isBrowser || this.cacheIdleCancel !== null) return;
+		const write = () => {
+			this.cacheIdleCancel = null;
+			this.writeCachedSnapshot();
+		};
+		if (typeof window.requestIdleCallback === 'function') {
+			const id = window.requestIdleCallback(write, {
+				timeout: SNAPSHOT_CACHE_IDLE_TIMEOUT_MS
+			});
+			this.cacheIdleCancel = () => window.cancelIdleCallback(id);
+		} else {
+			const id = window.setTimeout(write, 0);
+			this.cacheIdleCancel = () => window.clearTimeout(id);
+		}
+	}
+
+	private scheduleCacheSnapshot() {
+		if (!isBrowser) return;
+		this.cacheDirty = true;
+		if (this.cacheTimer !== null || this.cacheIdleCancel !== null) return;
+		const wait = Math.max(
+			0,
+			SNAPSHOT_CACHE_WRITE_INTERVAL_MS - (Date.now() - this.lastCacheWriteAt)
+		);
+		if (wait === 0) {
+			this.queueCacheSnapshotWrite();
+			return;
+		}
+		this.cacheTimer = setTimeout(() => {
+			this.cacheTimer = null;
+			if (!this.cacheDirty || !this.snapshot) return;
+			this.queueCacheSnapshotWrite();
+		}, wait);
+	}
+
+	private flushCachedSnapshot() {
+		if (this.cacheTimer !== null) {
+			clearTimeout(this.cacheTimer);
+			this.cacheTimer = null;
+		}
+		this.cacheIdleCancel?.();
+		this.cacheIdleCancel = null;
+		this.writeCachedSnapshot();
+	}
+
 	init() {
 		if (!isBrowser) return () => {};
 		this.connect();
 
+		const onPageHide = () => this.flushCachedSnapshot();
 		const onVisibilityChange = () => {
 			if (document.hidden) {
+				this.flushCachedSnapshot();
 				if (this.hiddenTimer === null) {
 					this.hiddenTimer = setTimeout(() => {
 						this.hiddenTimer = null;
@@ -138,12 +190,15 @@ class BeszelStore {
 		};
 
 		document.addEventListener('visibilitychange', onVisibilityChange);
+		window.addEventListener('pagehide', onPageHide);
 		return () => {
 			document.removeEventListener('visibilitychange', onVisibilityChange);
+			window.removeEventListener('pagehide', onPageHide);
 			if (this.hiddenTimer !== null) {
 				clearTimeout(this.hiddenTimer);
 				this.hiddenTimer = null;
 			}
+			this.flushCachedSnapshot();
 			this.disconnect();
 		};
 	}
@@ -168,6 +223,7 @@ class BeszelStore {
 			this.lastUpdatedAt = snap.generatedAt;
 			this.clearError();
 			this.loading = false;
+			this.scheduleCacheSnapshot();
 		} catch (err) {
 			if (controller.signal.aborted || this.fallback !== controller || isCancelError(err)) return;
 			this.errorCode = extractErrorCode(err) ?? 'ERR_UPSTREAM';
@@ -204,7 +260,7 @@ class BeszelStore {
 				this.loading = false;
 				this.clearError();
 				this.connected = true;
-				this.cacheSnapshot();
+				this.scheduleCacheSnapshot();
 			} catch {
 				this.errorCode = 'ERR_INVALID_PAYLOAD';
 				this.errorMessage = 'Invalid Beszel snapshot payload';
@@ -224,7 +280,7 @@ class BeszelStore {
 				this.lastUpdatedAt = patch.generatedAt;
 				this.clearError();
 				this.connected = true;
-				this.cacheSnapshot();
+				this.scheduleCacheSnapshot();
 			} catch {
 				this.resync();
 			}

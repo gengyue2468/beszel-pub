@@ -1,6 +1,5 @@
 <script lang="ts">
 	import flags from './country-flags.json';
-	import sprite from '#lib/assets/famfamfam-flags.png';
 
 	let { name }: { name: string } = $props();
 
@@ -20,7 +19,6 @@
 		class="server-flag"
 		role="img"
 		aria-label={match[1]}
-		style:background-image="url('{sprite}')"
 		style:--flag-x="{flag[0]}px"
 		style:--flag-y="{flag[1]}px"
 		style:--flag-width="{flag[2]}px"

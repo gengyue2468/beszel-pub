@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { chartColors, chartFill } from '#lib/components/charts/chart-colors.js';
 	import { SvelteSet } from 'svelte/reactivity';
-	import MetricChart from '#lib/components/charts/MetricChart.svelte';
+	import LazyMetricChart from '#lib/components/charts/LazyMetricChart.svelte';
 	import type { MetricChartSeries } from '#lib/components/charts/metric-chart.js';
 	import { formatPercent } from '#lib/utils/format.js';
 	import type { CoreHistorySample, YScaleMode } from '#lib/utils/system-detail.js';
@@ -118,7 +118,7 @@
 			</div>
 			<div class="core-chart-tile__body">
 				{#if isVisible && core.series.length > 0}
-					<MetricChart
+					<LazyMetricChart
 						{timestamps}
 						series={core.series}
 						format="percent"

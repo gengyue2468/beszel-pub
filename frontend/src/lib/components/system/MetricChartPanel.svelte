@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
 	import Tabs from '#lib/components/Tabs.svelte';
-	import MetricChart from '#lib/components/charts/MetricChart.svelte';
+	import LazyMetricChart from '#lib/components/charts/LazyMetricChart.svelte';
 	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import type { MetricChartType } from '#lib/components/charts/metric-chart.js';
 	import type { TabItem } from '#lib/components/tabs.js';
@@ -135,7 +135,7 @@
 		{:else}
 			<div class="chart-body {loading ? 'is-loading' : ''}" style="height: {height}px;">
 				{#if timestamps.length > 0}
-					<MetricChart
+					<LazyMetricChart
 						{timestamps}
 						series={chartConfig.series}
 						format={chartConfig.format}

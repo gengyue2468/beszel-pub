@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../lib/styles/styles.scss';
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AppSidebar from '#lib/components/AppSidebar.svelte';
@@ -30,40 +30,13 @@
 		{ id: 'dark', labelKey: 'layout.themeDark' }
 	];
 
-	function needsCountryFlagPolyfill(): boolean {
-		if (typeof document === 'undefined') return false;
-		try {
-			const canvas = document.createElement('canvas');
-			canvas.width = 24;
-			canvas.height = 18;
-			const ctx = canvas.getContext('2d', { willReadFrequently: true });
-			if (!ctx) return false;
-			ctx.font = '16px sans-serif';
-			ctx.fillText('\uD83C\uDDFA\uD83C\uDDF8', 0, 15);
-			const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-			for (let i = 0; i < data.length; i += 4) {
-				if (data[i + 3] > 0 && (data[i] !== data[i + 1] || data[i] !== data[i + 2])) {
-					return false;
-				}
-			}
-			return true;
-		} catch {
-			return false;
-		}
-	}
+	onMount(() => {
+		document.getElementById('boot')?.remove();
+	});
 
 	$effect(() => theme.init());
 	$effect(() => i18n.init());
 	$effect(() => beszelStore.init());
-	$effect(() => {
-		if (!needsCountryFlagPolyfill()) return;
-		void Promise.all([
-			import('country-flag-emoji-polyfill'),
-			import('country-flag-emoji-polyfill/dist/TwemojiCountryFlags.woff2?url')
-		]).then(([{ polyfillCountryFlagEmojis }, { default: twemojiFlagsUrl }]) => {
-			polyfillCountryFlagEmojis('Twemoji Country Flags', twemojiFlagsUrl);
-		});
-	});
 	$effect(() => {
 		const onUnhandledRejection = (event: PromiseRejectionEvent) => {
 			if (isCancelError(event.reason)) return;
@@ -110,7 +83,7 @@
 	<a class="skip-link" href="#main-content">Skip to main content</a>
 	<header class="site-header">
 		<a class="brand" href="/" aria-label={siteConfig.title}>
-			<img src="/brand.webp" alt={siteConfig.title} width="2172" height="724" />
+			<img src="/brand.webp" alt={siteConfig.title} width="600" height="200" />
 		</a>
 		<div class="site-tools">
 			<select

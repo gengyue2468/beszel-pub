@@ -218,6 +218,7 @@ th[aria-sort='descending'] .sort-button::after {
 
 .server-flag {
 	--flag-scale: 0.85;
+	background-image: url('../assets/famfamfam-flags.webp');
 	background-position: calc(var(--flag-x) * var(--flag-scale))
 		calc(var(--flag-y) * var(--flag-scale));
 	background-repeat: no-repeat;
