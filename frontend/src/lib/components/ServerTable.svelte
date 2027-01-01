@@ -18,9 +18,11 @@
 
 	interface Props {
 		nodes: BeszelNode[];
+		selectedTags?: string[];
+		onTagClick?: (tag: string) => void;
 	}
 
-	let { nodes }: Props = $props();
+	let { nodes, selectedTags = [], onTagClick }: Props = $props();
 
 	const sortedNodes = $derived(
 		sortNodes(nodes, appState.state.tableSortField, appState.state.tableSortDir)
@@ -80,7 +82,7 @@
 							<a href={systemHref(node.id)} title={nodeTitle(node)}>
 								<ServerName name={nodeTitle(node)} />
 							</a>
-							<ServerTags tags={node.tags} />
+							<ServerTags tags={node.tags} max={3} selected={selectedTags} {onTagClick} />
 						</div>
 					</td>
 					<td class="muted">{extractOsFamily(node.os)}</td>

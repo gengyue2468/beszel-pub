@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import ActiveFilters from '#lib/components/ActiveFilters.svelte';
 	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import MonitorTable from '#lib/components/MonitorTable.svelte';
 	import ResourceUsage from '#lib/components/ResourceUsage.svelte';
 	import ServerTable from '#lib/components/ServerTable.svelte';
+	import TagFilter from '#lib/components/TagFilter.svelte';
+	import TagSummary from '#lib/components/TagSummary.svelte';
 	import UpdatedAt from '#lib/components/UpdatedAt.svelte';
 	import {
 		appState,
@@ -18,10 +21,19 @@
 	import { statusLabel } from '#lib/utils/format.js';
 	import {
 		buildOsTabItems,
+		buildTagOptions,
 		collectMonitorRows,
 		computeHomeKpi,
 		computeHomeRankings
 	} from '#lib/utils/home-data.js';
+	import {
+		filterNodesByTags,
+		readTagFilter,
+		toggleTag,
+		writeTagFilter,
+		type FilterChip,
+		type TagMatchMode
+	} from '#lib/utils/filters.js';
 
 	interface OsFamilyRow {
 		id: string;
@@ -47,6 +59,14 @@
 			(node) => extractOsFamily(node.os).toLowerCase() === activeOsTab
 		);
 	});
+	const tagFilter = $derived(readTagFilter(page.url.searchParams));
+	const selectedTags = $derived(tagFilter.tags);
+	const tagMode = $derived(tagFilter.mode);
+	const tagOptions = $derived(buildTagOptions(osFilteredNodes));
+	const filteredNodes = $derived(filterNodesByTags(osFilteredNodes, selectedTags, tagMode));
+	const activeOsLabel = $derived(
+		osTabs.find((tab) => tab.id === activeOsTab)?.label ?? activeOsTab
+	);
 
 	function averageOnline(
 		list: BeszelNode[],
@@ -90,11 +110,11 @@
 
 	const statusCounts = $derived.by(() => {
 		const counts = { up: 0, down: 0, paused: 0, pending: 0, unknown: 0 };
-		for (const node of osFilteredNodes) counts[node.status] += 1;
+		for (const node of filteredNodes) counts[node.status] += 1;
 		return counts;
 	});
 
-	const totalServers = $derived(osFilteredNodes.length);
+	const totalServers = $derived(filteredNodes.length);
 	const notOnline = $derived(totalServers - statusCounts.up);
 	const overallTone = $derived(
 		!isReady || totalServers === 0
@@ -112,15 +132,15 @@
 		return t('overview.someOffline', { count: notOnline });
 	});
 
-	const kpi = $derived(isReady ? computeHomeKpi(osFilteredNodes) : null);
-	const rankings = $derived(isReady ? computeHomeRankings(osFilteredNodes, 5) : []);
-	const monitorRows = $derived(collectMonitorRows(osFilteredNodes));
+	const kpi = $derived(isReady ? computeHomeKpi(filteredNodes) : null);
+	const rankings = $derived(isReady ? computeHomeRankings(filteredNodes, 5) : []);
+	const monitorRows = $derived(collectMonitorRows(filteredNodes));
 
 	let tableQuery = $state('');
 	const visibleNodes = $derived.by<BeszelNode[]>(() => {
 		const q = tableQuery.trim().toLowerCase();
-		if (!q) return osFilteredNodes;
-		return osFilteredNodes.filter((node) =>
+		if (!q) return filteredNodes;
+		return filteredNodes.filter((node) =>
 			[
 				node.name ?? '',
 				node.id,
@@ -135,11 +155,75 @@
 		);
 	});
 
+	const activeChips = $derived.by<FilterChip[]>(() => {
+		const chips: FilterChip[] = [];
+		if (activeOsTab !== '__all__') {
+			chips.push({
+				id: `os-${activeOsTab}`,
+				label: t('filter.os'),
+				value: activeOsLabel,
+				removeLabel: t('filter.removeFilter', { filter: activeOsLabel }),
+				onRemove: () => setSelectedOs('__all__')
+			});
+		}
+		for (const tag of selectedTags) {
+			chips.push({
+				id: `tag-${tag}`,
+				label: t('filter.tag'),
+				value: tag,
+				removeLabel: t('filter.removeFilter', { filter: tag }),
+				onRemove: () =>
+					setTagFilter(
+						selectedTags.filter((item) => item !== tag),
+						tagMode
+					)
+			});
+		}
+		if (tableQuery.trim()) {
+			const value = tableQuery.trim();
+			chips.push({
+				id: 'search',
+				label: t('filter.search'),
+				value,
+				removeLabel: t('filter.removeFilter', { filter: value }),
+				onRemove: () => {
+					tableQuery = '';
+				}
+			});
+		}
+		return chips;
+	});
+
 	function setSelectedOs(id: string) {
 		appStore.getState().setPreferredOs(id);
 		const url = new URL(page.url.href);
 		if (id === '__all__') url.searchParams.delete('os');
 		else url.searchParams.set('os', id);
+		void goto(`${url.pathname}${url.search}`, { replace: true, reset: false });
+	}
+
+	function setTagFilter(tags: string[], mode: TagMatchMode = tagMode) {
+		const url = new URL(page.url.href);
+		writeTagFilter(url.searchParams, tags, mode);
+		void goto(`${url.pathname}${url.search}`, { replace: true, reset: false });
+	}
+
+	function toggleSelectedTag(tag: string) {
+		setTagFilter(toggleTag(selectedTags, tag), tagMode);
+	}
+
+	function setTagMode(mode: TagMatchMode) {
+		setTagFilter(selectedTags, mode);
+	}
+
+	function clearAllFilters() {
+		tableQuery = '';
+		appStore.getState().setPreferredOs('__all__');
+		const url = new URL(page.url.href);
+		url.searchParams.delete('os');
+		url.searchParams.delete('tags');
+		url.searchParams.delete('tag');
+		url.searchParams.delete('tagMode');
 		void goto(`${url.pathname}${url.search}`, { replace: true, reset: false });
 	}
 </script>
@@ -186,6 +270,7 @@
 				<div class="toolbar__group">
 					{#if osTabs.length > 2}
 						<select
+							class="filter-select"
 							aria-label={t('home.filterByOs')}
 							value={activeOsTab}
 							onchange={(event) => setSelectedOs(event.currentTarget.value)}
@@ -194,6 +279,15 @@
 								<option value={tab.id}>{tab.label}</option>
 							{/each}
 						</select>
+					{/if}
+					{#if tagOptions.length > 0 || selectedTags.length > 0}
+						<TagFilter
+							options={tagOptions}
+							selected={selectedTags}
+							mode={tagMode}
+							onChange={(tags: string[]) => setTagFilter(tags, tagMode)}
+							onModeChange={setTagMode}
+						/>
 					{/if}
 					<input
 						class="filter-input"
@@ -210,6 +304,14 @@
 				</div>
 			</div>
 
+			<ActiveFilters
+				chips={activeChips}
+				{tagMode}
+				showTagMode={selectedTags.length > 1}
+				onTagModeChange={setTagMode}
+				onClearAll={clearAllFilters}
+			/>
+
 			{#if visibleNodes.length === 0}
 				<p class="empty">
 					{#if tableQuery.trim()}
@@ -217,12 +319,15 @@
 						<button type="button" onclick={() => (tableQuery = '')}>
 							{t('common.clearFilter')}
 						</button>
+					{:else if activeChips.length > 0}
+						{t('filter.noMatch')}
+						<button type="button" onclick={clearAllFilters}>{t('filter.clearAll')}</button>
 					{:else}
 						{t('common.noServers')}
 					{/if}
 				</p>
 			{:else}
-				<ServerTable nodes={visibleNodes} />
+				<ServerTable nodes={visibleNodes} {selectedTags} onTagClick={toggleSelectedTag} />
 			{/if}
 			<p class="small"><a href="/systems">{t('overview.systemsList')}</a></p>
 		</fieldset>
@@ -255,4 +360,6 @@
 			</ul>
 		</fieldset>
 	{/if}
+
+	<TagSummary nodes={osFilteredNodes} selected={selectedTags} onToggle={toggleSelectedTag} />
 </aside>

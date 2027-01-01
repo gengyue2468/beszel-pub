@@ -45,6 +45,12 @@ export interface MonitorRow {
 	monitor: BeszelNetworkMonitor;
 }
 
+export interface TagOption {
+	id: string;
+	label: string;
+	count: number;
+}
+
 function nodeName(node: BeszelNode): string {
 	return node.name?.trim() || node.id;
 }
@@ -87,6 +93,24 @@ export function buildOsTabItems(nodes: BeszelNode[]): TabItem[] {
 			return { id: key, label: entry.label, count: entry.count };
 		})
 	];
+}
+
+export function buildTagOptions(nodes: BeszelNode[]): TagOption[] {
+	const counts = new Map<string, number>();
+	for (const node of nodes) {
+		const seen = new Set<string>();
+		for (const raw of node.tags ?? []) {
+			const tag = raw.trim();
+			if (!tag || seen.has(tag)) continue;
+			seen.add(tag);
+			counts.set(tag, (counts.get(tag) ?? 0) + 1);
+		}
+	}
+	return [...counts.entries()]
+		.map(([id, count]) => ({ id, label: id, count }))
+		.sort((a, b) =>
+			a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' })
+		);
 }
 
 export function computeHomeKpi(nodes: BeszelNode[]): HomeKpiData {

@@ -198,8 +198,35 @@ th[aria-sort='descending'] .sort-button::after {
 	white-space: nowrap;
 }
 
+.server-tag--button,
+.server-tag--link {
+	cursor: pointer;
+	text-decoration: none;
+}
+
+.server-tag--link:visited {
+	color: var(--muted);
+}
+
+.server-tag--button:hover,
+.server-tag--link:hover {
+	background: var(--button-hover);
+	text-decoration: none;
+}
+
+.server-tag.is-active {
+	border-color: var(--link);
+	color: var(--text);
+	font-weight: 700;
+}
+
 .server-tag--more {
+	cursor: pointer;
 	font-family: $mono;
+}
+
+.server-tag--more:hover {
+	background: var(--button-hover);
 }
 
 .monitor-target-link {
@@ -207,13 +234,6 @@ th[aria-sort='descending'] .sort-button::after {
 	display: inline-flex;
 	flex-direction: column;
 	line-height: 1.2;
-}
-
-.monitor-target-link__target {
-	color: var(--muted);
-	font-family: $mono;
-	font-size: 11px;
-	font-weight: 400;
 }
 
 .server-flag {

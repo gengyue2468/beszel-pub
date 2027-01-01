@@ -14,6 +14,7 @@
 		id: string;
 		label: string;
 		used: number | null;
+		buffCache: number | null;
 		free: number | null;
 		total: number | null;
 		pct: number | null;
@@ -27,14 +28,16 @@
 			node.memoryUsedBytes !== null ||
 			node.memoryPercent !== null
 		) {
+			const buffCache = node.memoryBuffCacheBytes ?? null;
 			const free =
 				node.memoryTotalBytes !== null && node.memoryUsedBytes !== null
-					? Math.max(0, node.memoryTotalBytes - node.memoryUsedBytes)
+					? Math.max(0, node.memoryTotalBytes - node.memoryUsedBytes - (buffCache ?? 0))
 					: null;
 			list.push({
 				id: 'ram',
 				label: t('system.ram'),
 				used: node.memoryUsedBytes,
+				buffCache,
 				free,
 				total: node.memoryTotalBytes,
 				pct: node.memoryPercent
@@ -46,37 +49,13 @@
 				id: 'swap',
 				label: t('system.swap'),
 				used,
+				buffCache: null,
 				free: Math.max(0, node.swapTotalBytes - used),
 				total: node.swapTotalBytes,
 				pct: swapPercent(node)
 			});
 		}
 		return list;
-	});
-
-	const ramBreakdown = $derived.by(() => {
-		if (
-			!node ||
-			node.memoryTotalBytes === null ||
-			node.memoryTotalBytes <= 0 ||
-			node.memoryUsedBytes === null ||
-			node.memoryBuffCacheBytes === null ||
-			node.memoryBuffCacheBytes === undefined
-		) {
-			return null;
-		}
-		const total = node.memoryTotalBytes;
-		const used = Math.max(0, Math.min(total, node.memoryUsedBytes));
-		const cache = Math.max(0, Math.min(total - used, node.memoryBuffCacheBytes));
-		const free = Math.max(0, total - used - cache);
-		return {
-			used,
-			cache,
-			free,
-			usedPct: (used / total) * 100,
-			cachePct: (cache / total) * 100,
-			freePct: (free / total) * 100
-		};
 	});
 </script>
 
@@ -88,6 +67,7 @@
 					<tr>
 						<th scope="col">{t('system.type')}</th>
 						<th scope="col" class="num">{t('common.used')}</th>
+						<th scope="col" class="num">{t('system.buffCache')}</th>
 						<th scope="col" class="num">{t('system.free')}</th>
 						<th scope="col" class="num">{t('common.total')}</th>
 						<th scope="col" class="num">{t('common.usage')}</th>
@@ -98,6 +78,7 @@
 						<tr>
 							<td>{row.label}</td>
 							<td class="num">{formatBytes(row.used)}</td>
+							<td class="num">{formatBytes(row.buffCache)}</td>
 							<td class="num">{formatBytes(row.free)}</td>
 							<td class="num">{formatBytes(row.total)}</td>
 							<td class="num">{formatPercent(row.pct)}</td>
@@ -106,23 +87,6 @@
 				</tbody>
 			</table>
 		</div>
-
-		{#if ramBreakdown}
-			<dl class="kv-grid">
-				<div>
-					<dt>{t('common.used')}</dt>
-					<dd>{formatBytes(ramBreakdown.used)} ({formatPercent(ramBreakdown.usedPct)})</dd>
-				</div>
-				<div>
-					<dt>{t('system.buffCache')}</dt>
-					<dd>{formatBytes(ramBreakdown.cache)} ({formatPercent(ramBreakdown.cachePct)})</dd>
-				</div>
-				<div>
-					<dt>{t('system.free')}</dt>
-					<dd>{formatBytes(ramBreakdown.free)} ({formatPercent(ramBreakdown.freePct)})</dd>
-				</div>
-			</dl>
-		{/if}
 
 		{#if node?.swapIo}
 			<dl class="kv-grid">
