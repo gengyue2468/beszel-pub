@@ -188,16 +188,18 @@
 			<div class="toolbar toolbar--filter">
 				<div class="toolbar__group">
 					{#if osTabs.length > 2}
-						<select
-							class="filter-select"
-							aria-label={t('home.filterByOs')}
-							value={activeOs}
-							onchange={(event) => setSelectedOs(event.currentTarget.value)}
-						>
-							{#each osTabs as tab (tab.id)}
-								<option value={tab.id}>{tab.label}</option>
-							{/each}
-						</select>
+						<span class="filter-select-wrap">
+							<select
+								class="filter-select"
+								aria-label={t('home.filterByOs')}
+								value={activeOs}
+								onchange={(event) => setSelectedOs(event.currentTarget.value)}
+							>
+								{#each osTabs as tab (tab.id)}
+									<option value={tab.id}>{tab.label}</option>
+								{/each}
+							</select>
+						</span>
 					{/if}
 					{#if tagOptions.length > 0 || selectedTags.length > 0}
 						<TagFilter

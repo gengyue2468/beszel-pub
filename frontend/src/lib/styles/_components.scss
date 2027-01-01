@@ -112,6 +112,7 @@
 }
 
 .tag-filter {
+	display: inline-flex;
 	position: relative;
 }
 
@@ -125,9 +126,11 @@
 	font-size: 12px;
 	gap: 4px;
 	height: 22px;
+	line-height: 1;
 	list-style: none;
 	max-width: 220px;
-	padding: 0 5px;
+	padding: 0 20px 0 5px;
+	position: relative;
 	white-space: nowrap;
 }
 
@@ -135,15 +138,27 @@
 	display: none;
 }
 
+.tag-filter__summary::marker {
+	content: '';
+}
+
 .tag-filter__summary::after {
-	color: var(--muted);
-	content: '▾';
-	font-size: 10px;
+	border-bottom: 1.5px solid var(--muted);
+	border-right: 1.5px solid var(--muted);
+	content: '';
+	height: 5px;
+	pointer-events: none;
+	position: absolute;
+	right: 8px;
+	top: 50%;
+	transform: translateY(-70%) rotate(45deg);
+	width: 5px;
 }
 
 .tag-filter__value {
 	color: var(--muted);
-	font-size: 11px;
+	flex-shrink: 1;
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }

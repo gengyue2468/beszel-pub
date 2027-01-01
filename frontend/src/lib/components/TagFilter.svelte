@@ -14,6 +14,21 @@
 	let { options, selected, mode, onChange, onModeChange }: Props = $props();
 
 	let sortMode = $state<'alpha' | 'count'>('alpha');
+	let detailsEl: HTMLDetailsElement;
+	let summaryEl: HTMLElement;
+
+	function handlePointerDown(event: PointerEvent) {
+		if (!detailsEl?.open) return;
+		const target = event.target;
+		if (target instanceof Node && detailsEl.contains(target)) return;
+		detailsEl.open = false;
+	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !detailsEl?.open) return;
+		detailsEl.open = false;
+		summaryEl?.focus();
+	}
 
 	const available = $derived.by<TagOption[]>(() => {
 		const map = new Map(options.map((option) => [option.id, option]));
@@ -35,8 +50,10 @@
 	}
 </script>
 
-<details class="tag-filter">
-	<summary class="tag-filter__summary">
+<svelte:window onpointerdown={handlePointerDown} onkeydown={handleKeydown} />
+
+<details class="tag-filter" bind:this={detailsEl}>
+	<summary class="tag-filter__summary" bind:this={summaryEl}>
 		<span>{t('common.tags')}</span>
 		{#if selected.length === 0}
 			<span class="tag-filter__value">{t('common.allTags')}</span>

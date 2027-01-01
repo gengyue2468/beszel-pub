@@ -316,6 +316,30 @@ html.is-dark .brand img {
 	max-width: 160px;
 }
 
+.filter-select-wrap {
+	display: inline-flex;
+	position: relative;
+}
+
+.filter-select-wrap .filter-select {
+	-webkit-appearance: none;
+	appearance: none;
+	padding: 1px 20px 1px 5px;
+}
+
+.filter-select-wrap::after {
+	border-bottom: 1.5px solid var(--muted);
+	border-right: 1.5px solid var(--muted);
+	content: '';
+	height: 5px;
+	pointer-events: none;
+	position: absolute;
+	right: 8px;
+	top: 50%;
+	transform: translateY(-70%) rotate(45deg);
+	width: 5px;
+}
+
 .statusline {
 	background: var(--box);
 	border: 1px solid var(--border);
