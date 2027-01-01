@@ -1,9 +1,11 @@
 <script lang="ts">
 	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
+	import ResourceUsage from '#lib/components/ResourceUsage.svelte';
 	import ServerTable from '#lib/components/ServerTable.svelte';
 	import UpdatedAt from '#lib/components/UpdatedAt.svelte';
 	import { beszelStore, t, type BeszelNode } from '#lib';
 	import { statusLabel } from '#lib/utils/format.js';
+	import { computeHomeKpi, computeHomeRankings } from '#lib/utils/home-data.js';
 
 	interface Props {
 		title: string;
@@ -37,6 +39,10 @@
 		for (const node of nodes) out[node.status] += 1;
 		return out;
 	});
+	const isReady = $derived(beszelStore.snapshot !== null);
+	const isLoading = $derived(beszelStore.loading && !isReady);
+	const kpi = $derived(isReady ? computeHomeKpi(nodes) : null);
+	const rankings = $derived(isReady ? computeHomeRankings(nodes, 5) : []);
 </script>
 
 <div class="center">
@@ -95,4 +101,6 @@
 			<dd><span class="dot"></span>{counts.pending + counts.unknown}</dd>
 		</dl>
 	</fieldset>
+
+	<ResourceUsage {kpi} {rankings} loading={isLoading} />
 </aside>
