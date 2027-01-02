@@ -40,7 +40,11 @@
 </script>
 
 {#if node && (filesystems.length > 0 || node.diskIo || node.inodesPercent !== null)}
-	<SystemSection title={t('system.storageTitle')} ariaLabel={t('system.storage')}>
+	<SystemSection
+		id="storage-details"
+		title={t('system.storageTitle')}
+		ariaLabel={t('system.storage')}
+	>
 		{#if filesystems.length > 0}
 			<div class="table-scroll">
 				<table class="data-table">

@@ -6,6 +6,7 @@
 	import MonitorTable from '#lib/components/MonitorTable.svelte';
 	import ResourceUsage from '#lib/components/ResourceUsage.svelte';
 	import ServerTable from '#lib/components/ServerTable.svelte';
+	import SidebarFilterScope from '#lib/components/SidebarFilterScope.svelte';
 	import TagFilter from '#lib/components/TagFilter.svelte';
 	import TagSummary from '#lib/components/TagSummary.svelte';
 	import UpdatedAt from '#lib/components/UpdatedAt.svelte';
@@ -257,9 +258,6 @@
 					{t('status.paused')} /
 					{statusCounts.pending + statusCounts.unknown}
 					{t('status.pending')}
-					{#if kpi && kpi.totalCores > 0}
-						/ {kpi.totalCores}C/{kpi.totalThreads}T
-					{/if}
 				</span>
 			</div>
 		</div>
@@ -345,6 +343,12 @@
 </div>
 
 <aside class="rightinfo">
+	<SidebarFilterScope
+		osLabel={activeOsTab !== '__all__' ? activeOsLabel : undefined}
+		tags={selectedTags}
+		mode={tagMode}
+		count={filteredNodes.length}
+	/>
 	<ResourceUsage {kpi} {rankings} loading={isLoading} />
 
 	{#if osRows.length > 0}

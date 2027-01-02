@@ -88,7 +88,7 @@
 </script>
 
 {#if interfaces.length > 0}
-	<SystemSection title={t('system.networkInterfaces')}>
+	<SystemSection id="network-interfaces" title={t('system.networkInterfaces')}>
 		<div class="table-scroll">
 			<table class="data-table">
 				<thead>

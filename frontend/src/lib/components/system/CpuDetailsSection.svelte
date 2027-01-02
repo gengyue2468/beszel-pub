@@ -34,7 +34,11 @@
 </script>
 
 {#if node && (node.cpuBreakdown || (node.cpuCorePercents && node.cpuCorePercents.length > 0))}
-	<SystemSection title={t('system.cpuDetailsTitle')} ariaLabel={t('system.cpuDetails')}>
+	<SystemSection
+		id="cpu-details"
+		title={t('system.cpuDetailsTitle')}
+		ariaLabel={t('system.cpuDetails')}
+	>
 		<div class="cols-2">
 			{#if node.cpuBreakdown}
 				<div>

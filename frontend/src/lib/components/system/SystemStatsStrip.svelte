@@ -47,7 +47,11 @@
 	const lastSeen = $derived(node?.lastSeenAt ?? node?.updatedAt ?? '');
 </script>
 
-<SystemSection title={t('system.liveMetrics')} ariaLabel={t('system.liveMetrics')}>
+<SystemSection
+	id="live-metrics"
+	title={t('system.liveMetrics')}
+	ariaLabel={t('system.liveMetrics')}
+>
 	<div class="table-scroll" class:is-dimmed={isOffline}>
 		<table class="data-table">
 			<thead>

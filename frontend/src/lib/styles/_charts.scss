@@ -1,12 +1,72 @@
 @use 'tokens' as *;
 
+.chart-layout {
+	container-type: inline-size;
+	min-width: 0;
+}
+
 .chart-tabs {
-	align-items: center;
+	align-items: flex-end;
 	display: flex;
-	flex-wrap: wrap;
-	gap: 3px 8px;
+	gap: 0 8px;
 	justify-content: space-between;
-	margin-bottom: 4px;
+}
+
+.chart-tabs__metrics,
+.chart-tabs__range {
+	margin-bottom: -1px;
+	min-width: 0;
+	position: relative;
+	z-index: 1;
+}
+
+.chart-tabs__metrics {
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.chart-tabs__metrics::-webkit-scrollbar,
+.chart-tabs__range::-webkit-scrollbar {
+	display: none;
+}
+
+.chart-tabs__metrics .tabs,
+.chart-tabs__range .tabs {
+	flex-wrap: nowrap;
+	width: max-content;
+}
+
+.chart-tabs__range {
+	flex-shrink: 0;
+}
+
+.chart-tabs__metrics .tabs button.active,
+.chart-tabs__range .tabs button.active {
+	background: var(--panel);
+	border-bottom-color: var(--panel);
+}
+
+@container (max-width: 650px) {
+	.chart-tabs {
+		align-items: stretch;
+		flex-direction: column;
+		gap: 3px;
+	}
+
+	.chart-tabs__metrics {
+		border-bottom: 1px solid var(--border);
+		margin-bottom: 0;
+	}
+
+	.chart-tabs__metrics .tabs {
+		margin-bottom: -1px;
+		position: relative;
+	}
+
+	.chart-tabs__range {
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
 }
 
 .chart-panel {

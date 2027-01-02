@@ -60,7 +60,11 @@
 </script>
 
 {#if rows.length > 0}
-	<SystemSection title={t('system.memorySwap')} ariaLabel={t('system.memorySwap')}>
+	<SystemSection
+		id="memory-details"
+		title={t('system.memorySwap')}
+		ariaLabel={t('system.memorySwap')}
+	>
 		<div class="table-scroll">
 			<table class="data-table">
 				<thead>

@@ -41,6 +41,11 @@ export const en = {
 	'filter.tag': 'Tag',
 	'filter.search': 'Search',
 	'filter.removeFilter': 'Remove filter: {filter}',
+	'filter.sidebarScope': 'Sidebar scope',
+	'filter.sidebarFiltered': 'Statistics scope',
+	'filter.sidebarCount': '{count} servers',
+	'filter.taggedWith': 'Tagged with',
+	'filter.tagOr': 'or',
 
 	// Layout & page options
 	'layout.navigation': 'Navigation',
@@ -87,6 +92,9 @@ export const en = {
 	'home.avgMemory': 'Avg Memory',
 	'home.avgDisk': 'Avg Disk',
 	'home.networkIo': 'Network I/O',
+	'home.networkTotal': 'Interface total',
+	'home.networkTotalNote':
+		'Sum of reported interface counters for selected servers, including last values for offline servers; virtual or overlapping interfaces may be counted more than once.',
 	'home.diskIo': 'Disk I/O',
 	'home.filterByOs': 'Filter servers by operating system',
 	'home.filterByTag': 'Filter servers by tag',
@@ -114,6 +122,10 @@ export const en = {
 	'system.notFound': 'Server not found:',
 	'system.liveMetrics': 'Live server metrics',
 	'system.system': 'System',
+	'system.resourceSummary': 'Resource overview',
+	'system.networkSummary': 'Network overview',
+	'system.quickLinks': 'Quick links',
+	'system.staleMetrics': 'Offline / values may be stale',
 	'system.cpu': 'CPU',
 	'system.memory': 'Memory',
 	'system.disk': 'Disk',

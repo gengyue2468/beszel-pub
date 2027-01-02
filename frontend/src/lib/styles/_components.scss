@@ -245,6 +245,43 @@
 	margin: 0 0 6px;
 }
 
+.sidebar-scope {
+	border-bottom: 1px solid var(--border-light);
+	color: var(--muted);
+	font-size: 11px;
+	margin-bottom: 6px;
+	padding: 0 0 5px;
+}
+
+.sidebar-scope__head {
+	align-items: baseline;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 4px;
+}
+
+.sidebar-scope__head strong {
+	color: var(--text);
+}
+
+.sidebar-scope__items {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 6px;
+	margin-top: 2px;
+}
+
+.sidebar-scope__items span {
+	color: var(--text);
+	overflow-wrap: anywhere;
+}
+
+.sidebar-scope__items span + span::before {
+	color: var(--muted);
+	content: '/';
+	margin-right: 6px;
+}
+
 .active-filters__label {
 	color: var(--muted);
 	font-size: 11px;

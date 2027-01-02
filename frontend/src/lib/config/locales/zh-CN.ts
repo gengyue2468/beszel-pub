@@ -43,6 +43,11 @@ export const zhCN: Record<MessageKey, string> = {
 	'filter.tag': '标签',
 	'filter.search': '搜索',
 	'filter.removeFilter': '移除筛选：{filter}',
+	'filter.sidebarScope': '侧栏统计范围',
+	'filter.sidebarFiltered': '统计范围',
+	'filter.sidebarCount': '{count} 台服务器',
+	'filter.taggedWith': '标签为',
+	'filter.tagOr': '或',
 
 	// Layout & page options
 	'layout.navigation': '导航',
@@ -89,6 +94,9 @@ export const zhCN: Record<MessageKey, string> = {
 	'home.avgMemory': '平均内存',
 	'home.avgDisk': '平均磁盘',
 	'home.networkIo': '网络 I/O',
+	'home.networkTotal': '接口累计',
+	'home.networkTotalNote':
+		'所选服务器已报告接口的累计计数之和，包含离线服务器的最后值；虚拟或重叠接口可能重复计量。',
 	'home.diskIo': '磁盘 I/O',
 	'home.filterByOs': '按操作系统筛选服务器',
 	'home.filterByTag': '按标签筛选服务器',
@@ -116,6 +124,10 @@ export const zhCN: Record<MessageKey, string> = {
 	'system.notFound': '未找到服务器：',
 	'system.liveMetrics': '实时服务器指标',
 	'system.system': '系统',
+	'system.resourceSummary': '资源概览',
+	'system.networkSummary': '网络概览',
+	'system.quickLinks': '快速跳转',
+	'system.staleMetrics': '离线 / 数据可能不是实时值',
 	'system.cpu': 'CPU',
 	'system.memory': '内存',
 	'system.disk': '磁盘',

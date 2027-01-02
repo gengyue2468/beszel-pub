@@ -5,6 +5,7 @@
 	import LoadingIndicator from '#lib/components/LoadingIndicator.svelte';
 	import ResourceUsage from '#lib/components/ResourceUsage.svelte';
 	import ServerTable from '#lib/components/ServerTable.svelte';
+	import SidebarFilterScope from '#lib/components/SidebarFilterScope.svelte';
 	import TagFilter from '#lib/components/TagFilter.svelte';
 	import TagSummary from '#lib/components/TagSummary.svelte';
 	import UpdatedAt from '#lib/components/UpdatedAt.svelte';
@@ -230,6 +231,12 @@
 </div>
 
 <aside class="rightinfo" aria-label={t('overview.fleetStatus')}>
+	<SidebarFilterScope
+		osLabel={showOsFilter && activeOs !== '__all__' ? activeOsLabel : undefined}
+		tags={selectedTags}
+		mode={tagMode}
+		count={tagFilteredNodes.length}
+	/>
 	<fieldset class="box">
 		<legend>{t('overview.fleetStatus')}</legend>
 		<dl class="kv">

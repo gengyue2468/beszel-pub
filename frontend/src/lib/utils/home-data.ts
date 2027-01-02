@@ -6,23 +6,21 @@ import { extractOsFamily } from '#lib/utils/navigation.js';
 export interface HomeKpiData {
 	totalServers: number;
 	onlineServers: number;
-	totalCores: number;
-	totalThreads: number;
 	avgCpuPercent: number | null;
 	avgMemoryPercent: number | null;
 	avgDiskPercent: number | null;
-	memoryUsedBytes: number;
-	memoryTotalBytes: number;
-	diskUsedBytes: number;
-	diskTotalBytes: number;
-	swapUsedBytes: number;
-	swapTotalBytes: number;
-	totalTxBytesPerSec: number;
-	totalRxBytesPerSec: number;
-	totalDiskReadBytesPerSec: number;
-	totalDiskWriteBytesPerSec: number;
-	totalTxBytes: number;
-	totalRxBytes: number;
+	memoryUsedBytes: number | null;
+	memoryTotalBytes: number | null;
+	diskUsedBytes: number | null;
+	diskTotalBytes: number | null;
+	swapUsedBytes: number | null;
+	swapTotalBytes: number | null;
+	totalTxBytesPerSec: number | null;
+	totalRxBytesPerSec: number | null;
+	totalDiskReadBytesPerSec: number | null;
+	totalDiskWriteBytesPerSec: number | null;
+	totalTxBytes: number | null;
+	totalRxBytes: number | null;
 }
 
 export interface RankingEntry {
@@ -115,38 +113,30 @@ export function buildTagOptions(nodes: BeszelNode[]): TagOption[] {
 
 export function computeHomeKpi(nodes: BeszelNode[]): HomeKpiData {
 	let onlineServers = 0;
-	let totalCores = 0;
-	let totalThreads = 0;
 	let cpuSum = 0;
 	let cpuCount = 0;
 	let memSum = 0;
 	let memCount = 0;
 	let diskSum = 0;
 	let diskCount = 0;
-	let memoryUsedBytes = 0;
-	let memoryTotalBytes = 0;
-	let diskUsedBytes = 0;
-	let diskTotalBytes = 0;
-	let swapUsedBytes = 0;
-	let swapTotalBytes = 0;
-	let totalTxBytesPerSec = 0;
-	let totalRxBytesPerSec = 0;
-	let totalDiskReadBytesPerSec = 0;
-	let totalDiskWriteBytesPerSec = 0;
-	let totalTxBytes = 0;
-	let totalRxBytes = 0;
+	let memoryUsedBytes: number | null = null;
+	let memoryTotalBytes: number | null = null;
+	let diskUsedBytes: number | null = null;
+	let diskTotalBytes: number | null = null;
+	let swapUsedBytes: number | null = null;
+	let swapTotalBytes: number | null = null;
+	let totalTxBytesPerSec: number | null = null;
+	let totalRxBytesPerSec: number | null = null;
+	let totalDiskReadBytesPerSec: number | null = null;
+	let totalDiskWriteBytesPerSec: number | null = null;
+	let totalTxBytes: number | null = null;
+	let totalRxBytes: number | null = null;
 
 	for (const node of nodes) {
-		if (node.cores !== null) totalCores += node.cores;
-		if (node.threads !== null) totalThreads += node.threads;
-		if (node.diskUsedBytes !== null) diskUsedBytes += node.diskUsedBytes;
-		if (node.diskTotalBytes !== null) diskTotalBytes += node.diskTotalBytes;
-		if (node.swapUsedBytes !== null) swapUsedBytes += node.swapUsedBytes;
-		if (node.swapTotalBytes !== null) swapTotalBytes += node.swapTotalBytes;
 		if (node.network?.interfaces) {
 			for (const iface of Object.values(node.network.interfaces)) {
-				if (iface.txBytesTotal !== null) totalTxBytes += iface.txBytesTotal;
-				if (iface.rxBytesTotal !== null) totalRxBytes += iface.rxBytesTotal;
+				if (iface.txBytesTotal != null) totalTxBytes = (totalTxBytes ?? 0) + iface.txBytesTotal;
+				if (iface.rxBytesTotal != null) totalRxBytes = (totalRxBytes ?? 0) + iface.rxBytesTotal;
 			}
 		}
 
@@ -164,25 +154,36 @@ export function computeHomeKpi(nodes: BeszelNode[]): HomeKpiData {
 				diskSum += node.diskPercent;
 				diskCount++;
 			}
-			if (node.memoryUsedBytes !== null) memoryUsedBytes += node.memoryUsedBytes;
-			if (node.memoryTotalBytes !== null) memoryTotalBytes += node.memoryTotalBytes;
+			if (node.memoryUsedBytes != null && node.memoryTotalBytes != null) {
+				memoryUsedBytes = (memoryUsedBytes ?? 0) + node.memoryUsedBytes;
+				memoryTotalBytes = (memoryTotalBytes ?? 0) + node.memoryTotalBytes;
+			}
+			if (node.diskUsedBytes != null && node.diskTotalBytes != null) {
+				diskUsedBytes = (diskUsedBytes ?? 0) + node.diskUsedBytes;
+				diskTotalBytes = (diskTotalBytes ?? 0) + node.diskTotalBytes;
+			}
+			if (node.swapUsedBytes != null && node.swapTotalBytes != null) {
+				swapUsedBytes = (swapUsedBytes ?? 0) + node.swapUsedBytes;
+				swapTotalBytes = (swapTotalBytes ?? 0) + node.swapTotalBytes;
+			}
 			if (node.network?.txBytesPerSecond !== null && node.network?.txBytesPerSecond !== undefined) {
-				totalTxBytesPerSec += node.network.txBytesPerSecond;
+				totalTxBytesPerSec = (totalTxBytesPerSec ?? 0) + node.network.txBytesPerSecond;
 			}
 			if (node.network?.rxBytesPerSecond !== null && node.network?.rxBytesPerSecond !== undefined) {
-				totalRxBytesPerSec += node.network.rxBytesPerSecond;
+				totalRxBytesPerSec = (totalRxBytesPerSec ?? 0) + node.network.rxBytesPerSecond;
 			}
 			if (
 				node.diskIo?.readBytesPerSecond !== null &&
 				node.diskIo?.readBytesPerSecond !== undefined
 			) {
-				totalDiskReadBytesPerSec += node.diskIo.readBytesPerSecond;
+				totalDiskReadBytesPerSec = (totalDiskReadBytesPerSec ?? 0) + node.diskIo.readBytesPerSecond;
 			}
 			if (
 				node.diskIo?.writeBytesPerSecond !== null &&
 				node.diskIo?.writeBytesPerSecond !== undefined
 			) {
-				totalDiskWriteBytesPerSec += node.diskIo.writeBytesPerSecond;
+				totalDiskWriteBytesPerSec =
+					(totalDiskWriteBytesPerSec ?? 0) + node.diskIo.writeBytesPerSecond;
 			}
 		}
 	}
@@ -190,8 +191,6 @@ export function computeHomeKpi(nodes: BeszelNode[]): HomeKpiData {
 	return {
 		totalServers: nodes.length,
 		onlineServers,
-		totalCores,
-		totalThreads,
 		avgCpuPercent: cpuCount > 0 ? cpuSum / cpuCount : null,
 		avgMemoryPercent: memCount > 0 ? memSum / memCount : null,
 		avgDiskPercent: diskCount > 0 ? diskSum / diskCount : null,

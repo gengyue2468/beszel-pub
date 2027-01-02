@@ -43,6 +43,11 @@ export const zhTW: Record<MessageKey, string> = {
 	'filter.tag': '標籤',
 	'filter.search': '搜尋',
 	'filter.removeFilter': '移除篩選：{filter}',
+	'filter.sidebarScope': '側欄統計範圍',
+	'filter.sidebarFiltered': '統計範圍',
+	'filter.sidebarCount': '{count} 台伺服器',
+	'filter.taggedWith': '標籤為',
+	'filter.tagOr': '或',
 
 	// Layout & page options
 	'layout.navigation': '導覽',
@@ -89,6 +94,9 @@ export const zhTW: Record<MessageKey, string> = {
 	'home.avgMemory': '平均記憶體',
 	'home.avgDisk': '平均磁碟',
 	'home.networkIo': '網路 I/O',
+	'home.networkTotal': '介面累計',
+	'home.networkTotalNote':
+		'所選伺服器已回報介面的累計計數總和，包含離線伺服器的最後值；虛擬或重疊介面可能重複計量。',
 	'home.diskIo': '磁碟 I/O',
 	'home.filterByOs': '依作業系統篩選伺服器',
 	'home.filterByTag': '依標籤篩選伺服器',
@@ -116,6 +124,10 @@ export const zhTW: Record<MessageKey, string> = {
 	'system.notFound': '找不到伺服器：',
 	'system.liveMetrics': '即時伺服器指標',
 	'system.system': '系統',
+	'system.resourceSummary': '資源概覽',
+	'system.networkSummary': '網路概覽',
+	'system.quickLinks': '快速跳轉',
+	'system.staleMetrics': '離線 / 資料可能不是即時值',
 	'system.cpu': 'CPU',
 	'system.memory': '記憶體',
 	'system.disk': '磁碟',

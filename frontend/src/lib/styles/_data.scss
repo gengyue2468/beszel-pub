@@ -173,14 +173,6 @@ th[aria-sort='descending'] .sort-button::after {
 	content: ' ↓';
 }
 
-.server-name-cell {
-	align-items: baseline;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 2px 6px;
-	min-width: 0;
-}
-
 .server-tags {
 	align-items: center;
 	display: inline-flex;

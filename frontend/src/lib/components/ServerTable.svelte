@@ -63,6 +63,7 @@
 		<thead>
 			<tr>
 				<ServerSortHead field="name" label={t('common.server')} />
+				<th scope="col">{t('common.tags')}</th>
 				<th scope="col">OS</th>
 				<ServerSortHead field="status" label={t('sort.status')} />
 				<ServerSortHead field="cpu" label={t('sort.cpu')} align="right" />
@@ -78,12 +79,16 @@
 				{@const lastSeen = node.lastSeenAt ?? node.updatedAt}
 				<tr>
 					<td>
-						<div class="server-name-cell">
-							<a href={systemHref(node.id)} title={nodeTitle(node)}>
-								<ServerName name={nodeTitle(node)} />
-							</a>
+						<a href={systemHref(node.id)} title={nodeTitle(node)}>
+							<ServerName name={nodeTitle(node)} />
+						</a>
+					</td>
+					<td>
+						{#if node.tags?.some((tag) => tag.trim())}
 							<ServerTags tags={node.tags} max={3} selected={selectedTags} {onTagClick} />
-						</div>
+						{:else}
+							<span class="muted">—</span>
+						{/if}
 					</td>
 					<td class="muted">{extractOsFamily(node.os)}</td>
 					<td class="tone-{statusTone(node.status)}">{statusLabel(node.status)}</td>

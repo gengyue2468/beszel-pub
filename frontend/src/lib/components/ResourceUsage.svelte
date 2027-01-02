@@ -23,19 +23,25 @@
 			<dd>{formatPercent(kpi.avgMemoryPercent)}</dd>
 			<dt>{t('home.avgDisk')}</dt>
 			<dd>{formatPercent(kpi.avgDiskPercent)}</dd>
-			{#if kpi.memoryTotalBytes > 0}
+			{#if (kpi.memoryTotalBytes ?? 0) > 0}
 				<dt>{t('system.memory')}</dt>
 				<dd>{formatBytes(kpi.memoryUsedBytes)} / {formatBytes(kpi.memoryTotalBytes)}</dd>
 			{/if}
-			{#if kpi.swapTotalBytes > 0}
+			{#if (kpi.swapTotalBytes ?? 0) > 0}
 				<dt>{t('system.swap')}</dt>
 				<dd>{formatBytes(kpi.swapUsedBytes)} / {formatBytes(kpi.swapTotalBytes)}</dd>
 			{/if}
-			{#if kpi.diskTotalBytes > 0}
+			{#if (kpi.diskTotalBytes ?? 0) > 0}
 				<dt>{t('system.disk')}</dt>
 				<dd>{formatBytes(kpi.diskUsedBytes)} / {formatBytes(kpi.diskTotalBytes)}</dd>
 			{/if}
-			<dt>{t('system.network')}</dt>
+			{#if kpi.totalTxBytes !== null || kpi.totalRxBytes !== null}
+				<dt title={t('home.networkTotalNote')}>{t('home.networkTotal')}</dt>
+				<dd title={t('home.networkTotalNote')}>
+					↑ {formatBytes(kpi.totalTxBytes)} / ↓ {formatBytes(kpi.totalRxBytes)}
+				</dd>
+			{/if}
+			<dt>{t('home.networkIo')}</dt>
 			<dd title="{t('overview.upload')} / {t('overview.download')}">
 				↑ {formatRate(kpi.totalTxBytesPerSec)} / ↓ {formatRate(kpi.totalRxBytesPerSec)}
 			</dd>
@@ -43,10 +49,6 @@
 			<dd title="{t('overview.read')} / {t('overview.write')}">
 				R {formatRate(kpi.totalDiskReadBytesPerSec)} / W {formatRate(kpi.totalDiskWriteBytesPerSec)}
 			</dd>
-			{#if kpi.totalTxBytes > 0 || kpi.totalRxBytes > 0}
-				<dt>{t('home.networkIo')}</dt>
-				<dd>↑ {formatBytes(kpi.totalTxBytes)} / ↓ {formatBytes(kpi.totalRxBytes)}</dd>
-			{/if}
 		</dl>
 	</fieldset>
 
