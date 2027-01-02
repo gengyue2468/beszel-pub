@@ -22,7 +22,7 @@
 
 .chart-tabs__metrics {
 	overflow-x: auto;
-	overflow-y: hidden;
+	padding: 2px 2px 1px;
 }
 
 .chart-tabs__metrics .tabs,
@@ -33,6 +33,7 @@
 
 .chart-tabs__range {
 	flex-shrink: 0;
+	padding: 2px 2px 1px;
 }
 
 .chart-tabs__metrics .tabs button.active,
@@ -59,7 +60,6 @@
 
 	.chart-tabs__range {
 		overflow-x: auto;
-		overflow-y: hidden;
 	}
 }
 
