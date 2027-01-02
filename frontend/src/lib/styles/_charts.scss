@@ -22,12 +22,7 @@
 
 .chart-tabs__metrics {
 	overflow-x: auto;
-	scrollbar-width: none;
-}
-
-.chart-tabs__metrics::-webkit-scrollbar,
-.chart-tabs__range::-webkit-scrollbar {
-	display: none;
+	overflow-y: hidden;
 }
 
 .chart-tabs__metrics .tabs,
@@ -59,13 +54,12 @@
 	}
 
 	.chart-tabs__metrics .tabs {
-		margin-bottom: -1px;
 		position: relative;
 	}
 
 	.chart-tabs__range {
 		overflow-x: auto;
-		scrollbar-width: none;
+		overflow-y: hidden;
 	}
 }
 
